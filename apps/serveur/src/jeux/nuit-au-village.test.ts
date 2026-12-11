@@ -350,6 +350,7 @@ describe('jour', () => {
         expect(suite(etat, ARBITRE, TEMPS)).toMatchObject({
             phase: 'debat',
             vivants: sans('e'),
+            tireur: null,
         });
     });
 

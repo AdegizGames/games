@@ -139,7 +139,7 @@ function poursuivre(etat: EtatVillage, retour: 'debat' | 'nuit'): EtatVillage {
         };
     }
     return retour === 'debat'
-        ? { ...etat, phase: 'debat', prets: [], votes: {} }
+        ? { ...etat, phase: 'debat', prets: [], votes: {}, tireur: null }
         : commencerNuit(etat);
 }
 

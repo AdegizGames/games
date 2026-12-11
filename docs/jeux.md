@@ -258,6 +258,19 @@ Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaqu
 - Les morts ne parlent plus et ne votent plus.
 - Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
 
+## Songe-Creux
+
+Des images de rêve, un conteur qui en décrit une en quelques mots, et des joueurs qui glissent les leurs pour brouiller les pistes. 3 à 8 joueurs.
+
+- 84 images, toutes dessinées par le programme (`apps/web/src/jeux/songes.tsx`) : le numéro de l'image décide du ciel, de l'astre, du sol et des motifs. Aucune illustration n'est reprise d'ailleurs.
+- Chacun a six images en main. Le conteur change à chaque tour.
+- Le conteur choisit une de ses images et lui donne un titre libre (80 caractères au plus ; 2 minutes, sinon son tour passe). Chaque autre joueur choisit dans sa main l'image qui va le mieux avec ce titre (90 secondes, sinon sa première image est prise).
+- Les images sont mélangées et montrées au téléviseur. Chacun, sauf le conteur, vote pour celle qu'il croit être celle du conteur ; on ne vote pas pour la sienne.
+- Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
+- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus.
+- Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
+- Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; le tour suivant commence de lui-même après 20 secondes, ou dès qu'un joueur le demande.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

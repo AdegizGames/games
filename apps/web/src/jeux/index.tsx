@@ -12,6 +12,7 @@ import { EcranBac, ManetteBac } from './ptit-bac';
 import { EcranRami, ManetteRami } from './rami-des-fous';
 import { EcranSansPitie, ManetteSansPitie } from './sans-pitie';
 import { EcranSecoue, ManetteSecoue } from './secoue-lettres';
+import { EcranSonge, ManetteSonge } from './songe-creux';
 import { EcranSerpents, ManetteSerpents } from './serpents-echelles';
 import { EcranTrou, ManetteTrou } from './trou-de-cul';
 import { EcranTuiles, ManetteTuiles } from './tuiles-et-lettres';
@@ -34,5 +35,6 @@ export const ECRANS_DE_JEU: Record<
     'entre-deux': { Ecran: EcranEntreDeux, Manette: ManetteEntreDeux },
     nuancier: { Ecran: EcranNuancier, Manette: ManetteNuancier },
     'nuit-au-village': { Ecran: EcranVillage, Manette: ManetteVillage },
+    'songe-creux': { Ecran: EcranSonge, Manette: ManetteSonge },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };
