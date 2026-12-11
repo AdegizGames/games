@@ -1,0 +1,158 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+    FENETRE_TENTATIVES_MS,
+    JUMELAGES_MAX,
+    TEMOIN,
+    TENTATIVES_MAX,
+} from './app.ts';
+import { type AppEssai, ouvrirAppEssai } from './essais/app.ts';
+import { genererCodeJumelage, normaliserCode } from './jumelage.ts';
+
+let essai: AppEssai;
+let ines: Record<string, string>;
+
+beforeAll(async () => {
+    essai = await ouvrirAppEssai();
+    ines = await essai.inscrire('Ines', 'admin');
+});
+
+afterAll(async () => {
+    await essai.fermer();
+});
+
+const poster = (
+    url: string,
+    payload: object,
+    cookies: Record<string, string> = {},
+) => essai.app.inject({ method: 'POST', url, payload, cookies });
+
+const demander = async () => {
+    const reponse = await poster('/api/tele/jumelages', {});
+    expect(reponse.statusCode).toBe(201);
+    return reponse.json<{ code: string; secret: string; expireLe: string }>();
+};
+
+const etat = (secret: string) => poster('/api/tele/jumelages/etat', { secret });
+
+const approuver = (code: string, cookies = ines) =>
+    poster('/api/tele/jumelages/approuver', { code }, cookies);
+
+describe('codes', () => {
+    it('génère des codes de six caractères sans voyelle ni chiffre ambigu', () => {
+        for (let n = 0; n < 50; n++) {
+            expect(genererCodeJumelage()).toMatch(
+                /^[BCDFGHJKLMNPQRSTVWXZ2-9]{6}$/,
+            );
+        }
+    });
+
+    it('normalise la saisie', () => {
+        expect(normaliserCode(' bkt-m4x ')).toBe('BKTM4X');
+    });
+});
+
+describe('jumelage du téléviseur', () => {
+    it('ouvre une session de téléviseur une fois le code approuvé', async () => {
+        const { code, secret } = await demander();
+        expect((await etat(secret)).json()).toEqual({ etat: 'attente' });
+
+        const formate = `${code.slice(0, 3)}-${code.slice(3)}`.toLowerCase();
+        expect((await approuver(formate)).statusCode).toBe(204);
+
+        const approuve = await etat(secret);
+        expect(approuve.json()).toEqual({
+            etat: 'approuve',
+            profil: {
+                pseudo: 'Ines',
+                courriel: 'Ines@exemple.test',
+                role: 'admin',
+                appareil: 'tele',
+            },
+        });
+        const temoin = approuve.cookies[0];
+        expect(temoin).toMatchObject({ name: TEMOIN, httpOnly: true });
+
+        const tele = { [TEMOIN]: temoin?.value ?? '' };
+        const moi = await essai.app.inject({ url: '/api/moi', cookies: tele });
+        expect(moi.json()).toMatchObject({ pseudo: 'Ines', appareil: 'tele' });
+
+        expect((await etat(secret)).json()).toEqual({ etat: 'expire' });
+    });
+
+    it('ne donne à un téléviseur ni les invitations ni le droit de jumeler', async () => {
+        const { code, secret } = await demander();
+        await approuver(code);
+        const approuve = await etat(secret);
+        const tele = { [TEMOIN]: approuve.cookies[0]?.value ?? '' };
+
+        const invitations = await essai.app.inject({
+            url: '/api/invitations',
+            cookies: tele,
+        });
+        expect(invitations.statusCode).toBe(403);
+
+        const autre = await demander();
+        expect((await approuver(autre.code, tele)).statusCode).toBe(403);
+    });
+
+    it('refuse un visiteur anonyme, un code déjà approuvé ou expiré', async () => {
+        const { code, secret } = await demander();
+        expect((await approuver(code, {})).statusCode).toBe(401);
+
+        expect((await approuver(code)).statusCode).toBe(204);
+        expect((await approuver(code)).statusCode).toBe(404);
+
+        const perime = await demander();
+        await essai.bd.query(
+            "UPDATE jumelages SET expire_le = now() - interval '1 minute' WHERE code = $1",
+            [perime.code],
+        );
+        expect((await approuver(perime.code)).statusCode).toBe(404);
+        expect((await etat(perime.secret)).json()).toEqual({ etat: 'expire' });
+        expect((await etat(secret)).json()).toMatchObject({ etat: 'approuve' });
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+    });
+
+    it('supprime les demandes expirées à la demande suivante', async () => {
+        const perime = await demander();
+        await essai.bd.query(
+            "UPDATE jumelages SET expire_le = now() - interval '1 minute' WHERE code = $1",
+            [perime.code],
+        );
+        await demander();
+        const { rowCount } = await essai.bd.query(
+            'SELECT 1 FROM jumelages WHERE code = $1',
+            [perime.code],
+        );
+        expect(rowCount).toBe(0);
+    });
+
+    it('limite les essais de code par compte', async () => {
+        for (let n = 0; n < TENTATIVES_MAX; n++) {
+            expect((await approuver('ZZZZZZ')).statusCode).toBe(404);
+        }
+        const bloque = await approuver('ZZZZZZ');
+        expect(bloque.statusCode).toBe(429);
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+    });
+
+    it('limite les demandes de jumelage par adresse', async () => {
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+        for (let n = 0; n < JUMELAGES_MAX; n++) {
+            await demander();
+        }
+        const refus = await poster('/api/tele/jumelages', {});
+        expect(refus.statusCode).toBe(429);
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+    });
+
+    it('refuse un corps invalide', async () => {
+        expect((await poster('/api/tele/jumelages/etat', {})).statusCode).toBe(
+            400,
+        );
+        expect(
+            (await poster('/api/tele/jumelages/approuver', {}, ines))
+                .statusCode,
+        ).toBe(400);
+    });
+});
