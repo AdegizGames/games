@@ -9,6 +9,7 @@ import Fastify, {
 } from 'fastify';
 import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { abeceChoc } from './jeux/abece-choc.ts';
+import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
 import { gribouillis } from './jeux/gribouillis.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
@@ -86,6 +87,7 @@ export const JEUX: Jeu[] = [
     tuilesEtLettres,
     gribouillis,
     filRouge,
+    entreDeux,
 ];
 
 export const PAGES_CLIENT = [
