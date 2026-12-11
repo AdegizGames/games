@@ -40,6 +40,7 @@ import { secoueLettres } from './jeux/secoue-lettres.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
+import { tuilesEtLettres } from './jeux/tuiles-et-lettres.ts';
 import {
     approuverJumelage,
     consommerJumelage,
@@ -80,6 +81,7 @@ export const JEUX: Jeu[] = [
     motMystere,
     secoueLettres,
     ptitBac,
+    tuilesEtLettres,
 ];
 
 export const PAGES_CLIENT = [

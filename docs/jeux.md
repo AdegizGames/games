@@ -180,6 +180,19 @@ Une lettre, douze catégories, et trois minutes pour trouver une réponse par ca
 - Le plus de points après trois manches gagne.
 - Coup automatique : un joueur absent a fini d'écrire, vote sans rien refuser ; la manche suivante commence d'elle-même après 90 secondes, ou dès qu'un joueur la demande.
 
+## Tuiles et Lettres
+
+Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueurs.
+
+- 102 tuiles : la répartition et les valeurs du français (15 E à 1 point, un seul K, W, X, Y et Z à 10 points) et deux jokers sans valeur. Chacun garde sept tuiles sur son chevalet.
+- À son tour, on pose une ou plusieurs tuiles sur une même rangée ou une même colonne, sans trou. Le premier mot passe par la case centrale ; les suivants touchent une tuile déjà posée. Tous les mots formés, croisements compris, doivent être au dictionnaire.
+- Chaque mot formé rapporte la somme de ses lettres. Les cases de prime ne comptent que pour les tuiles posées ce tour-ci : lettre double ou triple, mot double ou triple (la case centrale double le premier mot). Poser ses sept tuiles d'un coup rapporte 50 points de plus.
+- Un joker prend la lettre qu'on lui donne et la garde ; il vaut zéro.
+- Au lieu de poser, on peut échanger des tuiles (tant qu'il en reste au moins sept dans le sac) ou passer.
+- Un coup refusé (placement interdit ou mot inconnu) ne coûte rien : on reprend ses tuiles et on rejoue.
+- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
+- Coup automatique : passer.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

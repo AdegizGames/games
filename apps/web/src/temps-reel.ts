@@ -101,6 +101,9 @@ const ERREURS: Record<string, string> = {
     mot_trop_court: 'Il faut au moins 3 lettres.',
     deja_trouve: 'Tu as déjà trouvé ce mot.',
     pas_sur_la_grille: 'Ce mot ne se trace pas sur la grille.',
+    placement_invalide:
+        'Les tuiles doivent former une seule ligne, sans trou, reliée aux mots déjà posés.',
+    sac_trop_vide: 'Il reste moins de 7 tuiles dans le sac : plus d’échange.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
