@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact';
 import type { PropsEcran, PropsManette } from '../temps-reel';
 import { EcranAbece, ManetteAbece } from './abece-choc';
+import { EcranGribouillis, ManetteGribouillis } from './gribouillis';
 import { EcranMot, ManetteMot } from './mot-mystere';
 import { EcranPoker, ManettePoker } from './poker-de-cuisine';
 import { EcranBac, ManetteBac } from './ptit-bac';
@@ -24,5 +25,6 @@ export const ECRANS_DE_JEU: Record<
     'mot-mystere': { Ecran: EcranMot, Manette: ManetteMot },
     'secoue-lettres': { Ecran: EcranSecoue, Manette: ManetteSecoue },
     'ptit-bac': { Ecran: EcranBac, Manette: ManetteBac },
+    gribouillis: { Ecran: EcranGribouillis, Manette: ManetteGribouillis },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };
