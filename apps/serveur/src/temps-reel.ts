@@ -1,6 +1,7 @@
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { CompteConnecte } from './comptes.ts';
+import { LimiteTentatives } from './limite.ts';
 import {
     type Issue,
     type Salle,
@@ -12,10 +13,13 @@ import {
 } from './salles.ts';
 
 export const CODE_REMPLACE = 4000;
+export const ESSAIS_SALLE_MAX = 10;
+export const FENETRE_ESSAIS_SALLE_MS = 15 * 60 * 1000;
 
 export interface OptionsTempsReel {
     gardes: preHandlerAsyncHookHandler[];
     delaiFermetureSalleMs: number;
+    maintenant: () => number;
 }
 
 const MESSAGES_PERMIS = {
@@ -49,6 +53,11 @@ export function brancherTempsReel(
     options: OptionsTempsReel,
 ): void {
     const connexions = new Map<string, WebSocket>();
+    const essais = new LimiteTentatives(
+        ESSAIS_SALLE_MAX,
+        FENETRE_ESSAIS_SALLE_MS,
+        options.maintenant,
+    );
 
     const envoyer = (compteId: string, message: object) => {
         connexions.get(compteId)?.send(JSON.stringify(message));
@@ -130,12 +139,25 @@ export function brancherTempsReel(
             case 'creer':
                 appliquer(compteId, salles.creer(compteId));
                 break;
-            case 'rejoindre':
-                appliquer(
+            case 'rejoindre': {
+                if (essais.bloque(compteId)) {
+                    envoyer(compteId, {
+                        type: 'erreur',
+                        erreur: 'trop_de_tentatives',
+                    });
+                    break;
+                }
+                const issue = salles.rejoindre(
                     compteId,
-                    salles.rejoindre(compteId, texte('code'), texte('pseudo')),
+                    texte('code'),
+                    texte('pseudo'),
                 );
+                if ('erreur' in issue && issue.erreur === 'salle_introuvable') {
+                    essais.echec(compteId);
+                }
+                appliquer(compteId, issue);
                 break;
+            }
             case 'renommer':
                 appliquer(compteId, salles.renommer(compteId, texte('pseudo')));
                 break;
@@ -180,6 +202,9 @@ export function brancherTempsReel(
 
             socket.on('message', (donnees: Buffer) => {
                 traiter(id, permis, donnees.toString('utf8'));
+            });
+            socket.on('error', () => {
+                socket.terminate();
             });
             socket.on('close', () => {
                 if (connexions.get(id) !== socket) {

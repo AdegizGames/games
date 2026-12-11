@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { WebSocket } from 'ws';
 import { TEMOIN } from './app.ts';
 import { type AppEssai, ouvrirAppEssai } from './essais/app.ts';
-import { CODE_REMPLACE } from './temps-reel.ts';
+import { FENETRE_TENTATIVES_MS } from './app.ts';
+import { CODE_REMPLACE, ESSAIS_SALLE_MAX } from './temps-reel.ts';
 
 interface Message {
     type: string;
@@ -251,6 +252,41 @@ describe('salon', () => {
             salle: null,
             moi: null,
         });
+    });
+
+    it('limite les essais de code de salle', async () => {
+        const { code } = await ouvrirSalle('TeleEssais');
+        const client = await brancher(await essai.inscrire('Fouineur'));
+        await client.recevoir();
+        for (let n = 0; n < ESSAIS_SALLE_MAX; n++) {
+            client.envoyer({
+                type: 'rejoindre',
+                code: 'XXXX',
+                pseudo: 'Fouineur',
+            });
+            expect((await client.recevoir()).erreur).toBe('salle_introuvable');
+        }
+        client.envoyer({ type: 'rejoindre', code, pseudo: 'Fouineur' });
+        expect(await client.recevoir()).toEqual({
+            type: 'erreur',
+            erreur: 'trop_de_tentatives',
+        });
+
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+        client.envoyer({ type: 'rejoindre', code, pseudo: 'Fouineur' });
+        expect((await client.recevoir()).salle?.code).toBe(code);
+    });
+
+    it('coupe une connexion qui envoie un message trop gros, sans tomber', async () => {
+        const client = await brancher(await essai.inscrire('Bavard'));
+        await client.recevoir();
+        client.envoyer('x'.repeat(5000));
+        expect(await client.fermeture).not.toBe(1000);
+
+        const autre = await brancher(await essai.inscrire('Sobre'));
+        await autre.recevoir();
+        autre.envoyer({ type: 'ping' });
+        expect(await autre.recevoir()).toEqual({ type: 'pong' });
     });
 
     it("laisse l'hôte expulser et chacun quitter", async () => {

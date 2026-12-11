@@ -7,7 +7,7 @@ import Fastify, {
     type FastifyReply,
     type FastifyRequest,
 } from 'fastify';
-import { type Bd, transaction } from './bd.ts';
+import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
     type Appareil,
     type Compte,
@@ -251,8 +251,9 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
         reponse: FastifyReply,
         compte: Compte,
         appareil: Appareil,
+        requeteur: Requeteur = bd,
     ) {
-        const jeton = await creerSession(bd, compte.id, appareil);
+        const jeton = await creerSession(requeteur, compte.id, appareil);
         reponse.setCookie(TEMOIN, jeton, {
             path: '/',
             httpOnly: true,
@@ -427,22 +428,25 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 '/tele/jumelages/etat',
                 { schema: { body: CORPS_SECRET } },
                 async (requete, reponse) => {
-                    const issue = await consommerJumelage(
-                        bd,
-                        requete.body.secret,
-                    );
-                    if (issue.etat !== 'approuve') {
-                        return issue;
-                    }
-                    return {
-                        etat: issue.etat,
-                        profil: await ouvrirSession(
-                            requete,
-                            reponse,
-                            await compteParId(bd, issue.compteId),
-                            'tele',
-                        ),
-                    };
+                    return transaction(bd, async (tx) => {
+                        const issue = await consommerJumelage(
+                            tx,
+                            requete.body.secret,
+                        );
+                        if (issue.etat !== 'approuve') {
+                            return issue;
+                        }
+                        return {
+                            etat: issue.etat,
+                            profil: await ouvrirSession(
+                                requete,
+                                reponse,
+                                await compteParId(tx, issue.compteId),
+                                'tele',
+                                tx,
+                            ),
+                        };
+                    });
                 },
             );
 
@@ -468,6 +472,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
 
             brancherTempsReel(api, {
                 gardes: [exigerConnexion, exigerOrigine],
+                maintenant: options.maintenant ?? Date.now,
                 delaiFermetureSalleMs:
                     options.delaiFermetureSalleMs ?? DELAI_FERMETURE_SALLE_MS,
             });

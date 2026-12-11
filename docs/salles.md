@@ -13,7 +13,8 @@ Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient u
 - Un jumelage expire après 10 minutes et ne sert qu'une fois. La base ne garde que l'empreinte du secret.
 - La session obtenue porte `appareil = 'tele'`. Elle ne peut ni gérer les invitations ni approuver un autre téléviseur, même si le compte est administrateur : un téléviseur reste allumé dans un salon, sa session vaut moins que celle d'un cellulaire.
 - Approuver un code, c'est prêter son compte à un écran. La page `/jumeler` le dit, et les essais de code sont limités à 5 échecs par compte en 15 minutes. Les demandes de jumelage sont limitées à 20 par adresse en 15 minutes.
-- Ouvrir `/tele` avec une session de cellulaire affiche quand même le jumelage : seul un téléviseur jumelé ouvre une salle.
+- Ouvrir `/tele` avec une session de cellulaire affiche quand même le jumelage : seul un téléviseur jumelé ouvre une salle. Le jumelage remplace alors la session de ce navigateur par celle du téléviseur : ne pas approuver un code depuis le navigateur qui l'affiche.
+- La consommation du jumelage et la création de la session se font dans une même transaction.
 
 ## Salles
 
@@ -23,11 +24,12 @@ Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient u
 - Le téléviseur et le compte qui l'a jumelé sont deux participants distincts : la propriétaire du téléviseur joue dans sa propre salle avec son cellulaire.
 - 16 joueurs au plus. Un compte ne joue que dans une salle à la fois : en rejoindre une autre fait quitter la première.
 - Un joueur déconnecté garde sa place et la retrouve en revenant. Si le téléviseur se déconnecte, la salle ferme après 60 secondes sans lui ; s'il la quitte, elle ferme tout de suite.
+- Les essais de code de salle sont limités à 10 échecs par participant en 15 minutes : le code n'a que 160 000 combinaisons.
 - Les salles vivent en mémoire : un redémarrage du serveur les ferme. C'est accepté tant qu'il n'y a qu'un processus.
 
 ## WebSocket
 
-`GET /api/ws`, avec le témoin de session. La connexion est refusée sans session (401) ou si l'en-tête `Origin` n'est pas celui du site (403) : un autre site ne peut pas ouvrir de WebSocket au nom d'un visiteur connecté. Une nouvelle connexion du même participant ferme la précédente (code 4000).
+`GET /api/ws`, avec le témoin de session. La connexion est refusée sans session (401) ou si l'en-tête `Origin` n'est pas celui du site (403) : un autre site ne peut pas ouvrir de WebSocket au nom d'un visiteur connecté. Une nouvelle connexion du même participant ferme la précédente (code 4000). Un message de plus de 2 Ko coupe la connexion. La session n'est vérifiée qu'à l'ouverture : une connexion déjà ouverte survit à la déconnexion du compte jusqu'à sa fermeture ; le client, lui, recharge la page quand le serveur refuse sa reconnexion.
 
 Messages du client, en JSON :
 

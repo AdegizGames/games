@@ -45,6 +45,7 @@ const ERREURS: Record<string, string> = {
     deja_en_salle: 'Tu es déjà dans une salle.',
     reserve_a_l_hote: "Seul l'hôte peut faire cela.",
     joueur_introuvable: "Ce joueur n'est plus dans la salle.",
+    trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
 
 const RAISONS: Record<string, string> = {
@@ -79,9 +80,11 @@ export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
             const nouvelle = new WebSocket(
                 `${protocole}://${window.location.host}/api/ws`,
             );
+            let ouverte = false;
             socket.current = nouvelle;
 
             nouvelle.addEventListener('open', () => {
+                ouverte = true;
                 setEtat((avant) => ({ ...avant, lien: 'ouvert' }));
                 ping = window.setInterval(() => {
                     nouvelle.send(JSON.stringify({ type: 'ping' }));
@@ -120,6 +123,16 @@ export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
                     return;
                 }
                 setEtat((avant) => ({ ...avant, lien: 'connexion' }));
+                if (!ouverte) {
+                    void fetch('/api/moi', { credentials: 'same-origin' }).then(
+                        (reponse) => {
+                            if (reponse.status === 401) {
+                                window.location.reload();
+                            }
+                        },
+                        () => undefined,
+                    );
+                }
                 retour = window.setTimeout(ouvrir, DELAI_RETOUR_MS);
             });
         };
