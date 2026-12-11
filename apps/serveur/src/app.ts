@@ -37,6 +37,7 @@ import {
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
 import { nuancier } from './jeux/nuancier.ts';
+import { nuitAuVillage } from './jeux/nuit-au-village.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
@@ -90,6 +91,7 @@ export const JEUX: Jeu[] = [
     filRouge,
     entreDeux,
     nuancier,
+    nuitAuVillage,
 ];
 
 export const PAGES_CLIENT = [
