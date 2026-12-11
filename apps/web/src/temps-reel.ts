@@ -7,11 +7,39 @@ export interface JoueurVu {
     hote: boolean;
 }
 
+export interface PartieVue {
+    jeu: string;
+    publique: unknown;
+    privee: unknown;
+    attendus: string[];
+    classement: string[] | null;
+}
+
 export interface SalleVue {
     code: string;
     phase: string;
     ecranConnecte: boolean;
     joueurs: JoueurVu[];
+    partie: PartieVue | null;
+}
+
+export interface JeuOffert {
+    id: string;
+    nom: string;
+    joueursMin: number;
+    joueursMax: number;
+}
+
+export type SalleEnPartie = SalleVue & { partie: PartieVue };
+
+export interface PropsEcran {
+    salle: SalleEnPartie;
+}
+
+export interface PropsManette {
+    salle: SalleEnPartie;
+    moi: Moi;
+    envoyer: (message: object) => void;
 }
 
 export interface Moi {
@@ -25,6 +53,7 @@ export interface EtatSalle {
     lien: Lien;
     salle: SalleVue | null;
     moi: Moi | null;
+    jeux: JeuOffert[];
     erreur: string;
     raison: string;
 }
@@ -33,6 +62,7 @@ interface MessageServeur {
     type: string;
     salle?: SalleVue | null;
     moi?: Moi | null;
+    jeux?: JeuOffert[];
     erreur?: string;
     raison?: string;
 }
@@ -45,6 +75,9 @@ const ERREURS: Record<string, string> = {
     deja_en_salle: 'Tu es déjà dans une salle.',
     reserve_a_l_hote: "Seul l'hôte peut faire cela.",
     joueur_introuvable: "Ce joueur n'est plus dans la salle.",
+    partie_en_cours: 'Une partie est en cours dans cette salle.',
+    nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
+    pas_ton_tour: "Ce n'est pas ton tour.",
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
 
@@ -61,6 +94,7 @@ const DEPART: EtatSalle = {
     lien: 'connexion',
     salle: null,
     moi: null,
+    jeux: [],
     erreur: '',
     raison: '',
 };
@@ -100,6 +134,7 @@ export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
                         ...avant,
                         salle: message.salle ?? null,
                         moi: message.moi ?? null,
+                        jeux: message.jeux ?? avant.jeux,
                         erreur: '',
                         raison: RAISONS[message.raison ?? ''] ?? '',
                     }));

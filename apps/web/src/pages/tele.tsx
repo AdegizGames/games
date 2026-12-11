@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
 import { type Profil, api } from '../api';
+import { ECRANS_DE_JEU } from '../jeux';
+import { Classement } from '../jeux/classement';
 import { CodeQr } from '../qr';
-import { useSalle } from '../temps-reel';
+import { type SalleEnPartie, useSalle } from '../temps-reel';
 
 const DELAI_SONDAGE_MS = 2000;
 const COULEURS = ['bg-azur', 'bg-menthe', 'bg-lavande', 'bg-peche'];
@@ -117,8 +119,43 @@ function Jumelage({
     );
 }
 
+function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
+    const jeu = ECRANS_DE_JEU[salle.partie.jeu];
+    const { classement } = salle.partie;
+    return (
+        <main class="flex h-dvh flex-col gap-6 overflow-hidden p-8">
+            <header class="flex items-baseline justify-between gap-8">
+                <h1 class="font-titre text-5xl font-extrabold">{nom}</h1>
+                <span class="text-2xl text-ardoise">Salle {salle.code}</span>
+            </header>
+            {classement ? (
+                <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8">
+                    <p class="font-main text-6xl text-lien">
+                        la partie est finie
+                    </p>
+                    <Classement
+                        joueurs={salle.joueurs}
+                        classement={classement}
+                        grand
+                    />
+                    <p class="text-2xl text-ardoise">
+                        L'hôte ramène tout le monde au salon depuis son
+                        cellulaire.
+                    </p>
+                </div>
+            ) : jeu ? (
+                <jeu.Ecran salle={salle} />
+            ) : (
+                <p class="text-3xl text-ardoise">
+                    Ce jeu demande une version plus récente : recharge la page.
+                </p>
+            )}
+        </main>
+    );
+}
+
 function Salon({ profil }: { profil: Profil }) {
-    const { lien, salle, envoyer } = useSalle();
+    const { lien, salle, jeux, envoyer } = useSalle();
 
     useEffect(() => {
         if (lien === 'ouvert' && !salle) {
@@ -146,6 +183,18 @@ function Salon({ profil }: { profil: Profil }) {
             <Cadre>
                 <p class="text-3xl text-ardoise">Ouverture de la salle…</p>
             </Cadre>
+        );
+    }
+
+    if (salle.partie) {
+        return (
+            <Partie
+                salle={{ ...salle, partie: salle.partie }}
+                nom={
+                    jeux.find((jeu) => jeu.id === salle.partie?.jeu)?.nom ??
+                    'Adegiz Games'
+                }
+            />
         );
     }
 
