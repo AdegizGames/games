@@ -135,6 +135,8 @@ export function normaliser(mot: string): string {
         .normalize('NFD')
         .replace(/\p{M}/gu, '')
         .toLowerCase()
+        .replaceAll('œ', 'oe')
+        .replaceAll('æ', 'ae')
         .replace(/\s+/g, ' ')
         .trim();
 }
@@ -262,7 +264,7 @@ function retirer(etat: EtatAbece, carte: CarteAbece): EtatAbece {
         mains: {
             ...etat.mains,
             [etat.tour]: mainDe(etat, etat.tour).filter(
-                (autre) => autre !== carte,
+                (autre) => autre.id !== carte.id,
             ),
         },
         defausse: [...etat.defausse, carte],

@@ -132,7 +132,7 @@ Jeu de défausse où chaque carte posée demande un mot : une liste est choisie,
 
 - 78 cartes : 62 lettres et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
 - Le premier joueur choisit une liste parmi trois ; son voisin commence. Aux manches suivantes, c'est le gagnant de la manche précédente qui choisit.
-- À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés), ou une carte Action, ou l'on pioche une carte et l'on passe.
+- À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
 - Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
 - Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
 - 30 secondes par tour, 20 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.

@@ -122,6 +122,8 @@ describe('paquet et mots', () => {
         expect(commencePar('La Havane', 'L')).toBe(true);
         expect(commencePar('La Havane', 'H')).toBe(true);
         expect(commencePar('élan', 'E')).toBe(true);
+        expect(commencePar('Œuf', 'O')).toBe(true);
+        expect(normaliser('Ex æquo')).toBe('ex aequo');
         expect(commencePar('Pomme', 'B')).toBe(false);
     });
 });
