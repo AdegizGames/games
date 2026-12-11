@@ -226,7 +226,7 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - Les joueurs sont répartis au hasard en deux équipes, Corail et Azur ; l'hôte peut remélanger. Dans chaque équipe, le rôle de médium tourne.
 - À chaque manche, une échelle est tirée (« Froid — Chaud ») et une cible est placée au hasard, visible du seul médium. Il donne un indice libre (60 caractères au plus) qui évoque cet endroit de l'échelle.
 - Ses coéquipiers déplacent un curseur commun, puis valident. L'autre équipe parie ensuite : la cible est-elle plus à gauche ou plus à droite du curseur ?
-- La cible est révélée. À 2 crans ou moins : 4 points ; à 7 ou moins : 3 points ; à 12 ou moins : 2 points ; rien au-delà. L'autre équipe marque 1 point si son pari est bon, sauf quand la cible est touchée en plein.
+- La cible est révélée. À 2 crans ou moins : 4 points ; à 7 ou moins : 3 points ; à 12 ou moins : 2 points ; rien au-delà. L'autre équipe marque 1 point si son pari est bon, sauf quand l'équipe au curseur marque 4 points.
 - La main passe à l'autre équipe. Rattrapage : une équipe qui marque 4 points et reste menée rejoue aussitôt.
 - La première équipe à 10 points gagne, à condition de mener.
 - 2 minutes pour l'indice (sinon la main passe), 2 minutes pour le curseur (sinon il reste où il est), 30 secondes pour le pari (sinon pas de pari).

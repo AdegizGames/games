@@ -221,7 +221,7 @@ describe('pari et révélation', () => {
         expect(suite(enPari(), ARBITRE, TEMPS).gains).toEqual([2, 0]);
     });
 
-    it('ne donne rien à l’adversaire quand la cible est touchée en plein', () => {
+    it('ne donne rien à l’adversaire quand l’équipe au curseur marque quatre points', () => {
         expect(
             suite(enPari({ position: 69 }), 'b', parier('droite')).gains,
         ).toEqual([4, 0]);
