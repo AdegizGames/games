@@ -198,7 +198,7 @@ Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueur
 Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait au téléviseur, et les autres écrivent ce qu'ils croient reconnaître. 3 à 8 joueurs.
 
 - Chacun dessine à son tour : deux fois par partie jusqu'à quatre joueurs, une fois au-delà.
-- Le dessinateur choisit son mot parmi trois (20 secondes), tirés de notre liste (`apps/serveur/src/jeux/mots-a-dessiner.ts`), puis dessine pendant 80 secondes : huit couleurs dont une gomme, trois épaisseurs, annuler, tout effacer. Ni lettres ni chiffres.
+- Le dessinateur choisit son mot parmi trois (20 secondes), tirés de notre liste (`apps/serveur/src/jeux/mots-a-dessiner.ts`), puis dessine pendant 80 secondes : huit couleurs dont une gomme, trois épaisseurs, annuler, tout effacer (250 traits au plus). Ni lettres ni chiffres.
 - Le téléviseur montre la forme du mot : un tiret par lettre, espaces et traits d'union visibles.
 - Les autres devinent par écrit, autant de fois qu'ils veulent ; accents, majuscules, article et ponctuation ignorés. Les mauvaises réponses s'affichent pour tout le monde.
 - Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.

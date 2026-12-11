@@ -182,8 +182,11 @@ function Toile({
     const [envoyes, setEnvoyes] = useState<Trait[]>([]);
     const trace = useRef<number[] | null>(null);
     const nombre = traits.length;
+    const confirmes = useRef(nombre);
     useEffect(() => {
-        setEnvoyes([]);
+        const recus = nombre - confirmes.current;
+        confirmes.current = nombre;
+        setEnvoyes((precedents) => (recus > 0 ? precedents.slice(recus) : []));
     }, [nombre]);
 
     function position(evenement: PointerEvent): [number, number] {
@@ -322,10 +325,10 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
     const id = moi.id ?? '';
     const jeDessine = vue.dessinateur === id;
     const qui = pseudoDe(joueurs, vue.dessinateur);
-    const essais = vue.essais.length;
+    const { tour } = vue;
     useEffect(() => {
         setMot('');
-    }, [essais, vue.tour]);
+    }, [tour]);
 
     const coup = (contenu: object) => {
         envoyer({ type: 'coup', coup: contenu });
@@ -422,6 +425,7 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
                     onSubmit={(evenement) => {
                         evenement.preventDefault();
                         coup({ type: 'deviner', mot });
+                        setMot('');
                     }}
                 >
                     <Champ
