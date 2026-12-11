@@ -99,10 +99,29 @@ const FONDS_PIECES = [
     'bg-[#3b3f66]',
 ];
 
+const AVEC_ARTICLE: Record<string, string> = {
+    A: 'la cuisine',
+    B: 'la salle à manger',
+    C: 'la véranda',
+    D: 'la bibliothèque',
+    E: 'le salon',
+    F: 'le sauna',
+    G: 'l’atelier',
+    H: 'la chambre',
+    I: 'le cellier',
+    a0: 'le tisonnier',
+    a1: 'le piolet',
+    a2: 'la hache',
+    a3: 'la raquette',
+    a4: 'la cafetière',
+    a5: 'la lanterne',
+};
+
 const nom = (carte: string) => NOMS[carte] ?? carte;
+const avecArticle = (carte: string) => AVEC_ARTICLE[carte] ?? nom(carte);
 
 function phrase(hypothese: Hypothese): string {
-    return `${nom(hypothese.suspect)}, avec ${nom(hypothese.arme).toLowerCase()}, dans ${nom(hypothese.piece).toLowerCase()}`;
+    return `${nom(hypothese.suspect)}, avec ${avecArticle(hypothese.arme)}, dans ${avecArticle(hypothese.piece)}`;
 }
 
 function recit(joueurs: Participant[], vue: VuePublique): string {
@@ -117,7 +136,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     }
     const recits = {
         deplacement: `À ${qui} de se déplacer`,
-        trajet: `${qui} a fait ${String(vue.de)} : où va-t-il ?`,
+        trajet: `${qui} a fait ${String(vue.de)} et choisit sa destination`,
         hypothese: `${qui} formule une hypothèse`,
         fin: `${qui} termine son tour`,
     };
@@ -374,7 +393,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                                 coup({ type: 'passage' });
                             }}
                         >
-                            Passage secret vers {nom(vue.passage).toLowerCase()}
+                            Passage secret vers {avecArticle(vue.passage)}
                         </Bouton>
                     )}
                 </div>
@@ -398,7 +417,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                         >
                             {destination.reste === 0
                                 ? `Entrer : ${nom(destination.piece)}`
-                                : `Vers ${nom(destination.piece).toLowerCase()} (encore ${String(destination.reste)})`}
+                                : `Vers ${avecArticle(destination.piece)} (encore ${String(destination.reste)})`}
                         </Bouton>
                     ))}
                 </div>
