@@ -30,7 +30,7 @@ L'étape de revue est informative (`continue-on-error: true`) : son échec n'emp
 
 ## Contenu des revues
 
-Le diff soumis à Claude exclut les listes de mots (`apps/serveur/donnees/*.txt`) : ce sont des fichiers générés, trop volumineux pour une revue. Leur provenance se vérifie en relançant la commande qui les produit. `package-lock.json` reste dans le diff.
+Le diff soumis à Claude exclut les listes de mots (`apps/serveur/donnees/*.txt`), les photos de Géo-Flair (`apps/web/public/geo/*.jpg`) et le tracé de la carte du monde (`apps/web/src/jeux/monde.ts`) : ce sont des fichiers générés, trop volumineux pour une revue. Leur provenance se vérifie en relançant la commande qui les produit. `package-lock.json` reste dans le diff.
 
 Les problèmes sont classés Critique (P0), Élevé (P1), Moyen (P2) ou Faible (P3), avec fichier, ligne, scénario déclencheur et impact. Les catégories vides et les préférences cosmétiques sont omises. La revue s'appuie sur `AGENTS.md`, le README et `docs/`, et ne signale pas les choix délibérés comme des défauts. Les tests ne sont pas exécutés par la revue : leurs résultats sont dans la CI du même commit.
 

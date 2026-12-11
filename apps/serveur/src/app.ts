@@ -9,6 +9,10 @@ import Fastify, {
 } from 'fastify';
 import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { abeceChoc } from './jeux/abece-choc.ts';
+import { entreDeux } from './jeux/entre-deux.ts';
+import { filRouge } from './jeux/fil-rouge.ts';
+import { geoFlair } from './jeux/geo-flair.ts';
+import { gribouillis } from './jeux/gribouillis.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
     type Appareil,
@@ -33,11 +37,14 @@ import {
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
+import { nuancier } from './jeux/nuancier.ts';
+import { nuitAuVillage } from './jeux/nuit-au-village.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { secoueLettres } from './jeux/secoue-lettres.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
+import { songeCreux } from './jeux/songe-creux.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
 import { tuilesEtLettres } from './jeux/tuiles-et-lettres.ts';
@@ -82,6 +89,13 @@ export const JEUX: Jeu[] = [
     secoueLettres,
     ptitBac,
     tuilesEtLettres,
+    gribouillis,
+    filRouge,
+    entreDeux,
+    nuancier,
+    nuitAuVillage,
+    songeCreux,
+    geoFlair,
 ];
 
 export const PAGES_CLIENT = [

@@ -25,7 +25,7 @@ Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait
 | `classement(etat)`                | `null` tant que la partie dure, puis les joueurs du premier au dernier                                     |
 | `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
 | `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
-| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent                                                            |
+| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent, ou `null` s'il vaut mieux attendre les autres             |
 | `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)               |
 | `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                      |
 
@@ -192,6 +192,96 @@ Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueur
 - Un coup refusé (placement interdit ou mot inconnu) ne coûte rien : on reprend ses tuiles et on rejoue.
 - La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
 - Coup automatique : passer.
+
+## Gribouillis
+
+Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait au téléviseur, et les autres écrivent ce qu'ils croient reconnaître. 3 à 8 joueurs.
+
+- Chacun dessine à son tour : deux fois par partie jusqu'à quatre joueurs, une fois au-delà.
+- Le dessinateur choisit son mot parmi trois (20 secondes), tirés de notre liste (`apps/serveur/src/jeux/mots-a-dessiner.ts`), puis dessine pendant 80 secondes : huit couleurs dont une gomme, trois épaisseurs, annuler, tout effacer (250 traits au plus). Ni lettres ni chiffres.
+- Le téléviseur montre la forme du mot : un tiret par lettre, espaces et traits d'union visibles.
+- Les autres devinent par écrit, autant de fois qu'ils veulent ; accents, majuscules, article et ponctuation ignorés. Les mauvaises réponses s'affichent pour tout le monde.
+- Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.
+- Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
+- Le plus de points à la fin gagne.
+- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; le tour suivant commence de lui-même après 12 secondes.
+
+## Fil Rouge
+
+Deux équipes, vingt-cinq mots, et pour chaque équipe un guide qui seul sait quels mots sont les siens : il les fait deviner par des indices d'un seul mot. 4 à 10 joueurs. Les mots (`apps/serveur/src/jeux/mots-du-fil.ts`) sont les nôtres.
+
+- Les joueurs sont répartis au hasard en deux équipes, Corail et Azur, avec un guide chacune. L'hôte peut remélanger avant de commencer.
+- La clé secrète, visible des deux guides : 9 mots pour l'équipe qui commence, 8 pour l'autre, 7 mots neutres et 1 piège.
+- À son tour, le guide donne un indice : un seul mot, et le nombre de mots de la grille qu'il relie (0 à 9). L'indice ne peut pas être un mot encore caché de la grille ; dès quatre lettres, il ne peut pas non plus en contenir un, ni y être contenu.
+- Ses coéquipiers désignent des mots un à un. Un mot de leur équipe : ils peuvent continuer, jusqu'à un essai de plus que le nombre annoncé. Un mot neutre ou de l'autre équipe : la main passe (le mot adverse compte pour l'adversaire). Le piège : leur équipe perd sur-le-champ.
+- Après au moins un essai, l'équipe peut s'arrêter d'elle-même.
+- 3 minutes pour l'indice, 3 minutes pour deviner ; passé ce temps, la main passe.
+- La première équipe dont tous les mots sont trouvés gagne, même si c'est l'adversaire qui a désigné le dernier.
+- Coup automatique : l'hôte absent lance la partie ; un guide absent passe ; rien n'est joué à la place d'un coéquipier absent, ses partenaires décident.
+
+## Entre Deux
+
+Deux équipes et une échelle entre deux extrêmes : le médium sait où se cache la cible et donne un indice pour que son équipe y amène le curseur. 4 à 12 joueurs. Les échelles (`apps/serveur/src/jeux/spectres.ts`) sont les nôtres.
+
+- Les joueurs sont répartis au hasard en deux équipes, Corail et Azur ; l'hôte peut remélanger. Dans chaque équipe, le rôle de médium tourne.
+- À chaque manche, une échelle est tirée (« Froid — Chaud ») et une cible est placée au hasard, visible du seul médium. Il donne un indice libre (60 caractères au plus) qui évoque cet endroit de l'échelle.
+- Ses coéquipiers déplacent un curseur commun, puis valident. L'autre équipe parie ensuite : la cible est-elle plus à gauche ou plus à droite du curseur ?
+- La cible est révélée. À 2 crans ou moins : 4 points ; à 7 ou moins : 3 points ; à 12 ou moins : 2 points ; rien au-delà. L'autre équipe marque 1 point si son pari est bon, sauf quand l'équipe au curseur marque 4 points.
+- La main passe à l'autre équipe. Rattrapage : une équipe qui marque 4 points et reste menée rejoue aussitôt.
+- La première équipe à 10 points gagne, à condition de mener.
+- 2 minutes pour l'indice (sinon la main passe), 2 minutes pour le curseur (sinon il reste où il est), 30 secondes pour le pari (sinon pas de pari).
+- Coup automatique : l'hôte absent lance la partie ; un médium absent passe ; rien n'est joué à la place d'un coéquipier absent.
+
+## Nuancier
+
+480 nuances sur un grand tableau, et un joueur qui en fait deviner une avec un mot, puis deux. 3 à 10 joueurs.
+
+- Le tableau compte 30 colonnes sur 16 rangées ; ses couleurs sont calculées par le client (teinte par colonne, clarté par rangée).
+- Chacun donne les indices à son tour : deux fois par partie jusqu'à six joueurs, une fois au-delà.
+- Le donneur reçoit quatre nuances au hasard, en choisit une et la décrit en un seul mot (90 secondes, sinon son tour saute). Les noms de couleurs sont interdits : la tablée y veille.
+- Chaque autre joueur pose un pion sur le tableau (60 secondes) ; deux pions ne partagent jamais une case.
+- Le donneur précise alors en deux mots au plus, ou passe. S'il précise, chacun pose un second pion.
+- La nuance est révélée. Un pion pile dessus rapporte 3 points, un pion sur une case voisine (diagonales comprises) 2 points, un pion à deux cases 1 point. Le donneur marque 1 point par pion posé sur la nuance ou à côté.
+- Le plus de points à la fin gagne.
+- Coup automatique : un donneur absent ne donne pas de second indice ; rien n'est joué à la place d'un joueur absent, le temps s'en charge ; le tour suivant commence de lui-même après 15 secondes, ou dès qu'un joueur le demande.
+
+## Nuit au Village
+
+Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaque nuit, et le village en élimine un chaque jour. 5 à 12 joueurs. Le téléviseur fait le narrateur ; chacun garde son rôle secret sur son cellulaire.
+
+- Rôles : 1 loup-garou jusqu'à 5 joueurs, 2 de 6 à 8, 3 à partir de 9 ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
+- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, la première dans l'ordre de la table). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
+- Quand un rôle est mort, son moment de la nuit dure quand même quelques secondes, pour ne rien trahir.
+- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, personne ne l'est.
+- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes).
+- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres vivants.
+- Les morts ne parlent plus et ne votent plus.
+- Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
+
+## Songe-Creux
+
+Des images de rêve, un conteur qui en décrit une en quelques mots, et des joueurs qui glissent les leurs pour brouiller les pistes. 3 à 8 joueurs.
+
+- 84 images, toutes dessinées par le programme (`apps/web/src/jeux/songes.tsx`) : le numéro de l'image décide du ciel, de l'astre, du sol et des motifs. Aucune illustration n'est reprise d'ailleurs.
+- Chacun a six images en main. Le conteur change à chaque tour.
+- Le conteur choisit une de ses images et lui donne un titre libre (80 caractères au plus ; 2 minutes, sinon son tour passe). Chaque autre joueur choisit dans sa main l'image qui va le mieux avec ce titre (90 secondes, sinon sa première image est prise).
+- Les images sont mélangées et montrées au téléviseur. Chacun, sauf le conteur, vote pour celle qu'il croit être celle du conteur ; on ne vote pas pour la sienne.
+- Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
+- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus. Si personne n'a voté à la fin du temps, personne ne marque.
+- Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
+- Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; le tour suivant commence de lui-même après 20 secondes, ou dès qu'un joueur le demande.
+
+## Géo-Flair
+
+Une photo d'un lieu célèbre au téléviseur, et une carte du monde sur chaque cellulaire : à chacun d'y planter son épingle le plus près possible. 1 à 8 joueurs, cinq manches.
+
+- À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun a 60 secondes pour placer son épingle ; chaque touche sur la carte rapproche la vue.
+- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
+- Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.
+- **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
+- **Carte** : le contour des terres vient de Natural Earth (domaine public), converti par le même script en un tracé SVG (`apps/web/src/jeux/monde.ts`).
+- Pour refaire ces fichiers : `node outils/geo-flair.mjs photos apps/web/public/geo apps/serveur/src/jeux/lieux.ts docs/credits-photos.md` et `node outils/geo-flair.mjs monde apps/web/src/jeux/monde.ts`. Le script prend, pour chaque lieu, la première photo de la recherche qui a une licence libre, un auteur et un format paysage : regarder chaque photo avant de commiter, et retirer du script les lieux dont la photo ne convient pas.
+- Coup automatique : rien n'est joué à la place d'un joueur absent ; la manche suivante commence d'elle-même après 25 secondes, ou dès qu'un joueur la demande.
 
 ## Dictionnaire
 

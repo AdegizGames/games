@@ -104,6 +104,14 @@ const ERREURS: Record<string, string> = {
     placement_invalide:
         'Les tuiles doivent former une seule ligne, sans trou, reliée aux mots déjà posés.',
     sac_trop_vide: 'Il reste moins de 7 tuiles dans le sac : plus d’échange.',
+    dessin_plein: 'Le dessin est plein : efface ou annule des traits.',
+    indice_invalide: 'Un indice tient en un seul mot, sans chiffre.',
+    indice_trop_proche:
+        'Cet indice ressemble trop à un mot de la grille : trouves-en un autre.',
+    un_essai_d_abord: 'Désignez au moins un mot avant de vous arrêter.',
+    indice_refuse:
+        'Écris un seul mot pour le premier indice, deux au plus pour le second.',
+    case_prise: 'Un pion occupe déjà cette case.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };

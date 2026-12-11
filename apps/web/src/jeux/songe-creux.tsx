@@ -1,0 +1,301 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
+import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
+import { Songe } from './songes';
+
+interface VuePublique {
+    phase: 'recit' | 'choix' | 'vote' | 'bilan' | 'fini';
+    tour: number;
+    conteur: string;
+    recit: string;
+    table: number[];
+    proposes: string[];
+    votants: string[];
+    image: number | null;
+    auteurs: Record<string, number> | null;
+    votes: Record<string, number> | null;
+    points: Record<string, number>;
+    gains: Record<string, number>;
+    objectif: number;
+    pioche: number;
+}
+
+interface VuePrivee {
+    main: number[];
+    mienne: number | null;
+}
+
+function titre(joueurs: Participant[], vue: VuePublique): string {
+    const qui = pseudoDe(joueurs, vue.conteur);
+    const titres = {
+        recit: `${qui} cherche une histoire`,
+        choix: 'Chacun choisit une image qui va avec',
+        vote: `Quelle est l’image de ${qui} ?`,
+        bilan: `L’image de ${qui}`,
+        fini: 'Partie terminée',
+    };
+    return titres[vue.phase];
+}
+
+function Images({
+    images,
+    choisie,
+    interdite,
+    colonnes,
+    surChoix,
+}: {
+    images: number[];
+    choisie: number | null;
+    interdite?: number | null;
+    colonnes: string;
+    surChoix?: (image: number) => void;
+}) {
+    return (
+        <div class={`grid gap-2 ${colonnes}`}>
+            {images.map((image) => (
+                <button
+                    key={image}
+                    type="button"
+                    aria-pressed={image === choisie}
+                    disabled={!surChoix || image === interdite}
+                    onClick={() => {
+                        surChoix?.(image);
+                    }}
+                    class={`overflow-hidden rounded-xl border-4 ${image === choisie ? 'border-bleu' : 'border-transparent'} ${image === interdite ? 'opacity-40' : ''}`}
+                >
+                    <Songe image={image} />
+                </button>
+            ))}
+        </div>
+    );
+}
+
+export function EcranSonge({ salle }: PropsEcran) {
+    const vue = salle.partie.publique as VuePublique;
+    const { joueurs } = salle.partie;
+    const secondes = useSecondes(salle.partie);
+    const proprietaire = (image: number): string => {
+        if (image === vue.image) {
+            return vue.conteur;
+        }
+        return (
+            Object.entries(vue.auteurs ?? {}).find(
+                ([, autre]) => autre === image,
+            )?.[0] ?? ''
+        );
+    };
+    let taille = 'h-[19rem] w-[12.7rem]';
+    if (vue.table.length > 6) {
+        taille = 'h-48 w-32';
+    } else if (vue.table.length > 5) {
+        taille = 'h-60 w-40';
+    }
+    return (
+        <div class="flex min-h-0 flex-1 flex-col gap-4">
+            <div class="flex items-baseline justify-between gap-6">
+                <p class="font-main text-5xl text-lien">
+                    {titre(joueurs, vue)}
+                </p>
+                <p class="shrink-0 text-2xl text-ardoise">
+                    Tour {vue.tour} · premier à {vue.objectif}
+                    {secondes !== null &&
+                        vue.phase !== 'bilan' &&
+                        ` · ${String(secondes)} s`}
+                </p>
+            </div>
+            <p class="min-h-16 text-center font-titre text-5xl font-extrabold">
+                {vue.recit && `« ${vue.recit} »`}
+            </p>
+            <div class="flex min-h-0 flex-1 items-start justify-center gap-4">
+                {vue.table.map((image) => {
+                    const voix = Object.entries(vue.votes ?? {})
+                        .filter(([, autre]) => autre === image)
+                        .map(([joueur]) => pseudoDe(joueurs, joueur));
+                    return (
+                        <div
+                            key={image}
+                            class="flex min-w-0 flex-col items-center gap-1"
+                        >
+                            <div
+                                class={`${taille} overflow-hidden rounded-2xl border-4 ${image === vue.image ? 'border-lien' : 'border-transparent'}`}
+                            >
+                                <Songe image={image} />
+                            </div>
+                            {vue.auteurs && (
+                                <>
+                                    <span class="truncate text-xl font-bold">
+                                        {pseudoDe(joueurs, proprietaire(image))}
+                                    </span>
+                                    <span class="text-center text-base text-ardoise">
+                                        {voix.join(', ')}
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+            <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xl">
+                {joueurs.map((joueur, rang) => {
+                    const gain = vue.gains[joueur.id];
+                    const fait =
+                        (vue.phase === 'choix' &&
+                            vue.proposes.includes(joueur.id)) ||
+                        (vue.phase === 'vote' &&
+                            vue.votants.includes(joueur.id));
+                    return (
+                        <li
+                            key={joueur.id}
+                            class={`flex items-center gap-2 ${joueur.connecte ? '' : 'opacity-60'}`}
+                        >
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 2 2"
+                                class="h-4 w-4 shrink-0"
+                            >
+                                <circle
+                                    cx="1"
+                                    cy="1"
+                                    r="1"
+                                    fill={
+                                        COULEURS_JOUEURS[
+                                            rang % COULEURS_JOUEURS.length
+                                        ]
+                                    }
+                                />
+                            </svg>
+                            <span class="font-bold">{joueur.pseudo}</span>
+                            <span class="text-ardoise">
+                                {vue.points[joueur.id] ?? 0}
+                                {gain !== undefined &&
+                                    gain > 0 &&
+                                    ` (+${String(gain)})`}
+                                {fait && ' · prêt'}
+                            </span>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
+    );
+}
+
+export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
+    const vue = salle.partie.publique as VuePublique;
+    const prive = salle.partie.privee as VuePrivee;
+    const { joueurs } = salle.partie;
+    const secondes = useSecondes(salle.partie);
+    const [choisie, setChoisie] = useState<number | null>(null);
+    const [recit, setRecit] = useState('');
+    const id = moi.id ?? '';
+    const jeConte = vue.conteur === id;
+    const { phase, tour } = vue;
+    useEffect(() => {
+        setChoisie(null);
+        setRecit('');
+    }, [phase, tour]);
+
+    const coup = (contenu: object) => {
+        envoyer({ type: 'coup', coup: contenu });
+    };
+
+    const aRaconter = vue.phase === 'recit' && jeConte;
+    const aProposer =
+        vue.phase === 'choix' && !jeConte && !vue.proposes.includes(id);
+    const aVoter =
+        vue.phase === 'vote' && !jeConte && !vue.votants.includes(id);
+    let consigne = `${titre(joueurs, vue)}.`;
+    if (aRaconter) {
+        consigne =
+            'Choisis une image et donne-lui un titre, un mot, une phrase : ni trop évident, ni trop obscur.';
+    } else if (aProposer) {
+        consigne = `« ${vue.recit} » : choisis l’image de ta main qui trompera les autres.`;
+    } else if (aVoter) {
+        consigne = `« ${vue.recit} » : laquelle est l’image de ${pseudoDe(joueurs, vue.conteur)} ?`;
+    } else if (vue.phase === 'bilan') {
+        consigne = `Tu gagnes ${String(vue.gains[id] ?? 0)} point${(vue.gains[id] ?? 0) > 1 ? 's' : ''}.`;
+    }
+
+    return (
+        <Cadre>
+            <p class="text-sm text-ardoise">
+                Tour {vue.tour} · {vue.points[id] ?? 0} point
+                {(vue.points[id] ?? 0) > 1 ? 's' : ''}
+                {secondes !== null &&
+                    vue.phase !== 'bilan' &&
+                    ` · ${String(secondes)} s`}
+            </p>
+            <p class="font-semibold">{consigne}</p>
+            {aVoter ? (
+                <>
+                    <Images
+                        images={vue.table}
+                        choisie={choisie}
+                        interdite={prive.mienne}
+                        colonnes="grid-cols-3"
+                        surChoix={setChoisie}
+                    />
+                    <Bouton
+                        desactive={choisie === null}
+                        surClic={() => {
+                            coup({ type: 'voter', image: choisie });
+                        }}
+                    >
+                        Voter pour cette image
+                    </Bouton>
+                </>
+            ) : (
+                <Images
+                    images={prive.main}
+                    choisie={choisie}
+                    colonnes="grid-cols-3"
+                    {...(aRaconter || aProposer
+                        ? { surChoix: setChoisie }
+                        : {})}
+                />
+            )}
+            {aRaconter && (
+                <form
+                    class="flex flex-col gap-2"
+                    onSubmit={(evenement) => {
+                        evenement.preventDefault();
+                        coup({ type: 'raconter', image: choisie, recit });
+                    }}
+                >
+                    <Champ
+                        etiquette="Ton histoire"
+                        nom="recit"
+                        type="text"
+                        valeur={recit}
+                        surSaisie={setRecit}
+                        autoComplete="off"
+                        maxLength={80}
+                    />
+                    <Bouton type="submit" desactive={choisie === null}>
+                        Raconter
+                    </Bouton>
+                </form>
+            )}
+            {aProposer && (
+                <Bouton
+                    desactive={choisie === null}
+                    surClic={() => {
+                        coup({ type: 'proposer', image: choisie });
+                    }}
+                >
+                    Proposer cette image
+                </Bouton>
+            )}
+            {vue.phase === 'bilan' && (
+                <Bouton
+                    surClic={() => {
+                        coup({ type: 'suite' });
+                    }}
+                >
+                    Tour suivant
+                </Bouton>
+            )}
+        </Cadre>
+    );
+}
