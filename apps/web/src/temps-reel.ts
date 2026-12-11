@@ -112,6 +112,16 @@ const ERREURS: Record<string, string> = {
     indice_refuse:
         'Écris un seul mot pour le premier indice, deux au plus pour le second.',
     case_prise: 'Un pion occupe déjà cette case.',
+    argent_insuffisant: 'Tu n’as pas assez d’argent.',
+    mise_invalide:
+        'Mise plus haut que la dernière mise, sans dépasser ton argent.',
+    groupe_incomplet: 'Il faut posséder tout le groupe de couleur pour bâtir.',
+    groupe_hypotheque: 'Un bien de ce groupe est hypothéqué.',
+    construction_inegale: 'Bâtis et démolis également sur tout le groupe.',
+    stock_epuise: 'La banque n’a plus de maisons ou d’hôtels.',
+    batiments_presents: 'Démolis d’abord les bâtiments de ce groupe.',
+    echange_invalide:
+        'Cet échange est impossible : vérifie les biens et l’argent.',
     pose_interdite:
         'Ce domino ne va pas là : il doit toucher le château ou un terrain identique, dans un carré de cinq cases.',
     pose_possible: 'Ce domino peut encore être posé quelque part.',

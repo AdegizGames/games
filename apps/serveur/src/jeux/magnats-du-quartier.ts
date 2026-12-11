@@ -1,0 +1,1082 @@
+import { melanger } from './cartes.ts';
+import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+
+export const CAPITAL = 1500;
+export const SALAIRE = 200;
+export const CAUTION = 50;
+export const CASE_PRISON = 10;
+export const MAISONS = 32;
+export const HOTELS = 12;
+export const TAILLE_JOURNAL = 12;
+
+export type TypeCase =
+    | 'depart'
+    | 'terrain'
+    | 'gare'
+    | 'service'
+    | 'chance'
+    | 'caisse'
+    | 'impot'
+    | 'prison'
+    | 'parc'
+    | 'allerPrison';
+
+export interface Case {
+    type: TypeCase;
+    prix: number;
+    groupe: number;
+    loyers: number[];
+    maison: number;
+}
+
+const simple = (type: TypeCase, prix = 0): Case => ({
+    type,
+    prix,
+    groupe: -1,
+    loyers: [],
+    maison: 0,
+});
+
+const terrain = (
+    groupe: number,
+    prix: number,
+    maison: number,
+    loyers: number[],
+): Case => ({ type: 'terrain', prix, groupe, loyers, maison });
+
+export const CASES: Case[] = [
+    simple('depart'),
+    terrain(0, 60, 50, [2, 10, 30, 90, 160, 250]),
+    simple('caisse'),
+    terrain(0, 60, 50, [4, 20, 60, 180, 320, 450]),
+    simple('impot', 200),
+    simple('gare', 200),
+    terrain(1, 100, 50, [6, 30, 90, 270, 400, 550]),
+    simple('chance'),
+    terrain(1, 100, 50, [6, 30, 90, 270, 400, 550]),
+    terrain(1, 120, 50, [8, 40, 100, 300, 450, 600]),
+    simple('prison'),
+    terrain(2, 140, 100, [10, 50, 150, 450, 625, 750]),
+    simple('service', 150),
+    terrain(2, 140, 100, [10, 50, 150, 450, 625, 750]),
+    terrain(2, 160, 100, [12, 60, 180, 500, 700, 900]),
+    simple('gare', 200),
+    terrain(3, 180, 100, [14, 70, 200, 550, 750, 950]),
+    simple('caisse'),
+    terrain(3, 180, 100, [14, 70, 200, 550, 750, 950]),
+    terrain(3, 200, 100, [16, 80, 220, 600, 800, 1000]),
+    simple('parc'),
+    terrain(4, 220, 150, [18, 90, 250, 700, 875, 1050]),
+    simple('chance'),
+    terrain(4, 220, 150, [18, 90, 250, 700, 875, 1050]),
+    terrain(4, 240, 150, [20, 100, 300, 750, 925, 1100]),
+    simple('gare', 200),
+    terrain(5, 260, 150, [22, 110, 330, 800, 975, 1150]),
+    terrain(5, 260, 150, [22, 110, 330, 800, 975, 1150]),
+    simple('service', 150),
+    terrain(5, 280, 150, [24, 120, 360, 850, 1025, 1200]),
+    simple('allerPrison'),
+    terrain(6, 300, 200, [26, 130, 390, 900, 1100, 1275]),
+    terrain(6, 300, 200, [26, 130, 390, 900, 1100, 1275]),
+    simple('caisse'),
+    terrain(6, 320, 200, [28, 150, 450, 1000, 1200, 1400]),
+    simple('gare', 200),
+    simple('chance'),
+    terrain(7, 350, 200, [35, 175, 500, 1100, 1300, 1500]),
+    simple('impot', 100),
+    terrain(7, 400, 200, [50, 200, 600, 1400, 1700, 2000]),
+];
+
+const indicesDe = (type: TypeCase): number[] =>
+    CASES.flatMap((element, indice) => (element.type === type ? [indice] : []));
+
+export const GARES = indicesDe('gare');
+export const SERVICES = indicesDe('service');
+
+export type Paquet = 'chance' | 'caisse';
+
+export type TypeEffet =
+    | 'aller'
+    | 'gare'
+    | 'service'
+    | 'recevoir'
+    | 'payer'
+    | 'sortie'
+    | 'reculer'
+    | 'prison'
+    | 'reparations'
+    | 'payerChacun'
+    | 'recevoirChacun';
+
+export interface Effet {
+    type: TypeEffet;
+    valeur: number;
+    hotel: number;
+}
+
+const effet = (type: TypeEffet, valeur = 0, hotel = 0): Effet => ({
+    type,
+    valeur,
+    hotel,
+});
+
+export const EFFETS: Record<Paquet, Effet[]> = {
+    chance: [
+        effet('aller', 0),
+        effet('aller', 24),
+        effet('aller', 11),
+        effet('gare'),
+        effet('gare'),
+        effet('service'),
+        effet('recevoir', 50),
+        effet('sortie'),
+        effet('reculer', 3),
+        effet('prison'),
+        effet('reparations', 25, 100),
+        effet('payer', 15),
+        effet('aller', 5),
+        effet('aller', 39),
+        effet('payerChacun', 50),
+        effet('recevoir', 150),
+    ],
+    caisse: [
+        effet('aller', 0),
+        effet('recevoir', 200),
+        effet('payer', 50),
+        effet('recevoir', 50),
+        effet('sortie'),
+        effet('prison'),
+        effet('recevoirChacun', 50),
+        effet('recevoir', 100),
+        effet('recevoir', 20),
+        effet('recevoirChacun', 10),
+        effet('recevoir', 100),
+        effet('payer', 100),
+        effet('payer', 50),
+        effet('recevoir', 25),
+        effet('reparations', 40, 115),
+        effet('recevoir', 10),
+    ],
+};
+
+export interface Evenement {
+    type: string;
+    joueur: string;
+    autre?: string;
+    case?: number;
+    montant?: number;
+    des?: number[];
+    paquet?: Paquet;
+    carte?: number;
+}
+
+export interface Dette {
+    montant: number;
+    beneficiaires: string[];
+    puis: boolean;
+}
+
+export interface Enchere {
+    case: number;
+    mise: number;
+    meneur: string | null;
+    actifs: string[];
+    tourDe: string;
+}
+
+export interface Offre {
+    a: string;
+    donne: number[];
+    recoit: number[];
+    argent: number;
+}
+
+export type Retour = 'lancer' | 'fin';
+
+export interface EtatMagnats {
+    ordre: string[];
+    argent: Record<string, number>;
+    positions: Record<string, number>;
+    proprietaires: Record<number, string>;
+    niveaux: Record<number, number>;
+    hypotheques: number[];
+    prison: Record<string, number>;
+    sorties: Record<string, Paquet[]>;
+    paquets: Record<Paquet, number[]>;
+    tour: string;
+    phase: Retour | 'achat' | 'encheres' | 'dette' | 'echange' | 'fini';
+    retour: Retour;
+    doubles: number;
+    des: number[];
+    enchere: Enchere | null;
+    dette: Dette | null;
+    offre: Offre | null;
+    faillis: string[];
+    journal: Evenement[];
+}
+
+const caseDe = (indice: number) => CASES[indice] as Case;
+const argentDe = (etat: EtatMagnats, joueur: string) =>
+    etat.argent[joueur] as number;
+const niveauDe = (etat: EtatMagnats, indice: number) =>
+    etat.niveaux[indice] ?? 0;
+
+function enJeu(etat: EtatMagnats): string[] {
+    return etat.ordre.filter((joueur) => !etat.faillis.includes(joueur));
+}
+
+function biensDe(etat: EtatMagnats, joueur: string): number[] {
+    return CASES.flatMap((_, indice) =>
+        etat.proprietaires[indice] === joueur ? [indice] : [],
+    );
+}
+
+function groupeDe(indice: number): number[] {
+    const { groupe } = caseDe(indice);
+    return CASES.flatMap((element, autre) =>
+        element.type === 'terrain' && element.groupe === groupe ? [autre] : [],
+    );
+}
+
+function batiments(etat: EtatMagnats, indices: number[]): number[] {
+    const niveaux = indices.map((indice) => niveauDe(etat, indice));
+    return [
+        niveaux.reduce((somme, niveau) => somme + (niveau % 5), 0),
+        niveaux.filter((niveau) => niveau === 5).length,
+    ];
+}
+
+const toutLePlateau = CASES.map((_, indice) => indice);
+
+function noter(etat: EtatMagnats, evenement: Evenement): EtatMagnats {
+    return {
+        ...etat,
+        journal: [...etat.journal, evenement].slice(-TAILLE_JOURNAL),
+    };
+}
+
+function crediter(
+    etat: EtatMagnats,
+    joueur: string,
+    montant: number,
+): EtatMagnats {
+    return {
+        ...etat,
+        argent: { ...etat.argent, [joueur]: argentDe(etat, joueur) + montant },
+    };
+}
+
+export function loyer(etat: EtatMagnats, indice: number, carte = false) {
+    const visee = caseDe(indice);
+    const proprietaire = etat.proprietaires[indice];
+    const aussiA = (autres: number[]) =>
+        autres.filter((autre) => etat.proprietaires[autre] === proprietaire);
+    if (visee.type === 'service') {
+        const facteur = carte || aussiA(SERVICES).length === 2 ? 10 : 4;
+        return facteur * ((etat.des[0] as number) + (etat.des[1] as number));
+    }
+    if (visee.type === 'gare') {
+        return 25 * 2 ** (aussiA(GARES).length - 1) * (carte ? 2 : 1);
+    }
+    const niveau = niveauDe(etat, indice);
+    const groupe = groupeDe(indice);
+    const complet = aussiA(groupe).length === groupe.length;
+    return (visee.loyers[niveau] as number) * (niveau === 0 && complet ? 2 : 1);
+}
+
+function deplacer(etat: EtatMagnats, vers: number): EtatMagnats {
+    const joueur = etat.tour;
+    const place = {
+        ...etat,
+        positions: { ...etat.positions, [joueur]: vers },
+    };
+    return vers < (etat.positions[joueur] as number)
+        ? crediter(noter(place, { type: 'salaire', joueur }), joueur, SALAIRE)
+        : place;
+}
+
+function emprisonner(etat: EtatMagnats): EtatMagnats {
+    const joueur = etat.tour;
+    return noter(
+        {
+            ...etat,
+            positions: { ...etat.positions, [joueur]: CASE_PRISON },
+            prison: { ...etat.prison, [joueur]: 0 },
+            doubles: 0,
+            phase: 'fin',
+            retour: 'fin',
+        },
+        { type: 'prison', joueur },
+    );
+}
+
+function liberer(etat: EtatMagnats): EtatMagnats {
+    return {
+        ...etat,
+        prison: Object.fromEntries(
+            Object.entries(etat.prison).filter(
+                ([joueur]) => joueur !== etat.tour,
+            ),
+        ),
+    };
+}
+
+function payer(
+    etat: EtatMagnats,
+    montant: number,
+    beneficiaires: string[],
+    puis = false,
+): EtatMagnats {
+    if (argentDe(etat, etat.tour) < montant) {
+        return {
+            ...etat,
+            phase: 'dette',
+            dette: { montant, beneficiaires, puis },
+        };
+    }
+    let suite = crediter({ ...etat, dette: null }, etat.tour, -montant);
+    for (const beneficiaire of beneficiaires) {
+        suite = crediter(suite, beneficiaire, montant / beneficiaires.length);
+    }
+    return puis ? avancer(suite, 'fin') : { ...suite, phase: etat.retour };
+}
+
+function tirer(etat: EtatMagnats, paquet: Paquet): EtatMagnats {
+    const joueur = etat.tour;
+    const [carte, ...reste] = etat.paquets[paquet] as [number, ...number[]];
+    const { type, valeur, hotel } = EFFETS[paquet][carte] as Effet;
+    const position = etat.positions[joueur] as number;
+    const pioche = noter(
+        {
+            ...etat,
+            paquets: {
+                ...etat.paquets,
+                [paquet]: type === 'sortie' ? reste : [...reste, carte],
+            },
+        },
+        { type: 'carte', joueur, paquet, carte },
+    );
+    const prochaine = (indices: number[]) =>
+        indices.find((indice) => indice > position) ?? (indices[0] as number);
+    if (type === 'aller') {
+        return arriver(deplacer(pioche, valeur));
+    }
+    if (type === 'gare' || type === 'service') {
+        const vers = prochaine(type === 'gare' ? GARES : SERVICES);
+        return arriver(deplacer(pioche, vers), true);
+    }
+    if (type === 'reculer') {
+        return arriver({
+            ...pioche,
+            positions: { ...pioche.positions, [joueur]: position - valeur },
+        });
+    }
+    if (type === 'prison') {
+        return emprisonner(pioche);
+    }
+    if (type === 'recevoir') {
+        return { ...crediter(pioche, joueur, valeur), phase: etat.retour };
+    }
+    if (type === 'sortie') {
+        return {
+            ...pioche,
+            phase: etat.retour,
+            sorties: {
+                ...etat.sorties,
+                [joueur]: [...(etat.sorties[joueur] as Paquet[]), paquet],
+            },
+        };
+    }
+    if (type === 'payer') {
+        return payer(pioche, valeur, []);
+    }
+    if (type === 'reparations') {
+        const [maisons, hotels] = batiments(etat, biensDe(etat, joueur)) as [
+            number,
+            number,
+        ];
+        return payer(pioche, maisons * valeur + hotels * hotel, []);
+    }
+    const autres = enJeu(etat).filter((autre) => autre !== joueur);
+    if (type === 'payerChacun') {
+        return payer(pioche, valeur * autres.length, autres);
+    }
+    let suite = pioche;
+    for (const autre of autres) {
+        const somme = Math.min(valeur, argentDe(suite, autre));
+        suite = crediter(crediter(suite, autre, -somme), joueur, somme);
+    }
+    return { ...suite, phase: etat.retour };
+}
+
+function arriver(etat: EtatMagnats, carte = false): EtatMagnats {
+    const joueur = etat.tour;
+    const indice = etat.positions[joueur] as number;
+    const visee = caseDe(indice);
+    if (visee.type === 'allerPrison') {
+        return emprisonner(etat);
+    }
+    if (visee.type === 'chance' || visee.type === 'caisse') {
+        return tirer(etat, visee.type);
+    }
+    if (visee.type === 'impot') {
+        return payer(
+            noter(etat, { type: 'impot', joueur, montant: visee.prix }),
+            visee.prix,
+            [],
+        );
+    }
+    const proprietaire = etat.proprietaires[indice];
+    if (visee.prix > 0 && proprietaire === undefined) {
+        return { ...etat, phase: 'achat' };
+    }
+    if (
+        proprietaire === undefined ||
+        proprietaire === joueur ||
+        etat.hypotheques.includes(indice)
+    ) {
+        return { ...etat, phase: etat.retour };
+    }
+    const montant = loyer(etat, indice, carte);
+    return payer(
+        noter(etat, {
+            type: 'loyer',
+            joueur,
+            autre: proprietaire,
+            case: indice,
+            montant,
+        }),
+        montant,
+        [proprietaire],
+    );
+}
+
+function avancer(etat: EtatMagnats, retour: Retour): EtatMagnats {
+    const vers =
+        ((etat.positions[etat.tour] as number) +
+            (etat.des[0] as number) +
+            (etat.des[1] as number)) %
+        CASES.length;
+    return arriver(deplacer({ ...etat, retour }, vers));
+}
+
+function lancer(etat: EtatMagnats, alea: Alea): EtatMagnats {
+    const joueur = etat.tour;
+    const des = [alea.entier(6) + 1, alea.entier(6) + 1];
+    const double = des[0] === des[1];
+    const lance = noter({ ...etat, des }, { type: 'des', joueur, des });
+    const essais = etat.prison[joueur];
+    if (essais !== undefined) {
+        if (double) {
+            return avancer(liberer(lance), 'fin');
+        }
+        return essais < 2
+            ? {
+                  ...lance,
+                  prison: { ...etat.prison, [joueur]: essais + 1 },
+                  phase: 'fin',
+              }
+            : payer({ ...liberer(lance), retour: 'fin' }, CAUTION, [], true);
+    }
+    const doubles = double ? etat.doubles + 1 : 0;
+    return doubles === 3
+        ? emprisonner(lance)
+        : avancer({ ...lance, doubles }, double ? 'lancer' : 'fin');
+}
+
+function passerLaMain(etat: EtatMagnats): EtatMagnats {
+    const rang = etat.ordre.indexOf(etat.tour);
+    const suivant = [
+        ...etat.ordre.slice(rang + 1),
+        ...etat.ordre.slice(0, rang),
+    ].find((joueur) => !etat.faillis.includes(joueur)) as string;
+    return {
+        ...etat,
+        tour: suivant,
+        phase: 'lancer',
+        retour: 'fin',
+        doubles: 0,
+        dette: null,
+    };
+}
+
+function attribuer(
+    etat: EtatMagnats,
+    joueur: string,
+    indice: number,
+    prix: number,
+): EtatMagnats {
+    return noter(
+        {
+            ...crediter(etat, joueur, -prix),
+            proprietaires: { ...etat.proprietaires, [indice]: joueur },
+            phase: etat.retour,
+            enchere: null,
+        },
+        { type: 'achat', joueur, case: indice, montant: prix },
+    );
+}
+
+function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
+    const enchere = etat.enchere as Enchere;
+    const joueur = enchere.tourDe;
+    const type = lireChamp(coup, 'type');
+    const montant = lireChamp(coup, 'montant');
+    const rang = enchere.actifs.indexOf(joueur);
+    const apres = [
+        ...enchere.actifs.slice(rang + 1),
+        ...enchere.actifs.slice(0, rang),
+    ];
+    if (type === 'miser') {
+        if (
+            !Number.isInteger(montant) ||
+            (montant as number) <= enchere.mise ||
+            (montant as number) > argentDe(etat, joueur)
+        ) {
+            return { erreur: 'mise_invalide' };
+        }
+        if (apres.length === 0) {
+            return {
+                etat: attribuer(etat, joueur, enchere.case, montant as number),
+            };
+        }
+        return {
+            etat: {
+                ...etat,
+                enchere: {
+                    ...enchere,
+                    mise: montant as number,
+                    meneur: joueur,
+                    tourDe: apres[0] as string,
+                },
+            },
+        };
+    }
+    if (type !== 'passer') {
+        return { erreur: 'coup_invalide' };
+    }
+    if (apres.length === 0) {
+        return { etat: { ...etat, enchere: null, phase: etat.retour } };
+    }
+    if (apres.length === 1 && apres[0] === enchere.meneur) {
+        return {
+            etat: attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
+        };
+    }
+    return {
+        etat: {
+            ...etat,
+            enchere: { ...enchere, actifs: apres, tourDe: apres[0] as string },
+        },
+    };
+}
+
+type Gestion = 'construire' | 'vendre' | 'hypothequer' | 'lever';
+
+const coutDeLevee = (indice: number) => Math.round(caseDe(indice).prix * 0.55);
+
+const REFUS: Record<
+    Gestion,
+    (etat: EtatMagnats, joueur: string, indice: number) => string | null
+> = {
+    construire: (etat, joueur, indice) => {
+        const groupe = groupeDe(indice);
+        const niveau = niveauDe(etat, indice);
+        const [maisons, hotels] = batiments(etat, toutLePlateau) as [
+            number,
+            number,
+        ];
+        if (
+            groupe.length === 0 ||
+            groupe.some((autre) => etat.proprietaires[autre] !== joueur)
+        ) {
+            return 'groupe_incomplet';
+        }
+        if (groupe.some((autre) => etat.hypotheques.includes(autre))) {
+            return 'groupe_hypotheque';
+        }
+        if (
+            niveau === 5 ||
+            niveau > Math.min(...groupe.map((autre) => niveauDe(etat, autre)))
+        ) {
+            return 'construction_inegale';
+        }
+        if (argentDe(etat, joueur) < caseDe(indice).maison) {
+            return 'argent_insuffisant';
+        }
+        return (niveau === 4 ? hotels >= HOTELS : maisons >= MAISONS)
+            ? 'stock_epuise'
+            : null;
+    },
+    vendre: (etat, joueur, indice) => {
+        const niveau = niveauDe(etat, indice);
+        const [maisons] = batiments(etat, toutLePlateau) as [number, number];
+        if (etat.proprietaires[indice] !== joueur || niveau === 0) {
+            return 'coup_invalide';
+        }
+        if (
+            niveau <
+            Math.max(...groupeDe(indice).map((autre) => niveauDe(etat, autre)))
+        ) {
+            return 'construction_inegale';
+        }
+        return niveau === 5 && maisons + 4 > MAISONS ? 'stock_epuise' : null;
+    },
+    hypothequer: (etat, joueur, indice) => {
+        if (
+            etat.proprietaires[indice] !== joueur ||
+            etat.hypotheques.includes(indice)
+        ) {
+            return 'coup_invalide';
+        }
+        return groupeDe(indice).some((autre) => niveauDe(etat, autre) > 0)
+            ? 'batiments_presents'
+            : null;
+    },
+    lever: (etat, joueur, indice) => {
+        if (
+            etat.proprietaires[indice] !== joueur ||
+            !etat.hypotheques.includes(indice)
+        ) {
+            return 'coup_invalide';
+        }
+        return argentDe(etat, joueur) < coutDeLevee(indice)
+            ? 'argent_insuffisant'
+            : null;
+    },
+};
+
+const GESTIONS = Object.keys(REFUS) as Gestion[];
+const RESERVEES: Gestion[] = ['construire', 'lever'];
+
+function possibles(etat: EtatMagnats, joueur: string, type: Gestion) {
+    if (etat.phase === 'dette' && RESERVEES.includes(type)) {
+        return [];
+    }
+    return toutLePlateau.filter(
+        (indice) => REFUS[type](etat, joueur, indice) === null,
+    );
+}
+
+function gerer(
+    etat: EtatMagnats,
+    type: Gestion,
+    indice: number,
+): Tour<EtatMagnats> {
+    const joueur = etat.tour;
+    if (etat.phase === 'dette' && RESERVEES.includes(type)) {
+        return { erreur: 'coup_invalide' };
+    }
+    const refus = REFUS[type](etat, joueur, indice);
+    if (refus !== null) {
+        return { erreur: refus };
+    }
+    const visee = caseDe(indice);
+    const niveau = niveauDe(etat, indice);
+    if (type === 'construire') {
+        return {
+            etat: {
+                ...crediter(etat, joueur, -visee.maison),
+                niveaux: { ...etat.niveaux, [indice]: niveau + 1 },
+            },
+        };
+    }
+    if (type === 'vendre') {
+        return {
+            etat: {
+                ...crediter(etat, joueur, visee.maison / 2),
+                niveaux: { ...etat.niveaux, [indice]: niveau - 1 },
+            },
+        };
+    }
+    if (type === 'hypothequer') {
+        return {
+            etat: {
+                ...crediter(etat, joueur, visee.prix / 2),
+                hypotheques: [...etat.hypotheques, indice],
+            },
+        };
+    }
+    return {
+        etat: {
+            ...crediter(etat, joueur, -coutDeLevee(indice)),
+            hypotheques: etat.hypotheques.filter((autre) => autre !== indice),
+        },
+    };
+}
+
+function lireCases(valeur: unknown): number[] | null {
+    if (
+        !Array.isArray(valeur) ||
+        valeur.some((element) => !toutLePlateau.includes(element as number)) ||
+        new Set(valeur).size !== valeur.length
+    ) {
+        return null;
+    }
+    return valeur as number[];
+}
+
+function offreValable(etat: EtatMagnats, offre: Offre): boolean {
+    const de = etat.tour;
+    const cessible = (joueur: string) => (indice: number) =>
+        etat.proprietaires[indice] === joueur &&
+        groupeDe(indice).every((autre) => niveauDe(etat, autre) === 0);
+    return (
+        offre.a !== de &&
+        enJeu(etat).includes(offre.a) &&
+        offre.donne.length + offre.recoit.length > 0 &&
+        offre.donne.every(cessible(de)) &&
+        offre.recoit.every(cessible(offre.a)) &&
+        offre.argent <= argentDe(etat, de) &&
+        -offre.argent <= argentDe(etat, offre.a)
+    );
+}
+
+function proposer(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
+    const a = lireChamp(coup, 'a');
+    const donne = lireCases(lireChamp(coup, 'donne'));
+    const recoit = lireCases(lireChamp(coup, 'recoit'));
+    const argent = lireChamp(coup, 'argent');
+    if (
+        typeof a !== 'string' ||
+        donne === null ||
+        recoit === null ||
+        !Number.isInteger(argent)
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const offre = { a, donne, recoit, argent: argent as number };
+    if (!offreValable(etat, offre)) {
+        return { erreur: 'echange_invalide' };
+    }
+    return {
+        etat: {
+            ...etat,
+            offre,
+            retour: etat.phase as Retour,
+            phase: 'echange',
+        },
+    };
+}
+
+function echanger(etat: EtatMagnats): EtatMagnats {
+    const de = etat.tour;
+    const { a, donne, recoit, argent } = etat.offre as Offre;
+    const proprietaires = { ...etat.proprietaires };
+    for (const indice of donne) {
+        proprietaires[indice] = a;
+    }
+    for (const indice of recoit) {
+        proprietaires[indice] = de;
+    }
+    return noter(
+        {
+            ...crediter(crediter(etat, de, -argent), a, argent),
+            proprietaires,
+            offre: null,
+            phase: etat.retour,
+        },
+        { type: 'echange', joueur: de, autre: a },
+    );
+}
+
+function faillite(etat: EtatMagnats): EtatMagnats {
+    const joueur = etat.tour;
+    const { beneficiaires } = etat.dette as Dette;
+    const biens = biensDe(etat, joueur);
+    const heritier = beneficiaires.length === 1 ? beneficiaires[0] : undefined;
+    const avoir =
+        argentDe(etat, joueur) +
+        biens.reduce(
+            (somme, indice) =>
+                somme + (niveauDe(etat, indice) * caseDe(indice).maison) / 2,
+            0,
+        );
+    const sorties = etat.sorties[joueur] as Paquet[];
+    let suite: EtatMagnats = {
+        ...etat,
+        argent: { ...etat.argent, [joueur]: 0 },
+        niveaux: Object.fromEntries(
+            Object.entries(etat.niveaux).filter(
+                ([indice]) => !biens.includes(Number(indice)),
+            ),
+        ),
+        proprietaires: Object.fromEntries(
+            Object.entries(etat.proprietaires)
+                .filter(
+                    ([, autre]) => autre !== joueur || heritier !== undefined,
+                )
+                .map(([indice, autre]) => [
+                    indice,
+                    autre === joueur ? (heritier as string) : autre,
+                ]),
+        ),
+        hypotheques: etat.hypotheques.filter(
+            (indice) => heritier !== undefined || !biens.includes(indice),
+        ),
+        sorties: {
+            ...etat.sorties,
+            [joueur]: [],
+            ...(heritier === undefined
+                ? {}
+                : {
+                      [heritier]: [
+                          ...(etat.sorties[heritier] as Paquet[]),
+                          ...sorties,
+                      ],
+                  }),
+        },
+        paquets:
+            heritier === undefined
+                ? {
+                      chance: [
+                          ...etat.paquets.chance,
+                          ...sorties
+                              .filter((paquet) => paquet === 'chance')
+                              .map(() => 7),
+                      ],
+                      caisse: [
+                          ...etat.paquets.caisse,
+                          ...sorties
+                              .filter((paquet) => paquet === 'caisse')
+                              .map(() => 4),
+                      ],
+                  }
+                : etat.paquets,
+        prison: liberer(etat).prison,
+        faillis: [...etat.faillis, joueur],
+    };
+    for (const beneficiaire of beneficiaires) {
+        suite = crediter(
+            suite,
+            beneficiaire,
+            Math.floor(avoir / beneficiaires.length),
+        );
+    }
+    suite = noter(suite, { type: 'faillite', joueur });
+    return enJeu(suite).length === 1
+        ? { ...suite, phase: 'fini', dette: null }
+        : passerLaMain(suite);
+}
+
+function jouer(
+    etat: EtatMagnats,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatMagnats> {
+    const type = lireChamp(coup, 'type');
+    if (etat.phase === 'fini') {
+        return { erreur: 'partie_terminee' };
+    }
+    if (etat.phase === 'encheres') {
+        return joueur === (etat.enchere as Enchere).tourDe
+            ? encherir(etat, coup)
+            : { erreur: 'pas_ton_tour' };
+    }
+    if (etat.phase === 'echange') {
+        if (joueur !== (etat.offre as Offre).a) {
+            return { erreur: 'pas_ton_tour' };
+        }
+        if (type === 'accepter') {
+            return { etat: echanger(etat) };
+        }
+        return type === 'refuser'
+            ? { etat: { ...etat, offre: null, phase: etat.retour } }
+            : { erreur: 'coup_invalide' };
+    }
+    if (joueur !== etat.tour) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    const indice = lireChamp(coup, 'case');
+    if (GESTIONS.includes(type as Gestion)) {
+        return toutLePlateau.includes(indice as number)
+            ? gerer(etat, type as Gestion, indice as number)
+            : { erreur: 'coup_invalide' };
+    }
+    if (etat.phase === 'dette') {
+        const { montant, beneficiaires, puis } = etat.dette as Dette;
+        if (type === 'faillite') {
+            return { etat: faillite(etat) };
+        }
+        if (type !== 'payer') {
+            return { erreur: 'coup_invalide' };
+        }
+        return argentDe(etat, joueur) < montant
+            ? { erreur: 'argent_insuffisant' }
+            : { etat: payer(etat, montant, beneficiaires, puis) };
+    }
+    if (etat.phase === 'achat') {
+        const visee = etat.positions[joueur] as number;
+        const { prix } = caseDe(visee);
+        if (type === 'acheter') {
+            return argentDe(etat, joueur) < prix
+                ? { erreur: 'argent_insuffisant' }
+                : { etat: attribuer(etat, joueur, visee, prix) };
+        }
+        if (type !== 'encherir') {
+            return { erreur: 'coup_invalide' };
+        }
+        const rang = etat.ordre.indexOf(joueur);
+        const actifs = [
+            ...etat.ordre.slice(rang),
+            ...etat.ordre.slice(0, rang),
+        ].filter((autre) => !etat.faillis.includes(autre));
+        return {
+            etat: {
+                ...etat,
+                phase: 'encheres',
+                enchere: {
+                    case: visee,
+                    mise: 0,
+                    meneur: null,
+                    actifs,
+                    tourDe: joueur,
+                },
+            },
+        };
+    }
+    if (type === 'proposer') {
+        return proposer(etat, coup);
+    }
+    if (etat.phase === 'fin') {
+        return type === 'finir'
+            ? { etat: passerLaMain(etat) }
+            : { erreur: 'coup_invalide' };
+    }
+    if (type === 'lancer') {
+        return { etat: lancer(etat, alea) };
+    }
+    if (etat.prison[joueur] === undefined) {
+        return { erreur: 'coup_invalide' };
+    }
+    if (type === 'caution') {
+        return argentDe(etat, joueur) < CAUTION
+            ? { erreur: 'argent_insuffisant' }
+            : { etat: crediter(liberer(etat), joueur, -CAUTION) };
+    }
+    const [paquet, ...reste] = etat.sorties[joueur] as Paquet[];
+    if (type !== 'sortie' || paquet === undefined) {
+        return { erreur: 'coup_invalide' };
+    }
+    return {
+        etat: {
+            ...liberer(etat),
+            sorties: { ...etat.sorties, [joueur]: reste },
+            paquets: {
+                ...etat.paquets,
+                [paquet]: [
+                    ...etat.paquets[paquet],
+                    paquet === 'chance' ? 7 : 4,
+                ],
+            },
+        },
+    };
+}
+
+function quiJoue(etat: EtatMagnats): string {
+    if (etat.phase === 'encheres') {
+        return (etat.enchere as Enchere).tourDe;
+    }
+    return etat.phase === 'echange' ? (etat.offre as Offre).a : etat.tour;
+}
+
+export const magnatsDuQuartier = definirJeu<EtatMagnats>({
+    id: 'magnats-du-quartier',
+    nom: 'Magnats du Quartier',
+    joueursMin: 2,
+    joueursMax: 6,
+    creer: (joueurs, alea) => {
+        const partout = <Valeur>(valeur: Valeur) =>
+            Object.fromEntries(joueurs.map((joueur) => [joueur, valeur]));
+        const rangs = EFFETS.chance.map((_, rang) => rang);
+        return {
+            ordre: joueurs,
+            argent: partout(CAPITAL),
+            positions: partout(0),
+            proprietaires: {},
+            niveaux: {},
+            hypotheques: [],
+            prison: {},
+            sorties: partout<Paquet[]>([]),
+            paquets: {
+                chance: melanger(rangs, alea),
+                caisse: melanger(rangs, alea),
+            },
+            tour: joueurs[0] as string,
+            phase: 'lancer',
+            retour: 'fin',
+            doubles: 0,
+            des: [0, 0],
+            enchere: null,
+            dette: null,
+            offre: null,
+            faillis: [],
+            journal: [],
+        };
+    },
+    jouer,
+    attendus: (etat) => (etat.phase === 'fini' ? [] : [quiJoue(etat)]),
+    classement: (etat) =>
+        etat.phase === 'fini'
+            ? [...enJeu(etat), ...[...etat.faillis].reverse()]
+            : null,
+    vuePublique: (etat) => ({
+        phase: etat.phase,
+        tour: etat.tour,
+        argent: etat.argent,
+        positions: etat.positions,
+        proprietaires: etat.proprietaires,
+        niveaux: etat.niveaux,
+        hypotheques: etat.hypotheques,
+        prison: Object.keys(etat.prison),
+        sorties: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.sorties[joueur] as Paquet[]).length,
+            ]),
+        ),
+        doubles: etat.doubles,
+        des: etat.des,
+        enchere: etat.enchere,
+        dette: etat.dette,
+        offre: etat.offre,
+        faillis: etat.faillis,
+        journal: etat.journal,
+    }),
+    vuePrivee: (etat, joueur) =>
+        joueur === etat.tour &&
+        ['lancer', 'fin', 'achat', 'dette'].includes(etat.phase)
+            ? Object.fromEntries(
+                  GESTIONS.map((type) => [type, possibles(etat, joueur, type)]),
+              )
+            : Object.fromEntries(GESTIONS.map((type) => [type, []])),
+    coupAutomatique: (etat, joueur) => {
+        if (etat.phase === 'encheres') {
+            return { type: 'passer' };
+        }
+        if (etat.phase === 'echange') {
+            return { type: 'refuser' };
+        }
+        if (etat.phase === 'achat') {
+            return argentDe(etat, joueur) <
+                caseDe(etat.positions[joueur] as number).prix
+                ? { type: 'encherir' }
+                : { type: 'acheter' };
+        }
+        if (etat.phase === 'dette') {
+            if (argentDe(etat, joueur) >= (etat.dette as Dette).montant) {
+                return { type: 'payer' };
+            }
+            const [aVendre] = possibles(etat, joueur, 'vendre');
+            const [aHypothequer] = possibles(etat, joueur, 'hypothequer');
+            if (aVendre !== undefined) {
+                return { type: 'vendre', case: aVendre };
+            }
+            return aHypothequer === undefined
+                ? { type: 'faillite' }
+                : { type: 'hypothequer', case: aHypothequer };
+        }
+        return { type: etat.phase === 'fin' ? 'finir' : 'lancer' };
+    },
+});

@@ -306,6 +306,22 @@ Un drame au chalet : il faut trouver qui, avec quoi et dans quelle pièce. 3 à 
 - Chaque cellulaire tient un carnet : ses propres cartes, celles qu'on lui a montrées, et celles qu'il écarte à la main.
 - Coup automatique : lancer le dé, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
 
+## Magnats du Quartier
+
+Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, les noms des rues et les textes des cartes sont les nôtres ; les prix, les loyers et les règles sont ceux du jeu dont on s'inspire.
+
+- Chacun part avec 1500 et touche 200 en repassant par le Départ. On lance deux dés ; un double fait rejouer, trois doubles de suite envoient en prison.
+- Sur un bien libre (22 terrains en 8 groupes de couleur, 4 stations, 2 services), on l'achète à son prix ou on le met aux enchères : chacun, à son tour, mise plus haut ou passe, et le dernier enchérisseur l'emporte. Si personne ne mise, le bien reste à la banque.
+- Sur le bien d'un autre, on paie le loyer : doublé sur un terrain nu si son propriétaire a tout le groupe, selon les maisons sinon ; 25, 50, 100 ou 200 selon le nombre de stations ; 4 ou 10 fois les dés pour un service. Un bien hypothéqué ne rapporte rien.
+- Avec un groupe complet et sans hypothèque, on bâtit des maisons puis un hôtel, également sur tout le groupe. On démolit à moitié prix, également aussi. La banque n'a que 32 maisons et 12 hôtels.
+- Une hypothèque rapporte la moitié du prix ; la lever coûte 10 % de plus. On ne peut hypothéquer un terrain que si son groupe n'a aucun bâtiment.
+- Les cartes Coup du sort et Cagnotte (16 chacune, `EFFETS`) déplacent, paient, font payer, envoient en prison ou donnent un laissez-passer, qui retourne sous le paquet une fois utilisé.
+- En prison, on paie 50 ou on utilise un laissez-passer avant de lancer, ou on tente un double. Au troisième échec, on paie 50 et on avance.
+- À son tour, avant de lancer ou avant de finir, on peut proposer un échange à un autre joueur : des biens sans bâtiment dans leur groupe, et de l'argent dans un sens ou l'autre. L'autre accepte ou refuse.
+- Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, ils redeviennent libres. Le dernier joueur solvable gagne.
+- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; les biens rendus à la banque ne sont pas remis aux enchères ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
+- Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
