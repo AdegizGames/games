@@ -3,6 +3,7 @@ package com.adegiz.games;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,6 +18,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.window.OnBackInvokedDispatcher;
 
 public class MainActivity extends Activity {
 
@@ -25,6 +27,7 @@ public class MainActivity extends Activity {
     private static final long DELAI_RETOUR_MS = 5000;
 
     private final Handler minuterie = new Handler(Looper.getMainLooper());
+    private FrameLayout cadre;
     private WebView vue;
     private TextView horsLigne;
     private String derniereAdresse = ORIGINE + BuildConfig.CHEMIN_DEPART;
@@ -51,12 +54,17 @@ public class MainActivity extends Activity {
         horsLigne.setBackgroundColor(getColor(R.color.fond));
         horsLigne.setVisibility(View.GONE);
 
-        FrameLayout cadre = new FrameLayout(this);
+        cadre = new FrameLayout(this);
         cadre.setFitsSystemWindows(true);
         cadre.setBackgroundColor(getColor(R.color.fond));
         cadre.addView(vue);
         cadre.addView(horsLigne);
         setContentView(cadre);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher()
+                    .registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::reculer);
+        }
 
         if (BuildConfig.TELE) {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -74,6 +82,8 @@ public class MainActivity extends Activity {
         super.onNewIntent(intention);
         String demandee = adresseDe(intention);
         if (demandee != null) {
+            minuterie.removeCallbacksAndMessages(null);
+            horsLigne.setVisibility(View.GONE);
             vue.loadUrl(demandee);
         }
     }
@@ -93,16 +103,21 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         minuterie.removeCallbacksAndMessages(null);
+        cadre.removeAllViews();
         vue.destroy();
         super.onDestroy();
     }
 
     @Override
     public void onBackPressed() {
+        reculer();
+    }
+
+    private void reculer() {
         if (vue.canGoBack()) {
             vue.goBack();
         } else {
-            super.onBackPressed();
+            finish();
         }
     }
 

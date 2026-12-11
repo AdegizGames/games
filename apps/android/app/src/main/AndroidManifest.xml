@@ -5,7 +5,6 @@
 
     <application
         android:allowBackup="false"
-        android:enableOnBackInvokedCallback="false"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/nom"
         android:theme="@style/Theme.Adegiz"

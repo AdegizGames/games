@@ -241,6 +241,7 @@ jobs:
             gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
             sleep 10
           done
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --title "$GITHUB_REF_NAME" --notes ""
           gh release upload "$GITHUB_REF_NAME" adegiz-games-*.apk --repo "$GITHUB_REPOSITORY" --clobber
           echo "### APK joints à la release $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
 
