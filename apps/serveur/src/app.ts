@@ -30,7 +30,9 @@ import {
     trouverCompte,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
+import { trouDeCul } from './jeux/trou-de-cul.ts';
 import {
     approuverJumelage,
     consommerJumelage,
@@ -60,7 +62,7 @@ export interface OptionsApp {
     alea?: Alea;
 }
 
-export const JEUX: Jeu[] = [serpentsEchelles];
+export const JEUX: Jeu[] = [serpentsEchelles, trouDeCul, sansPitie];
 
 export const PAGES_CLIENT = [
     '/tele',

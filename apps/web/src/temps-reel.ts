@@ -85,6 +85,7 @@ const ERREURS: Record<string, string> = {
     partie_en_cours: 'Une partie est en cours dans cette salle.',
     nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
     pas_ton_tour: "Ce n'est pas ton tour.",
+    coup_invalide: "Ce coup n'est pas permis.",
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
 

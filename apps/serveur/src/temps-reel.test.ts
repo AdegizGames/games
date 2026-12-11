@@ -464,9 +464,11 @@ describe('partie', () => {
 
         ines.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
         const debut = await tele.recevoir();
-        expect(debut.jeux).toEqual([
-            expect.objectContaining({ id: 'serpents-echelles' }),
-        ]);
+        expect(debut.jeux).toEqual(
+            expect.arrayContaining([
+                expect.objectContaining({ id: 'serpents-echelles' }),
+            ]),
+        );
         expect(debut.salle).toMatchObject({
             phase: 'partie',
             partie: { jeu: 'serpents-echelles', attendus: [idInes] },
