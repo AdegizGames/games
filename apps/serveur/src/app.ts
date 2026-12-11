@@ -35,6 +35,7 @@ import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
+import { secoueLettres } from './jeux/secoue-lettres.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
@@ -76,6 +77,7 @@ export const JEUX: Jeu[] = [
     pokerDeCuisine,
     abeceChoc,
     motMystere,
+    secoueLettres,
 ];
 
 export const PAGES_CLIENT = [
