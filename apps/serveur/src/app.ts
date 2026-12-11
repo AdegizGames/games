@@ -9,6 +9,7 @@ import Fastify, {
 } from 'fastify';
 import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { abeceChoc } from './jeux/abece-choc.ts';
+import { courtepointe } from './jeux/courtepointe.ts';
 import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
 import { geoFlair } from './jeux/geo-flair.ts';
@@ -96,6 +97,7 @@ export const JEUX: Jeu[] = [
     nuitAuVillage,
     songeCreux,
     geoFlair,
+    courtepointe,
 ];
 
 export const PAGES_CLIENT = [
