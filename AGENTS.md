@@ -45,7 +45,7 @@ Ces règles sont imposées par deux règles de dépôt GitHub (Settings › Rule
 ## Code
 
 - **Aucun commentaire dans le code.** Seules les directives d'outils sont permises (`eslint-disable`, `prettier-ignore`, `@ts-expect-error`, etc.). Les explications vont dans le README, `docs/` ou ce fichier.
-- **Couverture à 100 %** sur le code du serveur (`apps/serveur/src`). Aucun test artificiel ni exclusion pour gonfler les métriques.
+- **Couverture à 100 %** sur le code du serveur (`apps/serveur/src`), règles des jeux comprises. Aucun test artificiel ni exclusion pour gonfler les métriques.
 - Le formatage est vérifié en CI : lancer `npm run format` avant de pousser.
 - Fins de ligne LF partout (imposées par `.gitattributes`).
 - Noms de variables, de fonctions et de fichiers en français, comme le reste du projet.
@@ -77,6 +77,7 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 - **Comptes, sessions et invitations** : tout est décrit dans `docs/comptes.md` (aucune inscription publique, jetons gardés sous forme d'empreinte, limite de tentatives en mémoire, contrôle de l'en-tête `Origin`). Ne pas ajouter de champ au compte : pseudo, courriel et mot de passe, à la demande d'Ariane.
 - **Téléviseur, salles et WebSocket** : tout est décrit dans `docs/salles.md`. Les salles sont en mémoire ; le téléviseur est un participant distinct du compte qui l'a jumelé ; une session de téléviseur n'a aucun droit d'administration ; l'origine du WebSocket est contrôlée. Chaque joueur choisit un pseudo de partie, celui du compte par défaut, à la demande d'Ariane.
 - **Tests du WebSocket sur un serveur réellement à l'écoute** (`temps-reel.test.ts`), avec le client `ws` : `injectWS` ne transmet pas la fermeture du client au serveur.
+- **Jeux** : contrat, déroulement d'une partie et règles de chaque jeu dans `docs/jeux.md`. Les règles vivent dans `apps/serveur/src/jeux/`, en fonctions pures, et le hasard passe par `alea`. Les écrans d'un jeu sont dans `apps/web/src/jeux/`. Pas de paquet partagé entre le serveur et le client : le client ne reçoit que des vues en JSON, qu'il type de son côté.
 - **Aucun courriel envoyé** : le courriel n'est donc pas vérifié, et il n'y a pas de « mot de passe oublié ». Une administratrice règle ces cas à la main.
 - **Tests sur un vrai PostgreSQL, un schéma par fichier de tests** (`src/essais/bd.ts`) : les fichiers tournent en parallèle sans se gêner, et le schéma est supprimé à la fin.
 - **Migrations SQL maison** (`src/bd.ts`) : quelques lignes suffisent pour un seul processus ; pas d'ORM ni d'outil de migration.
@@ -122,4 +123,4 @@ Déploiement (voir `docs/deploiement.md`) :
 ## Pas encore en place
 
 - **Sauvegarde automatique de la base** : seule la commande manuelle de `docs/deploiement.md` existe.
-- **Jeux** : le moteur commun et le premier jeu sont l'étape suivante des fondations.
+- **Les 20 autres jeux**, les coquilles Android et Fire TV : étapes suivantes.

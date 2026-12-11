@@ -20,7 +20,7 @@ Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient u
 
 - Un téléviseur jumelé crée une salle à l'ouverture de `/tele`. Elle porte un code de 4 consonnes, affiché en grand avec un code QR vers `/manette#<code>`.
 - Un joueur la rejoint depuis `/manette` avec ce code et un **pseudo de partie** : celui de son compte est proposé par défaut, et il peut en changer tant que la salle est au salon. Le pseudo est unique dans la salle, sans tenir compte de la casse.
-- Le premier joueur arrivé est l'hôte. S'il part, le suivant le devient. L'hôte peut retirer un joueur.
+- L'hôte est le premier joueur connecté, dans l'ordre d'arrivée. S'il part ou se déconnecte, le suivant le devient. L'hôte peut retirer un joueur ; le téléviseur aussi.
 - Le téléviseur et le compte qui l'a jumelé sont deux participants distincts : la propriétaire du téléviseur joue dans sa propre salle avec son cellulaire.
 - 16 joueurs au plus. Un compte ne joue que dans une salle à la fois : en rejoindre une autre fait quitter la première.
 - Un joueur déconnecté garde sa place et la retrouve en revenant. Si le téléviseur se déconnecte, la salle ferme après 60 secondes sans lui ; s'il la quitte, elle ferme tout de suite.
@@ -33,20 +33,27 @@ Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient u
 
 Messages du client, en JSON :
 
-| Message                                 | Qui        | Effet                                     |
-| --------------------------------------- | ---------- | ----------------------------------------- |
-| `{ "type": "creer" }`                   | téléviseur | Ouvre une salle                           |
-| `{ "type": "rejoindre", code, pseudo }` | joueur     | Entre dans la salle                       |
-| `{ "type": "renommer", pseudo }`        | joueur     | Change de pseudo de partie                |
-| `{ "type": "expulser", joueur }`        | hôte       | Retire un joueur                          |
-| `{ "type": "quitter" }`                 | tous       | Quitte la salle, ou la ferme (téléviseur) |
-| `{ "type": "ping" }`                    | tous       | Garde la connexion ouverte                |
+| Message                                 | Qui              | Effet                                     |
+| --------------------------------------- | ---------------- | ----------------------------------------- |
+| `{ "type": "creer" }`                   | téléviseur       | Ouvre une salle                           |
+| `{ "type": "rejoindre", code, pseudo }` | joueur           | Entre dans la salle                       |
+| `{ "type": "renommer", pseudo }`        | joueur           | Change de pseudo de partie                |
+| `{ "type": "expulser", joueur }`        | hôte, téléviseur | Retire un joueur                          |
+| `{ "type": "lancer", jeu }`             | hôte             | Lance une partie du jeu choisi            |
+| `{ "type": "coup", coup }`              | joueur           | Joue un coup, dont la forme dépend du jeu |
+| `{ "type": "terminer" }`                | hôte, téléviseur | Ramène la salle au salon                  |
+| `{ "type": "quitter" }`                 | tous             | Quitte la salle, ou la ferme (téléviseur) |
+| `{ "type": "ping" }`                    | tous             | Garde la connexion ouverte                |
 
 Messages du serveur :
 
 - `{ "type": "salle", salle, moi }` après chaque changement, à tous les participants. `salle` vaut `null` hors salle, avec `raison` (`fermee` ou `expulse`) quand le serveur en a sorti le participant.
 - `{ "type": "erreur", erreur }` pour un refus (`salle_introuvable`, `pseudo_pris`, `message_invalide`, etc.).
 - `{ "type": "pong" }`, et `{ "type": "remplace" }` avant de fermer une connexion remplacée.
+
+Le message `salle` porte aussi `jeux`, le catalogue des jeux offerts, et `salle.partie` pendant une partie (voir [`jeux.md`](jeux.md)).
+
+Le serveur envoie un ping WebSocket toutes les 30 secondes et coupe une connexion qui n'y a pas répondu avant le suivant : un appareil éteint ou sorti du réseau est ainsi vu comme déconnecté en une minute au plus.
 
 Le client envoie un `ping` toutes les 30 secondes : Cloudflare coupe un WebSocket muet après 100 secondes. Il se reconnecte seul après une coupure.
 
