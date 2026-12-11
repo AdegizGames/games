@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue } from './cartes';
@@ -47,6 +47,11 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
 export function EcranRami({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
+    const posees = vue.table.reduce(
+        (somme, combinaison) => somme + combinaison.poses.length,
+        0,
+    );
+    const taille = posees > 36 ? 'petite' : 'moyenne';
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-5">
             <div class="flex items-baseline justify-between gap-6">
@@ -72,7 +77,7 @@ export function EcranRami({ salle }: PropsEcran) {
                                     <span key={pose.carte.id} class="-mr-3">
                                         <CarteVue
                                             carte={pose.carte}
-                                            taille="moyenne"
+                                            taille={taille}
                                         />
                                     </span>
                                 ))}
@@ -147,6 +152,11 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     const { joueurs } = salle.partie;
     const [choisies, setChoisies] = useState<string[]>([]);
     const [preparees, setPreparees] = useState<string[][]>([]);
+    const { manche } = vue;
+    useEffect(() => {
+        setChoisies([]);
+        setPreparees([]);
+    }, [manche]);
     const id = moi.id ?? '';
     const monTour = vue.tour === id;
     const ouvert = vue.ouverts.includes(id);
@@ -258,7 +268,6 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                                             type: 'etaler',
                                             combinaisons: groupes,
                                         });
-                                        setPreparees([]);
                                     }}
                                 >
                                     Étaler {groupes.length} combinaison
