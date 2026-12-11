@@ -40,6 +40,7 @@ Un jeu chronométré donne, par `echeance(etat)`, une clé, un délai, un joueur
 Les jeux où l'on tape des mots font juger les réponses par un modèle de langage (`apps/serveur/src/arbitre.ts`) : Claude Sonnet 5.5, par l'API d'Anthropic, avec la clé `ANTHROPIC_API_KEY`.
 
 - Un jeu demande un jugement par `arbitrage(etat)` : une clé et des questions (catégorie, lettre, réponse). Le serveur interroge l'arbitre une fois par clé, puis joue au nom de `ARBITRE` le coup `{ type: 'verdicts', verdicts }`, où `verdicts` associe chaque question à vrai ou faux.
+- Les questions partent par lots de 24, jugés en parallèle ; si un lot échoue, tout le jugement est abandonné.
 - `verdicts` vaut `null` quand l'arbitre ne peut pas juger : pas de clé, erreur de l'API, réponse incomplète ou plus de 12 secondes d'attente. Chaque jeu prévoit ce cas, d'ordinaire par un vote des joueurs.
 - Un jeu refuse le coup `verdicts` venant d'un autre joueur que `ARBITRE`.
 - Les réponses des joueurs sont envoyées comme des données ; les consignes de l'arbitre lui disent d'ignorer toute instruction qu'elles contiendraient. Rien d'autre n'est envoyé : ni pseudo, ni compte.
@@ -142,3 +143,56 @@ Jeu de défausse où chaque carte posée demande un mot : une liste est choisie,
 - Le premier à poser sa dernière carte gagne la manche. Le premier à gagner 3 manches gagne la partie ; les autres sont classés par manches gagnées, puis par nombre de cartes restantes.
 - Quand la pioche est vide, la défausse est remélangée.
 - Coup automatique : piocher et passer ; choisir la première liste ; accepter le mot au vote ; donner les cartes bonus au joueur suivant.
+
+## Mot Mystère
+
+Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire. 1 à 8 joueurs.
+
+- Avant de commencer, l'hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).
+- À chaque manche, le même mot est tiré pour tout le monde parmi les mots courants du dictionnaire. Chacun propose des mots du dictionnaire de la bonne longueur ; accents ignorés.
+- Après chaque essai, chaque lettre est marquée : bien placée, présente mais mal placée, ou absente. Une lettre répétée n'est marquée qu'autant de fois que le mot la contient.
+- Le téléviseur montre la grille de couleurs de chacun, sans les lettres. Le mot n'est révélé qu'à la fin de la manche.
+- La manche se termine quand chacun a trouvé, épuisé ses six essais ou abandonné, ou après 3 minutes.
+- Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
+- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes, ou dès qu'un joueur la demande.
+
+## Secoue-Lettres
+
+Seize dés à lettres secoués dans une grille de quatre sur quatre : chacun cherche des mots en suivant des lettres voisines. 1 à 8 joueurs, trois manches.
+
+- Un mot se trace de case en case, dans les huit directions, sans repasser par la même case. Il compte au moins 3 lettres et figure au dictionnaire ; accents ignorés.
+- 3 minutes par manche. Chacun écrit ses mots sur son cellulaire ; le serveur dit tout de suite si le mot est accepté. La manche s'arrête plus tôt si tout le monde a fini.
+- À la fin de la manche, un mot trouvé par plusieurs joueurs ne rapporte rien. Les autres valent 1 point pour 3 ou 4 lettres, 2 pour 5, 3 pour 6, 5 pour 7 et 11 pour 8 lettres ou plus.
+- Le téléviseur montre la grille et le nombre de mots de chacun, puis tous les mots à la fin de la manche.
+- Le plus de points après trois manches gagne.
+- Coup automatique : un joueur absent a fini sa recherche ; la manche suivante commence d'elle-même après 45 secondes, ou dès qu'un joueur la demande.
+
+## Le P'tit Bac
+
+Une lettre, douze catégories, et trois minutes pour trouver une réponse par catégorie. 2 à 8 joueurs, trois manches.
+
+- À chaque manche, une lettre est tirée (les lettres trop rares sont écartées) avec douze catégories prises dans nos listes, jamais deux fois dans la partie.
+- Chacun écrit ses réponses sur son cellulaire ; elles sont gardées au fil de la saisie. La manche s'arrête au bout de 3 minutes, ou quand tout le monde a fini.
+- Une réponse doit commencer par la lettre (accents, majuscules et article initial ignorés). Celles qui le font sont jugées par l'arbitre en une fois.
+- Si l'arbitre ne peut pas juger, chaque joueur marque les réponses des autres qu'il refuse, pendant 90 secondes : une réponse est refusée si plus de la moitié des autres joueurs la refusent.
+- Une réponse acceptée que personne d'autre n'a donnée dans la même catégorie rapporte 1 point. Deux réponses identiques s'annulent.
+- Le téléviseur montre la lettre et les catégories, puis le tableau de toutes les réponses à la fin de la manche.
+- Le plus de points après trois manches gagne.
+- Coup automatique : un joueur absent a fini d'écrire, vote sans rien refuser ; la manche suivante commence d'elle-même après 90 secondes, ou dès qu'un joueur la demande.
+
+## Tuiles et Lettres
+
+Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueurs.
+
+- 102 tuiles : la répartition et les valeurs du français (15 E à 1 point, un seul K, W, X, Y et Z à 10 points) et deux jokers sans valeur. Chacun garde sept tuiles sur son chevalet.
+- À son tour, on pose une ou plusieurs tuiles sur une même rangée ou une même colonne, sans trou. Le premier mot passe par la case centrale ; les suivants touchent une tuile déjà posée. Tous les mots formés, croisements compris, doivent être au dictionnaire.
+- Chaque mot formé rapporte la somme de ses lettres. Les cases de prime ne comptent que pour les tuiles posées ce tour-ci : lettre double ou triple, mot double ou triple (la case centrale double le premier mot). Poser ses sept tuiles d'un coup rapporte 50 points de plus.
+- Un joker prend la lettre qu'on lui donne et la garde ; il vaut zéro.
+- Au lieu de poser, on peut échanger des tuiles (tant qu'il en reste au moins sept dans le sac) ou passer.
+- Un coup refusé (placement interdit ou mot inconnu) ne coûte rien : on reprend ses tuiles et on rejoue.
+- La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
+- Coup automatique : passer.
+
+## Dictionnaire
+
+`apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

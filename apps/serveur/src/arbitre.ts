@@ -4,6 +4,7 @@ import { z } from 'zod';
 
 export const MODELE_ARBITRE = 'claude-sonnet-5-5';
 export const DELAI_ARBITRE_MS = 12_000;
+export const TAILLE_LOT = 24;
 
 export interface Question {
     id: string;
@@ -54,7 +55,7 @@ export function creerArbitre(options: OptionsArbitre): Arbitre {
         ...(options.fetch ? { fetch: options.fetch } : {}),
     });
     const modele = options.modele ?? MODELE_ARBITRE;
-    return async (questions) => {
+    const juger = async (questions: Question[]): Promise<Verdicts | null> => {
         try {
             const reponse = await client.messages.parse({
                 model: modele,
@@ -86,5 +87,20 @@ export function creerArbitre(options: OptionsArbitre): Arbitre {
         } catch {
             return null;
         }
+    };
+    return async (questions) => {
+        const lots: Question[][] = [];
+        for (let debut = 0; debut < questions.length; debut += TAILLE_LOT) {
+            lots.push(questions.slice(debut, debut + TAILLE_LOT));
+        }
+        const juges = await Promise.all(lots.map(juger));
+        const verdicts: Verdicts = {};
+        for (const lot of juges) {
+            if (!lot) {
+                return null;
+            }
+            Object.assign(verdicts, lot);
+        }
+        return verdicts;
     };
 }

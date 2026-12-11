@@ -95,6 +95,15 @@ const ERREURS: Record<string, string> = {
     derniere_carte_action:
         'On ne finit pas sur une carte Action : pioche une carte.',
     cible_invalide: 'Choisis un autre joueur.',
+    longueur_invalide: "Ce mot n'a pas le bon nombre de lettres.",
+    mot_inconnu: "Ce mot n'est pas dans le dictionnaire.",
+    deja_essaye: 'Tu as déjà essayé ce mot.',
+    mot_trop_court: 'Il faut au moins 3 lettres.',
+    deja_trouve: 'Tu as déjà trouvé ce mot.',
+    pas_sur_la_grille: 'Ce mot ne se trace pas sur la grille.',
+    placement_invalide:
+        'Les tuiles doivent former une seule ligne, sans trou, reliée aux mots déjà posés.',
+    sac_trop_vide: 'Il reste moins de 7 tuiles dans le sac : plus d’échange.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };

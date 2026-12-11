@@ -80,6 +80,7 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 - **Tests du WebSocket sur un serveur réellement à l'écoute** (`temps-reel.test.ts`), avec le client `ws` : `injectWS` ne transmet pas la fermeture du client au serveur.
 - **Jeux** : contrat, déroulement d'une partie et règles de chaque jeu dans `docs/jeux.md`. Les règles vivent dans `apps/serveur/src/jeux/`, en fonctions pures, et le hasard passe par `alea`. Les écrans d'un jeu sont dans `apps/web/src/jeux/`. Pas de paquet partagé entre le serveur et le client : le client ne reçoit que des vues en JSON, qu'il type de son côté.
 - **Arbitre des jeux de mots** (`docs/jeux.md`) : Claude Sonnet 5.5 par le SDK `@anthropic-ai/sdk`, à la demande d'Ariane ; ne pas changer de modèle. La clé est facultative : sans elle, ou si l'API échoue, le jeu se replie sur le vote des joueurs. Les tests n'appellent jamais l'API : ils donnent au SDK un faux `fetch`.
+- **Dictionnaire tiré de Lexique 3.83** (`apps/serveur/donnees/`, CC BY-SA 4.0) : deux fichiers texte générés par `outils/dictionnaire.mjs` et versionnés, lus une fois au démarrage. Ne pas les modifier à la main ; ne pas les remplacer par une liste dont la licence interdit la rediffusion.
 - **Coquilles Android sans logique** (`docs/android.md`) : une WebView limitée à `games.adegiz.com`, deux variantes d'un même code, pas de Capacitor ni de wrapper Gradle. Le job `android` n'est pas un check obligatoire. La clé de signature vit hors du dépôt et dans l'environnement GitHub `signature`, réservé aux tags `v*`.
 - **`dotfiles: 'allow'` pour les fichiers statiques** : Android lit `/.well-known/assetlinks.json` ; le build du client ne contient aucun autre fichier caché.
 - **Aucun courriel envoyé** : le courriel n'est donc pas vérifié, et il n'y a pas de « mot de passe oublié ». Une administratrice règle ces cas à la main.
@@ -127,5 +128,5 @@ Déploiement (voir `docs/deploiement.md`) :
 ## Pas encore en place
 
 - **Sauvegarde hors du VPS** : les copies quotidiennes de la base (`deploy/sauvegarder.sh`) restent sur le serveur.
-- **Les 15 autres jeux** : étapes suivantes.
+- **Les 11 autres jeux** : étapes suivantes.
 - **Essai des coquilles Android sur de vrais appareils** : la CI vérifie seulement qu'elles se construisent.

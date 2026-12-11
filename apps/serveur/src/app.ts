@@ -32,11 +32,15 @@ import {
     trouverCompte,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { motMystere } from './jeux/mot-mystere.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
+import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
+import { secoueLettres } from './jeux/secoue-lettres.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
+import { tuilesEtLettres } from './jeux/tuiles-et-lettres.ts';
 import {
     approuverJumelage,
     consommerJumelage,
@@ -74,6 +78,10 @@ export const JEUX: Jeu[] = [
     ramiDesFous,
     pokerDeCuisine,
     abeceChoc,
+    motMystere,
+    secoueLettres,
+    ptitBac,
+    tuilesEtLettres,
 ];
 
 export const PAGES_CLIENT = [
