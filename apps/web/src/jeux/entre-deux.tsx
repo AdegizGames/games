@@ -170,10 +170,10 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
     const monEquipe = vue.equipes[id] ?? 0;
     const aMonEquipe = vue.tour === monEquipe;
     const medium = vue.medium === id;
-    const { phase } = vue;
+    const { phase, medium: mediumDuTour } = vue;
     useEffect(() => {
         setTexte('');
-    }, [phase]);
+    }, [phase, mediumDuTour]);
 
     const coup = (contenu: object) => {
         envoyer({ type: 'coup', coup: contenu });
