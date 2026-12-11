@@ -180,11 +180,13 @@ vps$ /usr/local/bin/games-sauvegarde
 
 La dernière commande fait une première copie et crée le dossier. Chaque nuit à 4 h 17 (heure du VPS), `journal.log` reçoit une ligne par copie.
 
-Restaurer une copie, application arrêtée :
+Restaurer une copie : vérifier l'archive, copier d'abord l'état actuel, puis restaurer dans une seule transaction, application arrêtée. Si l'archive est abîmée ou si une instruction échoue, rien n'est modifié.
 
 ```bash
-vps$ cd /srv/games && docker compose stop app
-vps$ gunzip -c sauvegardes/games-<date>.sql.gz | docker compose exec -T bd psql -U games -d games -v ON_ERROR_STOP=1 -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' -f -
+vps$ cd /srv/games && gzip -t sauvegardes/games-<date>.sql.gz
+vps$ /usr/local/bin/games-sauvegarde
+vps$ docker compose stop app
+vps$ gunzip -c sauvegardes/games-<date>.sql.gz | docker compose exec -T bd psql -U games -d games -v ON_ERROR_STOP=1 --single-transaction -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' -f -
 vps$ docker compose start app
 ```
 
