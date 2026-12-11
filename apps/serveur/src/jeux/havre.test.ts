@@ -959,7 +959,7 @@ describe('le commerce', () => {
         expect(etat.offre).toEqual({
             donne: main({ bois: 2 }),
             recoit: main({ ble: 1 }),
-            refus: [],
+            reponses: {},
         });
         expect(jeu.attendus(etat)).toEqual(['b', 'c']);
         const propose = (donne: unknown, recoit: unknown) =>
@@ -974,7 +974,7 @@ describe('le commerce', () => {
         );
     });
 
-    it('conclut avec le premier qui accepte', () => {
+    it('laisse le joueur du tour conclure avec qui accepte', () => {
         const ouverte = suite(marche(), 'a', offre);
         expect(refus(ouverte, 'c', { type: 'accepter' })).toBe(
             'ressources_insuffisantes',
@@ -983,7 +983,26 @@ describe('le commerce', () => {
         expect(refus(ouverte, 'tele', { type: 'accepter' })).toBe(
             'pas_ton_tour',
         );
-        const etat = suite(ouverte, 'b', { type: 'accepter' });
+        expect(refus(ouverte, 'a', { type: 'conclure', avec: 'b' })).toBe(
+            'coup_invalide',
+        );
+        const acceptee = suite(ouverte, 'b', { type: 'accepter' });
+        expect(acceptee.phase).toBe('echange');
+        expect(acceptee.offre?.reponses).toEqual({ b: 'accepte' });
+        expect(jeu.attendus(acceptee)).toEqual(['c']);
+        expect(refus(acceptee, 'a', { type: 'conclure', avec: 'c' })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(acceptee, 'a', { type: 'conclure', avec: 'tele' })).toBe(
+            'coup_invalide',
+        );
+        expect(
+            refus(acceptee, 'a', { type: 'conclure', avec: '__proto__' }),
+        ).toBe('coup_invalide');
+        expect(refus(acceptee, 'a', { type: 'finir', avec: 'b' })).toBe(
+            'coup_invalide',
+        );
+        const etat = suite(acceptee, 'a', { type: 'conclure', avec: 'b' });
         expect(etat.mains).toEqual({
             a: main({ ble: 1 }),
             b: main({ bois: 2 }),
@@ -998,17 +1017,114 @@ describe('le commerce', () => {
         });
     });
 
+    it('accepte une contre-offre, que le joueur du tour peut conclure', () => {
+        const mains = {
+            a: main({ bois: 2 }),
+            b: main({ ble: 1 }),
+            c: main({ laine: 2 }),
+        };
+        const ouverte = suite(marche({ mains }), 'a', offre);
+        const contre = { donne: { bois: 1 }, recoit: { laine: 2 } };
+        const contrer = (joueur: string, termes: object) =>
+            refus(ouverte, joueur, { type: 'contrer', ...termes });
+        expect(contrer('c', { donne: {}, recoit: { laine: 1 } })).toBe(
+            'coup_invalide',
+        );
+        expect(contrer('c', { donne: { bois: 1 } })).toBe('coup_invalide');
+        expect(contrer('b', contre)).toBe('ressources_insuffisantes');
+        let etat = suite(ouverte, 'c', { type: 'contrer', ...contre });
+        expect(etat.offre?.reponses).toEqual({
+            c: { donne: main({ bois: 1 }), recoit: main({ laine: 2 }) },
+        });
+        expect(jeu.attendus(etat)).toEqual(['b']);
+        etat = suite(etat, 'b', { type: 'refuser' });
+        expect(etat.phase).toBe('echange');
+        expect(jeu.attendus(etat)).toEqual(['a']);
+        const conclu = suite(etat, 'a', { type: 'conclure', avec: 'c' });
+        expect(conclu.mains).toEqual({
+            a: main({ bois: 1, laine: 2 }),
+            b: main({ ble: 1 }),
+            c: main({ bois: 1 }),
+        });
+        expect(conclu.journal.at(-1)).toMatchObject({ autre: 'c' });
+        const ruine = {
+            ...etat,
+            mains: { ...etat.mains, c: main({ laine: 1 }) },
+        };
+        expect(refus(ruine, 'a', { type: 'conclure', avec: 'c' })).toBe(
+            'ressources_insuffisantes',
+        );
+        const demuni = { ...etat, mains: { ...etat.mains, a: main() } };
+        expect(refus(demuni, 'a', { type: 'conclure', avec: 'c' })).toBe(
+            'ressources_insuffisantes',
+        );
+    });
+
     it('se ferme si tous refusent ou si le joueur annule', () => {
         const ouverte = suite(marche(), 'a', offre);
         let etat = suite(ouverte, 'b', { type: 'refuser' });
-        expect(etat.offre?.refus).toEqual(['b']);
+        expect(etat.offre?.reponses).toEqual({ b: 'refuse' });
         expect(jeu.attendus(etat)).toEqual(['c']);
-        expect(refus(etat, 'b', { type: 'accepter' })).toBe('pas_ton_tour');
+        expect(suite(etat, 'b', { type: 'accepter' }).offre?.reponses).toEqual({
+            b: 'accepte',
+        });
         etat = suite(etat, 'c', { type: 'refuser' });
         expect(etat.phase).toBe('actions');
         expect(etat.offre).toBeNull();
-        expect(refus(ouverte, 'a', { type: 'finir' })).toBe('coup_invalide');
         expect(suite(ouverte, 'a', { type: 'annuler' }).phase).toBe('actions');
+    });
+});
+
+describe('les cartes avant le lancer', () => {
+    const avant = (cartes: EtatHavre['cartes']['a']) =>
+        etatDe({
+            phase: 'lancer',
+            cartes: { a: cartes, b: [], c: [] },
+            batiments: { [CH[0] as number]: 'a' },
+        });
+
+    it('se jouent toutes avant les dés', () => {
+        const invente = suite(avant(['invention']), 'a', {
+            type: 'invention',
+            ressources: ['bois', 'ble'],
+        });
+        expect(invente.phase).toBe('lancer');
+        expect(invente.mains.a).toEqual(main({ bois: 1, ble: 1 }));
+        const monopole = suite(avant(['monopole']), 'a', {
+            type: 'monopole',
+            ressource: 'bois',
+        });
+        expect(monopole.phase).toBe('lancer');
+        expect(refus(avant(['point']), 'a', { type: 'point' })).toBe(
+            'coup_invalide',
+        );
+    });
+
+    it('le chantier fait tracer ses routes avant de lancer', () => {
+        let etat = suite(avant(['routes']), 'a', { type: 'routes' });
+        expect(etat.phase).toBe('lancer');
+        expect(etat.routesGratuites).toBe(2);
+        expect(refus(etat, 'a', { type: 'lancer' })).toBe('coup_invalide');
+        expect(jeu.vuePrivee(etat, 'a')).toMatchObject({
+            coups: { routes: routesPossibles(etat, 'a'), colonies: [] },
+        });
+        expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({
+            type: 'route',
+            arete: routesPossibles(etat, 'a')[0],
+        });
+        etat = suite(etat, 'a', {
+            type: 'route',
+            arete: arete(CH[0] as number, CH[1] as number),
+        });
+        etat = suite(etat, 'a', {
+            type: 'route',
+            arete: arete(CH[1] as number, CH[2] as number),
+        });
+        expect(etat.routesGratuites).toBe(0);
+        expect(etat.phase).toBe('lancer');
+        expect(suite(etat, 'a', { type: 'lancer' }, des(1, 2)).phase).toBe(
+            'actions',
+        );
     });
 });
 
@@ -1106,6 +1222,7 @@ describe('les coups automatiques', () => {
         expect(auto({ phase: 'lancer' })).toEqual({ type: 'lancer' });
         expect(auto({})).toEqual({ type: 'finir' });
         expect(auto({ phase: 'echange' }, 'b')).toEqual({ type: 'refuser' });
+        expect(auto({ phase: 'echange' })).toEqual({ type: 'annuler' });
         expect(auto({ phase: 'voleur' })).toEqual({ type: 'voleur', hex: 0 });
         expect(auto({ phase: 'voleur', voleur: 0 })).toEqual({
             type: 'voleur',
