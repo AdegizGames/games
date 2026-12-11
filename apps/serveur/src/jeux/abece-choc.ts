@@ -145,6 +145,12 @@ export function sansArticle(mot: string): string {
     return normaliser(mot).replace(ARTICLES, '');
 }
 
+export function cleDeMot(mot: string): string {
+    return sansArticle(mot)
+        .replace(/[^\p{L}\p{N}]+/gu, ' ')
+        .trim();
+}
+
 export function commencePar(mot: string, lettre: string): boolean {
     const initiale = lettre.toLowerCase();
     return (
@@ -276,7 +282,7 @@ function accepter(etat: EtatAbece, alea: Alea): EtatAbece {
     const joueur = etat.tour;
     const pose: EtatAbece = {
         ...retirer(etat, carte),
-        dits: [...etat.dits, sansArticle(mot)],
+        dits: [...etat.dits, cleDeMot(mot)],
         acceptes: [...etat.acceptes, { joueur, mot }],
         dernier: { joueur, action: 'pose', mot },
     };
@@ -342,7 +348,7 @@ function poser(
     if (!commencePar(mot, carte.lettre as string)) {
         return { erreur: 'mauvaise_lettre' };
     }
-    if (etat.dits.includes(sansArticle(mot))) {
+    if (etat.dits.includes(cleDeMot(mot))) {
         return {
             etat: penaliser(
                 etat,

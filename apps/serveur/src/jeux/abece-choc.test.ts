@@ -9,6 +9,7 @@ import {
     MAIN_ABECE,
     MANCHES_A_GAGNER,
     abeceChoc as jeu,
+    cleDeMot,
     commencePar,
     creerPaquetAbece,
     normaliser,
@@ -119,6 +120,8 @@ describe('paquet et mots', () => {
         expect(normaliser('  Éléphant   ROSE ')).toBe('elephant rose');
         expect(sansArticle("L'Orange")).toBe('orange');
         expect(sansArticle('la  Pomme')).toBe('pomme');
+        expect(cleDeMot("L'Ananas !")).toBe('ananas');
+        expect(cleDeMot('Porc-épic.')).toBe('porc epic');
         expect(commencePar('La Havane', 'L')).toBe(true);
         expect(commencePar('La Havane', 'H')).toBe(true);
         expect(commencePar('élan', 'E')).toBe(true);
@@ -229,14 +232,14 @@ describe('poser une lettre', () => {
         const etat = suite(depart, 'a', {
             type: 'poser',
             carte: premiere(depart).id,
-            mot: "L'Ananas",
+            mot: "L'Ananas !",
         });
         expect(etat.mains.a).toHaveLength(3);
         expect(etat.tour).toBe('b');
         expect(etat.dernier).toEqual({
             joueur: 'a',
             action: 'deja_dit',
-            mot: "L'Ananas",
+            mot: "L'Ananas !",
         });
     });
 
