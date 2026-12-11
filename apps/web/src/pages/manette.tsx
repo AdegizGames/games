@@ -147,7 +147,7 @@ export function Manette({ profil }: { profil: Profil }) {
                 ) : (
                     classement && (
                         <p class="text-sm text-ardoise">
-                            L'hôte ramène tout le monde au salon.
+                            Le retour aux jeux se fait au téléviseur.
                         </p>
                     )
                 )}
@@ -227,41 +227,15 @@ export function Manette({ profil }: { profil: Profil }) {
                     </li>
                 ))}
             </ul>
-            {hote ? (
-                <Carte>
-                    <p class="font-titre text-xl font-extrabold">
-                        Choisis le jeu
-                    </p>
-                    {jeux.map((jeu) => {
-                        const possible =
-                            presents >= jeu.joueursMin &&
-                            presents <= jeu.joueursMax;
-                        return (
-                            <div key={jeu.id} class="flex flex-col gap-1">
-                                <Bouton
-                                    desactive={!possible}
-                                    surClic={() => {
-                                        envoyer({
-                                            type: 'lancer',
-                                            jeu: jeu.id,
-                                        });
-                                    }}
-                                >
-                                    {jeu.nom}
-                                </Bouton>
-                                <span class="text-sm text-ardoise">
-                                    {jeu.joueursMin} à {jeu.joueursMax} joueurs
-                                    {possible ? '' : ' : pas le bon nombre'}
-                                </span>
-                            </div>
-                        );
-                    })}
-                </Carte>
-            ) : (
-                <p class="text-sm text-ardoise">
-                    L'hôte choisit le jeu. Tu peux encore changer de pseudo.
+            <Carte>
+                <p class="font-titre text-xl font-extrabold">
+                    Le jeu se choisit au téléviseur
                 </p>
-            )}
+                <p class="text-sm text-ardoise">
+                    Avec la télécommande : choisis un jeu, lis sa fiche, puis
+                    appuie sur Jouer. Vous êtes {presents} dans la salle.
+                </p>
+            </Carte>
             {!salle.ecranConnecte && (
                 <p class="text-sm text-ardoise">
                     Le téléviseur est déconnecté. La salle ferme dans une minute

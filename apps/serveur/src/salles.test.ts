@@ -203,7 +203,7 @@ function salon(joueurs: string[] = ['ines', 'leo']) {
 
 function partieLancee(joueurs: string[] = ['ines', 'leo']) {
     const monde = salon(joueurs);
-    reussite(monde.salles.lancer('ines', 'factice'));
+    reussite(monde.salles.lancer('tele', 'factice'));
     return monde;
 }
 
@@ -493,23 +493,22 @@ describe('connexions', () => {
 });
 
 describe('lancer une partie', () => {
-    it("réserve le lancement à l'hôte, pour un jeu connu et un bon nombre de joueurs", () => {
+    it('réserve le lancement au téléviseur, pour un jeu connu et un bon nombre de joueurs', () => {
         const { salles } = salon(['ines']);
         expect(erreurDe(salles.lancer('inconnu', 'factice'))).toBe(
             'pas_en_salle',
         );
-        expect(erreurDe(salles.lancer('tele', 'factice'))).toBe('pas_en_salle');
-        expect(erreurDe(salles.lancer('ines', 'echecs'))).toBe('jeu_inconnu');
         expect(erreurDe(salles.lancer('ines', 'factice'))).toBe(
+            'reserve_au_televiseur',
+        );
+        expect(erreurDe(salles.lancer('tele', 'echecs'))).toBe('jeu_inconnu');
+        expect(erreurDe(salles.lancer('tele', 'factice'))).toBe(
             'nombre_de_joueurs',
         );
         salles.rejoindre('leo', 'BBBB', 'Leo');
-        expect(erreurDe(salles.lancer('leo', 'factice'))).toBe(
-            'reserve_a_l_hote',
-        );
         salles.rejoindre('sam', 'BBBB', 'Sam');
         salles.rejoindre('max', 'BBBB', 'Max');
-        expect(erreurDe(salles.lancer('ines', 'factice'))).toBe(
+        expect(erreurDe(salles.lancer('tele', 'factice'))).toBe(
             'nombre_de_joueurs',
         );
     });
@@ -517,7 +516,7 @@ describe('lancer une partie', () => {
     it('démarre avec les joueurs connectés et retire les absents', () => {
         const { salles } = salon(['ines', 'leo', 'sam']);
         salles.deconnecter('sam');
-        const issue = reussite(salles.lancer('ines', 'factice'));
+        const issue = reussite(salles.lancer('tele', 'factice'));
         expect(issue.partis.map((parti) => parti.compteId)).toEqual(['sam']);
         expect(salles.position('sam')).toBeNull();
         expect(vueSalle(issue.salle, 'j2', 0)).toMatchObject({
@@ -535,7 +534,7 @@ describe('lancer une partie', () => {
             },
         });
         expect(vueSalle(issue.salle, null, 0).partie?.privee).toBeNull();
-        expect(erreurDe(salles.lancer('ines', 'factice'))).toBe(
+        expect(erreurDe(salles.lancer('tele', 'factice'))).toBe(
             'partie_en_cours',
         );
     });
@@ -598,7 +597,7 @@ describe('terminer', () => {
         expect(erreurDe(salles.terminer('ines'))).toBe('pas_de_partie');
         reussite(salles.renommer('leo', 'Nouveau-pseudo'));
 
-        reussite(salles.lancer('ines', 'factice'));
+        reussite(salles.lancer('tele', 'factice'));
         reussite(salles.terminer('tele'));
         expect(salle.partie).toBeNull();
     });
@@ -659,7 +658,7 @@ describe('coup automatique', () => {
 
     it("n'existe pas pour un jeu qui ne le prévoit pas", () => {
         const { salles, minuteries } = salon(['ines']);
-        reussite(salles.lancer('ines', 'sans-automate'));
+        reussite(salles.lancer('tele', 'sans-automate'));
         salles.deconnecter('ines');
         expect(minuteries).toHaveLength(0);
     });
@@ -667,7 +666,7 @@ describe('coup automatique', () => {
 
 function partieChrono() {
     const monde = salon();
-    reussite(monde.salles.lancer('ines', 'chrono'));
+    reussite(monde.salles.lancer('tele', 'chrono'));
     return monde;
 }
 
@@ -702,11 +701,11 @@ describe('échéance', () => {
         expect(minuteries).toHaveLength(1);
 
         reussite(salles.terminer('tele'));
-        reussite(salles.lancer('ines', 'chrono'));
+        reussite(salles.lancer('tele', 'chrono'));
         reussite(salles.terminer('tele'));
         expect(minuteries[1]?.annulee).toBe(true);
 
-        reussite(salles.lancer('ines', 'chrono'));
+        reussite(salles.lancer('tele', 'chrono'));
         salles.quitter('tele');
         expect(minuteries[2]?.annulee).toBe(true);
         expect(salle.partie).toBeNull();

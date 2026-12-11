@@ -20,12 +20,22 @@ Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient u
 
 - Un téléviseur jumelé crée une salle à l'ouverture de `/tele`. Elle porte un code de 4 consonnes, affiché en grand avec un code QR vers `/manette#<code>`.
 - Un joueur la rejoint depuis `/manette` avec ce code et un **pseudo de partie** : celui de son compte est proposé par défaut, et il peut en changer tant que la salle est au salon. Le pseudo est unique dans la salle, sans tenir compte de la casse.
-- L'hôte est le premier joueur connecté, dans l'ordre d'arrivée. S'il part ou se déconnecte, le suivant le devient. L'hôte peut retirer un joueur ; le téléviseur aussi.
+- L'hôte est le premier joueur connecté, dans l'ordre d'arrivée. S'il part ou se déconnecte, le suivant le devient. L'hôte peut retirer un joueur ; le téléviseur aussi. Seul le téléviseur lance une partie.
 - Le téléviseur et le compte qui l'a jumelé sont deux participants distincts : la propriétaire du téléviseur joue dans sa propre salle avec son cellulaire.
 - 16 joueurs au plus. Un compte ne joue que dans une salle à la fois : en rejoindre une autre fait quitter la première.
 - Un joueur déconnecté garde sa place et la retrouve en revenant. Si le téléviseur se déconnecte, la salle ferme après 60 secondes sans lui ; s'il la quitte, elle ferme tout de suite.
 - Les essais de code de salle sont limités à 10 échecs par participant en 15 minutes : le code n'a que 160 000 combinaisons.
 - Les salles vivent en mémoire : un redémarrage du serveur les ferme. C'est accepté tant qu'il n'y a qu'un processus.
+
+## Catalogue du téléviseur
+
+Le jeu se choisit au téléviseur, à la télécommande, comme sur une console : à la demande d'Ariane, le cellulaire ne lance plus de partie (`reserve_au_televiseur`).
+
+- Le salon du téléviseur (`apps/web/src/pages/catalogue.tsx`) range les jeux par rangées : les favoris, puis les catégories de `apps/web/src/jeux/catalogue.ts`. Choisir un jeu ouvre sa fiche : image, courte vidéo, description, trois étapes, puis Jouer, Mettre en favori et Retour.
+- Navigation : les flèches de la télécommande arrivent comme des touches fléchées. `deplacer` cherche l'élément `data-nav` le plus proche dans la direction demandée, à l'intérieur du dernier élément `data-portee` (une fiche ou un dialogue ouverts gardent donc le focus). Le bouton central vaut Entrée.
+- Bouton Retour : la coquille Android recule dans l'historique tant qu'elle le peut, sinon elle quitte l'application. Le téléviseur garde donc une entrée d'historique en réserve tant qu'une fiche, un dialogue ou une partie est à l'écran (`useTelecommande`) : Retour ferme la fiche, ou demande « Arrêter la partie ? » pendant une partie. Au salon, Retour quitte l'application. Échap fait de même dans un navigateur.
+- Favoris : `GET /api/favoris`, `PUT` et `DELETE /api/favoris/<jeu>`, par compte (table `favoris`). Le téléviseur partage ceux du compte qui l'a jumelé.
+- Médias : `apps/web/public/jeux/<jeu>.jpg` et `<jeu>.webm` (environ 4 Mo en tout, VP9, sans son). Ce sont des captures de vraies parties entre joueurs simulés sur un serveur local, à 960 × 540, enregistrées avec Playwright ; le script vit hors du dépôt, avec les joueurs simulés. Une vignette sans image garde la couleur de sa catégorie, une fiche sans vidéo garde son image. Après un changement visible d'un écran de jeu, refaire ses deux fichiers.
 
 ## WebSocket
 
@@ -39,7 +49,7 @@ Messages du client, en JSON :
 | `{ "type": "rejoindre", code, pseudo }` | joueur           | Entre dans la salle                       |
 | `{ "type": "renommer", pseudo }`        | joueur           | Change de pseudo de partie                |
 | `{ "type": "expulser", joueur }`        | hôte, téléviseur | Retire un joueur                          |
-| `{ "type": "lancer", jeu }`             | hôte             | Lance une partie du jeu choisi            |
+| `{ "type": "lancer", jeu }`             | téléviseur       | Lance une partie du jeu choisi            |
 | `{ "type": "coup", coup }`              | joueur           | Joue un coup, dont la forme dépend du jeu |
 | `{ "type": "terminer" }`                | hôte, téléviseur | Ramène la salle au salon                  |
 | `{ "type": "quitter" }`                 | tous             | Quitte la salle, ou la ferme (téléviseur) |
