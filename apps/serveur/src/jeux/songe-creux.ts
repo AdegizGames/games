@@ -1,0 +1,347 @@
+import { melanger } from './cartes.ts';
+import {
+    ARBITRE,
+    type Alea,
+    type Echeance,
+    type Tour,
+    definirJeu,
+    lireChamp,
+} from './jeu.ts';
+
+export const IMAGES = 84;
+export const MAIN_SONGE = 6;
+export const POINTS_SONGE = 30;
+export const RECIT_MAX = 80;
+export const DELAIS_SONGE = {
+    recit: 120_000,
+    choix: 90_000,
+    vote: 60_000,
+    bilan: 20_000,
+};
+
+export interface EtatSonge {
+    ordre: string[];
+    phase: 'recit' | 'choix' | 'vote' | 'bilan' | 'fini';
+    tour: number;
+    conteur: string;
+    mains: Record<string, number[]>;
+    pioche: number[];
+    recit: string;
+    image: number | null;
+    choix: Record<string, number>;
+    table: number[];
+    votes: Record<string, number>;
+    points: Record<string, number>;
+    gains: Record<string, number>;
+}
+
+function mainDe(etat: EtatSonge, joueur: string): number[] {
+    return etat.mains[joueur] as number[];
+}
+
+function autres(etat: EtatSonge): string[] {
+    return etat.ordre.filter((joueur) => joueur !== etat.conteur);
+}
+
+function suivantDe(etat: EtatSonge): string {
+    const rang = etat.ordre.indexOf(etat.conteur);
+    return etat.ordre[(rang + 1) % etat.ordre.length] as string;
+}
+
+function nouveauTour(etat: EtatSonge, conteur: string): EtatSonge {
+    return {
+        ...etat,
+        phase: 'recit',
+        tour: etat.tour + 1,
+        conteur,
+        recit: '',
+        image: null,
+        choix: {},
+        table: [],
+        votes: {},
+        gains: {},
+    };
+}
+
+function retirer(etat: EtatSonge, joueur: string, image: number): EtatSonge {
+    return {
+        ...etat,
+        mains: {
+            ...etat.mains,
+            [joueur]: mainDe(etat, joueur).filter((autre) => autre !== image),
+        },
+    };
+}
+
+function devoiler(etat: EtatSonge, alea: Alea): EtatSonge {
+    return {
+        ...etat,
+        phase: 'vote',
+        table: melanger(
+            [etat.image as number, ...Object.values(etat.choix)],
+            alea,
+        ),
+    };
+}
+
+function proposer(
+    etat: EtatSonge,
+    joueur: string,
+    image: number,
+    alea: Alea,
+): EtatSonge {
+    const propose = {
+        ...retirer(etat, joueur, image),
+        choix: { ...etat.choix, [joueur]: image },
+    };
+    return Object.keys(propose.choix).length === etat.ordre.length - 1
+        ? devoiler(propose, alea)
+        : propose;
+}
+
+function compter(etat: EtatSonge): EtatSonge {
+    const devineurs = autres(etat);
+    const trouveurs = devineurs.filter(
+        (joueur) => etat.votes[joueur] === etat.image,
+    );
+    const partage = trouveurs.length > 0 && trouveurs.length < devineurs.length;
+    const gains = Object.fromEntries(
+        devineurs.map((joueur) => {
+            const voix = Object.values(etat.votes).filter(
+                (image) => image === etat.choix[joueur],
+            ).length;
+            const base = partage ? (trouveurs.includes(joueur) ? 3 : 0) : 2;
+            return [joueur, base + Math.min(3, voix)];
+        }),
+    );
+    gains[etat.conteur] = partage ? 3 : 0;
+    if (Object.keys(etat.votes).length === 0) {
+        return { ...etat, phase: 'bilan', gains: {} };
+    }
+    return {
+        ...etat,
+        phase: 'bilan',
+        gains,
+        points: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.points[joueur] as number) + (gains[joueur] as number),
+            ]),
+        ),
+    };
+}
+
+function continuer(etat: EtatSonge): EtatSonge {
+    const gagne = etat.ordre.some(
+        (joueur) => (etat.points[joueur] as number) >= POINTS_SONGE,
+    );
+    if (gagne || etat.pioche.length < etat.ordre.length) {
+        return { ...etat, phase: 'fini' };
+    }
+    return nouveauTour(
+        {
+            ...etat,
+            pioche: etat.pioche.slice(etat.ordre.length),
+            mains: Object.fromEntries(
+                etat.ordre.map((joueur, rang) => [
+                    joueur,
+                    [...mainDe(etat, joueur), etat.pioche[rang] as number],
+                ]),
+            ),
+        },
+        suivantDe(etat),
+    );
+}
+
+function jouerEnArbitre(
+    etat: EtatSonge,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatSonge> {
+    if (lireChamp(coup, 'type') !== 'temps') {
+        return { erreur: 'coup_invalide' };
+    }
+    if (etat.phase === 'recit') {
+        return { etat: nouveauTour(etat, suivantDe(etat)) };
+    }
+    if (etat.phase === 'choix') {
+        return {
+            etat: attendus(etat).reduce(
+                (courant, joueur) =>
+                    proposer(
+                        courant,
+                        joueur,
+                        mainDe(courant, joueur)[0] as number,
+                        alea,
+                    ),
+                etat,
+            ),
+        };
+    }
+    return { etat: etat.phase === 'vote' ? compter(etat) : continuer(etat) };
+}
+
+function jouer(
+    etat: EtatSonge,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatSonge> {
+    const type = lireChamp(coup, 'type');
+    const image = lireChamp(coup, 'image');
+    if (etat.phase === 'fini') {
+        return { erreur: 'partie_terminee' };
+    }
+    if (joueur === ARBITRE) {
+        return jouerEnArbitre(etat, coup, alea);
+    }
+    if (!attendus(etat).includes(joueur)) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    if (etat.phase === 'bilan') {
+        return type === 'suite'
+            ? { etat: continuer(etat) }
+            : { erreur: 'coup_invalide' };
+    }
+    if (etat.phase === 'vote') {
+        if (
+            type !== 'voter' ||
+            !etat.table.includes(image as number) ||
+            image === etat.choix[joueur]
+        ) {
+            return { erreur: 'coup_invalide' };
+        }
+        const votes = { ...etat.votes, [joueur]: image as number };
+        const vote = { ...etat, votes };
+        return {
+            etat:
+                Object.keys(votes).length === etat.ordre.length - 1
+                    ? compter(vote)
+                    : vote,
+        };
+    }
+    if (!mainDe(etat, joueur).includes(image as number)) {
+        return { erreur: 'coup_invalide' };
+    }
+    if (etat.phase === 'choix') {
+        return type === 'proposer'
+            ? { etat: proposer(etat, joueur, image as number, alea) }
+            : { erreur: 'coup_invalide' };
+    }
+    const saisie = lireChamp(coup, 'recit');
+    const recit =
+        typeof saisie === 'string' ? saisie.replace(/\s+/g, ' ').trim() : '';
+    if (type !== 'raconter' || recit === '' || recit.length > RECIT_MAX) {
+        return { erreur: 'coup_invalide' };
+    }
+    return {
+        etat: {
+            ...retirer(etat, joueur, image as number),
+            phase: 'choix',
+            recit,
+            image: image as number,
+        },
+    };
+}
+
+function attendus(etat: EtatSonge): string[] {
+    if (etat.phase === 'recit') {
+        return [etat.conteur];
+    }
+    if (etat.phase === 'choix') {
+        return autres(etat).filter((joueur) => !(joueur in etat.choix));
+    }
+    if (etat.phase === 'vote') {
+        return autres(etat).filter((joueur) => !(joueur in etat.votes));
+    }
+    return etat.phase === 'bilan' ? etat.ordre : [];
+}
+
+function echeance(etat: EtatSonge): Echeance | null {
+    if (etat.phase === 'fini') {
+        return null;
+    }
+    return {
+        cle: `${etat.phase}-${String(etat.tour)}`,
+        delaiMs: DELAIS_SONGE[etat.phase],
+        joueur: ARBITRE,
+        coup: { type: 'temps' },
+    };
+}
+
+export const songeCreux = definirJeu<EtatSonge>({
+    id: 'songe-creux',
+    nom: 'Songe-Creux',
+    joueursMin: 3,
+    joueursMax: 8,
+    creer: (joueurs, alea) => {
+        const paquet = melanger(
+            Array.from({ length: IMAGES }, (_, image) => image),
+            alea,
+        );
+        return nouveauTour(
+            {
+                ordre: joueurs,
+                phase: 'recit',
+                tour: 0,
+                conteur: '',
+                mains: Object.fromEntries(
+                    joueurs.map((joueur, rang) => [
+                        joueur,
+                        paquet.slice(
+                            rang * MAIN_SONGE,
+                            (rang + 1) * MAIN_SONGE,
+                        ),
+                    ]),
+                ),
+                pioche: paquet.slice(joueurs.length * MAIN_SONGE),
+                recit: '',
+                image: null,
+                choix: {},
+                table: [],
+                votes: {},
+                points: Object.fromEntries(
+                    joueurs.map((joueur) => [joueur, 0]),
+                ),
+                gains: {},
+            },
+            joueurs[0] as string,
+        );
+    },
+    jouer,
+    attendus,
+    classement: (etat) =>
+        etat.phase === 'fini'
+            ? [...etat.ordre].sort(
+                  (a, b) =>
+                      (etat.points[b] as number) - (etat.points[a] as number),
+              )
+            : null,
+    vuePublique: (etat) => {
+        const revele = etat.phase === 'bilan' || etat.phase === 'fini';
+        return {
+            phase: etat.phase,
+            tour: etat.tour,
+            conteur: etat.conteur,
+            recit: etat.recit,
+            table: etat.table,
+            proposes: Object.keys(etat.choix),
+            votants: Object.keys(etat.votes),
+            image: revele ? etat.image : null,
+            auteurs: revele ? etat.choix : null,
+            votes: revele ? etat.votes : null,
+            points: etat.points,
+            gains: etat.gains,
+            objectif: POINTS_SONGE,
+            pioche: etat.pioche.length,
+        };
+    },
+    vuePrivee: (etat, joueur) => ({
+        main: etat.mains[joueur] ?? [],
+        mienne:
+            joueur === etat.conteur ? etat.image : (etat.choix[joueur] ?? null),
+    }),
+    coupAutomatique: (etat) =>
+        etat.phase === 'bilan' ? { type: 'suite' } : null,
+    echeance,
+});

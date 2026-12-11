@@ -43,6 +43,7 @@ import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { secoueLettres } from './jeux/secoue-lettres.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
+import { songeCreux } from './jeux/songe-creux.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
 import { tuilesEtLettres } from './jeux/tuiles-et-lettres.ts';
@@ -92,6 +93,7 @@ export const JEUX: Jeu[] = [
     entreDeux,
     nuancier,
     nuitAuVillage,
+    songeCreux,
 ];
 
 export const PAGES_CLIENT = [
