@@ -232,6 +232,22 @@ describe('connexion', () => {
         essai.avancer(FENETRE_TENTATIVES_MS + 1);
     });
 
+    it('compte ensemble les adresses IPv6 d’un même préfixe /64', async () => {
+        const essayer = (suffixe: number) =>
+            essai.app.inject({
+                method: 'POST',
+                url: '/api/connexion',
+                payload: { identifiant: 'Ines', motDePasse: 'mauvais' },
+                remoteAddress: `2001:db8:1:2::${String(suffixe)}`,
+            });
+        for (let n = 1; n <= TENTATIVES_MAX; n++) {
+            expect((await essayer(n)).statusCode).toBe(401);
+        }
+        expect((await essayer(99)).statusCode).toBe(429);
+        expect((await connexion('Ines')).statusCode).toBe(200);
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+    });
+
     it('refuse un corps incomplet', async () => {
         const reponse = await poster('/api/connexion', { identifiant: 'Ines' });
         expect(reponse.statusCode).toBe(400);
