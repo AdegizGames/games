@@ -1,0 +1,481 @@
+import { melanger } from './cartes.ts';
+import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+
+export const COULEURS_SP = ['azur', 'menthe', 'lavande', 'peche'] as const;
+export const MAIN_DE_DEPART = 7;
+export const LIMITE_DE_CARTES = 25;
+
+export type CouleurSP = (typeof COULEURS_SP)[number];
+
+export type Genre =
+    | 'nombre'
+    | 'passe'
+    | 'inverse'
+    | 'plus2'
+    | 'plus4'
+    | 'defausse'
+    | 'passe_tous'
+    | 'joker_inverse4'
+    | 'joker6'
+    | 'joker10'
+    | 'joker_roulette';
+
+export interface CarteSP {
+    id: string;
+    couleur: CouleurSP | null;
+    genre: Genre;
+    valeur: number;
+}
+
+export interface EvenementSP {
+    joueur: string;
+    action: 'joue' | 'pioche' | 'elimine' | 'roulette';
+    carte: CarteSP | null;
+    nombre: number;
+}
+
+export interface EtatSP {
+    ordre: string[];
+    actifs: string[];
+    mains: Record<string, CarteSP[]>;
+    pioche: CarteSP[];
+    defausse: CarteSP[];
+    couleur: CouleurSP;
+    sens: 1 | -1;
+    tour: string;
+    penalite: number;
+    penaliteMin: number;
+    roulette: string | null;
+    elimines: string[];
+    gagnant: string | null;
+    dernier: EvenementSP | null;
+}
+
+const PIOCHES: Partial<Record<Genre, number>> = {
+    plus2: 2,
+    plus4: 4,
+    joker_inverse4: 4,
+    joker6: 6,
+    joker10: 10,
+};
+
+export function creerPaquetSP(): CarteSP[] {
+    const cartes: CarteSP[] = [];
+    const ajouter = (
+        couleur: CouleurSP | null,
+        genre: Genre,
+        valeur: number,
+        copies: number,
+    ) => {
+        for (let copie = 0; copie < copies; copie++) {
+            cartes.push({
+                id: `${couleur ?? 'joker'}-${genre}-${String(valeur)}-${String(copie)}`,
+                couleur,
+                genre,
+                valeur,
+            });
+        }
+    };
+    for (const couleur of COULEURS_SP) {
+        for (let valeur = 0; valeur <= 9; valeur++) {
+            ajouter(couleur, 'nombre', valeur, 2);
+        }
+        ajouter(couleur, 'passe', 0, 3);
+        ajouter(couleur, 'inverse', 0, 3);
+        ajouter(couleur, 'plus2', 2, 2);
+        ajouter(couleur, 'plus4', 4, 2);
+        ajouter(couleur, 'defausse', 0, 3);
+        ajouter(couleur, 'passe_tous', 0, 2);
+    }
+    ajouter(null, 'joker_inverse4', 4, 8);
+    ajouter(null, 'joker6', 6, 4);
+    ajouter(null, 'joker10', 10, 4);
+    ajouter(null, 'joker_roulette', 0, 8);
+    return cartes;
+}
+
+function mainDe(etat: EtatSP, joueur: string): CarteSP[] {
+    return etat.mains[joueur] as CarteSP[];
+}
+
+function sommet(etat: EtatSP): CarteSP {
+    return etat.defausse[etat.defausse.length - 1] as CarteSP;
+}
+
+export function estJouable(etat: EtatSP, carte: CarteSP): boolean {
+    if (etat.penalite > 0) {
+        return (PIOCHES[carte.genre] ?? 0) >= etat.penaliteMin;
+    }
+    const dessus = sommet(etat);
+    return (
+        carte.couleur === null ||
+        carte.couleur === etat.couleur ||
+        (carte.genre === dessus.genre &&
+            (carte.genre !== 'nombre' || carte.valeur === dessus.valeur))
+    );
+}
+
+function suivant(etat: EtatSP, depuis: string, pas = 1): string {
+    const total = etat.ordre.length;
+    let rang = etat.ordre.indexOf(depuis);
+    let reste = pas;
+    while (reste > 0) {
+        rang = (rang + etat.sens + total) % total;
+        if (etat.actifs.includes(etat.ordre[rang] as string)) {
+            reste -= 1;
+        }
+    }
+    return etat.ordre[rang] as string;
+}
+
+function couleurPreferee(main: CarteSP[]): CouleurSP {
+    const compte = (couleur: CouleurSP) =>
+        main.filter((carte) => carte.couleur === couleur).length;
+    return [...COULEURS_SP].sort(
+        (a, b) => compte(b) - compte(a),
+    )[0] as CouleurSP;
+}
+
+function tirer(
+    etat: EtatSP,
+    joueur: string,
+    alea: Alea,
+    assez: (tirees: CarteSP[]) => boolean,
+): { etat: EtatSP; tirees: CarteSP[] } {
+    let pioche = etat.pioche;
+    let defausse = etat.defausse;
+    const tirees: CarteSP[] = [];
+    while (!assez(tirees)) {
+        if (pioche.length === 0) {
+            if (defausse.length <= 1) {
+                break;
+            }
+            pioche = melanger(defausse.slice(0, -1), alea);
+            defausse = defausse.slice(-1);
+        }
+        tirees.push(pioche[0] as CarteSP);
+        pioche = pioche.slice(1);
+    }
+    return {
+        etat: {
+            ...etat,
+            pioche,
+            defausse,
+            mains: {
+                ...etat.mains,
+                [joueur]: [...mainDe(etat, joueur), ...tirees],
+            },
+        },
+        tirees,
+    };
+}
+
+function appliquerLimite(etat: EtatSP, joueur: string): EtatSP {
+    const main = mainDe(etat, joueur);
+    if (main.length < LIMITE_DE_CARTES) {
+        return etat;
+    }
+    const actifs = etat.actifs.filter((autre) => autre !== joueur);
+    return {
+        ...etat,
+        actifs,
+        elimines: [...etat.elimines, joueur],
+        mains: { ...etat.mains, [joueur]: [] },
+        pioche: [...etat.pioche, ...main],
+        gagnant: actifs.length === 1 ? (actifs[0] as string) : null,
+        dernier: {
+            joueur,
+            action: 'elimine',
+            carte: null,
+            nombre: main.length,
+        },
+    };
+}
+
+function choisirRoulette(
+    etat: EtatSP,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatSP> {
+    if (etat.roulette !== joueur) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    const couleur = COULEURS_SP.find(
+        (candidate) => candidate === lireChamp(coup, 'couleur'),
+    );
+    if (lireChamp(coup, 'type') !== 'couleur' || !couleur) {
+        return { erreur: 'coup_invalide' };
+    }
+    const tirage = tirer(etat, joueur, alea, (tirees) =>
+        tirees.some((carte) => carte.couleur === couleur),
+    );
+    const apres = appliquerLimite(
+        {
+            ...tirage.etat,
+            couleur,
+            roulette: null,
+            dernier: {
+                joueur,
+                action: 'roulette',
+                carte: null,
+                nombre: tirage.tirees.length,
+            },
+        },
+        joueur,
+    );
+    return { etat: { ...apres, tour: suivant(apres, joueur) } };
+}
+
+function piocher(etat: EtatSP, joueur: string, alea: Alea): Tour<EtatSP> {
+    const penalite = etat.penalite;
+    if (
+        penalite === 0 &&
+        mainDe(etat, joueur).some((carte) => estJouable(etat, carte))
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const tirage = tirer(etat, joueur, alea, (tirees) =>
+        penalite > 0
+            ? tirees.length >= penalite
+            : tirees.some((carte) => estJouable(etat, carte)),
+    );
+    const apres = appliquerLimite(
+        {
+            ...tirage.etat,
+            penalite: 0,
+            penaliteMin: 0,
+            dernier: {
+                joueur,
+                action: 'pioche',
+                carte: null,
+                nombre: tirage.tirees.length,
+            },
+        },
+        joueur,
+    );
+    const peutJouer =
+        penalite === 0 &&
+        apres.actifs.includes(joueur) &&
+        tirage.tirees.some((carte) => estJouable(etat, carte));
+    return {
+        etat: peutJouer ? apres : { ...apres, tour: suivant(apres, joueur) },
+    };
+}
+
+function poser(etat: EtatSP, joueur: string, coup: unknown): Tour<EtatSP> {
+    const main = mainDe(etat, joueur);
+    const carte = main.find(
+        (candidate) => candidate.id === lireChamp(coup, 'carte'),
+    );
+    if (!carte || !estJouable(etat, carte)) {
+        return { erreur: 'coup_invalide' };
+    }
+    const choisie = COULEURS_SP.find(
+        (candidate) => candidate === lireChamp(coup, 'couleur'),
+    );
+    const demandeCouleur =
+        carte.couleur === null && carte.genre !== 'joker_roulette';
+    if (demandeCouleur && !choisie) {
+        return { erreur: 'coup_invalide' };
+    }
+    let reste = main.filter((autre) => autre !== carte);
+    const cible = lireChamp(coup, 'cible');
+    const echange =
+        carte.genre === 'nombre' && carte.valeur === 7 && reste.length > 0;
+    if (
+        echange &&
+        (typeof cible !== 'string' ||
+            cible === joueur ||
+            !etat.actifs.includes(cible))
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    let defausse = [...etat.defausse, carte];
+    if (carte.genre === 'defausse') {
+        const jetees = reste.filter((autre) => autre.couleur === carte.couleur);
+        reste = reste.filter((autre) => autre.couleur !== carte.couleur);
+        defausse = [...etat.defausse, ...jetees, carte];
+    }
+    const sens: 1 | -1 =
+        carte.genre === 'inverse' || carte.genre === 'joker_inverse4'
+            ? etat.sens === 1
+                ? -1
+                : 1
+            : etat.sens;
+    const ajout = PIOCHES[carte.genre] ?? 0;
+    let pose: EtatSP = {
+        ...etat,
+        mains: { ...etat.mains, [joueur]: reste },
+        defausse,
+        couleur:
+            carte.couleur ??
+            (demandeCouleur ? (choisie as CouleurSP) : etat.couleur),
+        sens,
+        penalite: etat.penalite + ajout,
+        penaliteMin: ajout > 0 ? ajout : etat.penaliteMin,
+        dernier: { joueur, action: 'joue', carte, nombre: 1 },
+    };
+    if (reste.length === 0) {
+        return { etat: { ...pose, gagnant: joueur } };
+    }
+    if (echange) {
+        pose = {
+            ...pose,
+            mains: {
+                ...pose.mains,
+                [joueur]: mainDe(pose, cible as string),
+                [cible as string]: reste,
+            },
+        };
+    }
+    if (carte.genre === 'nombre' && carte.valeur === 0) {
+        pose = {
+            ...pose,
+            mains: {
+                ...pose.mains,
+                ...Object.fromEntries(
+                    pose.actifs.map((actif) => [
+                        suivant(pose, actif),
+                        mainDe(pose, actif),
+                    ]),
+                ),
+            },
+        };
+    }
+    if (carte.genre === 'joker_roulette') {
+        const vise = suivant(pose, joueur);
+        return { etat: { ...pose, roulette: vise, tour: vise } };
+    }
+    if (carte.genre === 'passe_tous') {
+        return { etat: pose };
+    }
+    const pas =
+        carte.genre === 'passe' ||
+        (carte.genre === 'inverse' && pose.actifs.length === 2)
+            ? 2
+            : 1;
+    return { etat: { ...pose, tour: suivant(pose, joueur, pas) } };
+}
+
+export const sansPitie = definirJeu<EtatSP>({
+    id: 'sans-pitie',
+    nom: 'Sans Pitié',
+    joueursMin: 2,
+    joueursMax: 10,
+
+    creer: (joueurs, alea) => {
+        const paquet = melanger(creerPaquetSP(), alea);
+        const mains: Record<string, CarteSP[]> = {};
+        joueurs.forEach((joueur, rang) => {
+            mains[joueur] = paquet.slice(
+                rang * MAIN_DE_DEPART,
+                (rang + 1) * MAIN_DE_DEPART,
+            );
+        });
+        const reste = paquet.slice(joueurs.length * MAIN_DE_DEPART);
+        const premiere = reste.find(
+            (carte) => carte.genre === 'nombre',
+        ) as CarteSP;
+        return {
+            ordre: joueurs,
+            actifs: joueurs,
+            mains,
+            pioche: reste.filter((carte) => carte !== premiere),
+            defausse: [premiere],
+            couleur: premiere.couleur as CouleurSP,
+            sens: 1,
+            tour: joueurs[0] as string,
+            penalite: 0,
+            penaliteMin: 0,
+            roulette: null,
+            elimines: [],
+            gagnant: null,
+            dernier: null,
+        };
+    },
+
+    jouer: (etat, joueur, coup, alea) => {
+        if (etat.gagnant !== null) {
+            return { erreur: 'partie_terminee' };
+        }
+        if (etat.roulette !== null) {
+            return choisirRoulette(etat, joueur, coup, alea);
+        }
+        if (etat.tour !== joueur) {
+            return { erreur: 'pas_ton_tour' };
+        }
+        const type = lireChamp(coup, 'type');
+        if (type === 'piocher') {
+            return piocher(etat, joueur, alea);
+        }
+        return type === 'jouer'
+            ? poser(etat, joueur, coup)
+            : { erreur: 'coup_invalide' };
+    },
+
+    attendus: (etat) => (etat.gagnant === null ? [etat.tour] : []),
+
+    classement: (etat) =>
+        etat.gagnant === null
+            ? null
+            : [
+                  etat.gagnant,
+                  ...etat.actifs
+                      .filter((joueur) => joueur !== etat.gagnant)
+                      .sort(
+                          (a, b) =>
+                              mainDe(etat, a).length - mainDe(etat, b).length,
+                      ),
+                  ...[...etat.elimines].reverse(),
+              ],
+
+    vuePublique: (etat) => ({
+        sommet: sommet(etat),
+        couleur: etat.couleur,
+        sens: etat.sens,
+        tour: etat.tour,
+        penalite: etat.penalite,
+        roulette: etat.roulette,
+        pioche: etat.pioche.length,
+        tailles: Object.fromEntries(
+            etat.ordre.map((joueur) => [joueur, mainDe(etat, joueur).length]),
+        ),
+        elimines: etat.elimines,
+        limite: LIMITE_DE_CARTES,
+        dernier: etat.dernier,
+    }),
+
+    vuePrivee: (etat, joueur) => {
+        const main = etat.mains[joueur] ?? [];
+        return {
+            main,
+            jouables:
+                etat.roulette === null && etat.tour === joueur
+                    ? main
+                          .filter((carte) => estJouable(etat, carte))
+                          .map((carte) => carte.id)
+                    : [],
+        };
+    },
+
+    coupAutomatique: (etat, joueur) => {
+        const main = mainDe(etat, joueur);
+        const couleur = couleurPreferee(main);
+        if (etat.roulette !== null) {
+            return { type: 'couleur', couleur };
+        }
+        const carte =
+            etat.penalite > 0
+                ? undefined
+                : main.find((candidate) => estJouable(etat, candidate));
+        return carte
+            ? {
+                  type: 'jouer',
+                  carte: carte.id,
+                  couleur,
+                  cible: suivant(etat, joueur),
+              }
+            : { type: 'piocher' };
+    },
+});
