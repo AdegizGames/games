@@ -88,6 +88,7 @@ const ERREURS: Record<string, string> = {
     coup_invalide: "Ce coup n'est pas permis.",
     ouverture_insuffisante: 'Il faut au moins 51 points pour ouvrir.',
     pas_ouvert: "Ouvre d'abord en étalant au moins 51 points.",
+    relance_invalide: "Ce montant de relance n'est pas permis.",
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };

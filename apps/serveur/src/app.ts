@@ -30,6 +30,7 @@ import {
     trouverCompte,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
@@ -68,6 +69,7 @@ export const JEUX: Jeu[] = [
     trouDeCul,
     sansPitie,
     ramiDesFous,
+    pokerDeCuisine,
 ];
 
 export const PAGES_CLIENT = [

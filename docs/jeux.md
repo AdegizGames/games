@@ -94,3 +94,18 @@ Rami à combinaisons étalées, avec des fous qui remplacent n'importe quelle ca
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
 - Après trois manches, le plus petit total gagne.
 - Coup automatique : piocher (la carte de la défausse seulement s'il ne reste aucune autre carte à tirer), puis jeter sa carte la plus coûteuse.
+
+## Poker de Cuisine
+
+Poker à deux cartes fermées et cinq cartes communes, en tournoi, avec des jetons qui ne valent rien. 2 à 8 joueurs.
+
+- Chacun commence avec 1000 jetons. Blindes de 10 et 20, doublées toutes les cinq mains.
+- Le donneur change à chaque main. Le joueur suivant pose la petite blinde, le suivant la grosse. À deux, le donneur pose la petite blinde et parle en premier avant les cartes communes.
+- Chacun reçoit deux cartes. Quatre tours d'enchères : avant les cartes communes, après les trois premières, après la quatrième, après la cinquième.
+- À son tour : se coucher, suivre (ou dire parole s'il n'y a rien à suivre), ou relancer. Une relance augmente la mise d'au moins la dernière augmentation, ou de la grosse blinde ; faire tapis est toujours permis. Pas de plafond.
+- Un joueur qui n'a pas assez de jetons pour suivre fait tapis et ne peut gagner de chaque adversaire que ce qu'il a misé lui-même : le reste forme des pots annexes.
+- À l'abattage, la meilleure main de cinq cartes parmi les sept l'emporte : quinte flush, carré, main pleine, couleur, suite, brelan, deux paires, paire, carte haute. L'as vaut la plus haute carte, ou la plus basse dans la suite as-2-3-4-5. En cas d'égalité, le pot est partagé ; le jeton qui reste va au premier gagnant après le donneur.
+- Tous les joueurs encore en jeu montrent leurs cartes à l'abattage. Si tous se couchent sauf un, il gagne sans rien montrer.
+- Après chaque main, les cartes restent affichées jusqu'à ce qu'un joueur encore en lice lance la suivante ; après la dernière, le gagnant passe au classement.
+- Un joueur sans jetons est éliminé. Le dernier en lice gagne ; les autres sont classés dans l'ordre inverse de leur élimination (à la même main, celui qui avait le plus de jetons passe devant).
+- Coup automatique : parole si rien n'est à suivre, sinon se coucher.
