@@ -6,7 +6,12 @@ export default defineConfig({
         coverage: {
             provider: 'v8',
             include: ['apps/serveur/src/**/*.ts'],
-            exclude: ['**/*.test.ts', 'apps/serveur/src/main.ts'],
+            exclude: [
+                '**/*.test.ts',
+                'apps/serveur/src/essais/**',
+                'apps/serveur/src/main.ts',
+                'apps/serveur/src/cli.ts',
+            ],
             reporter: ['text'],
             thresholds: {
                 statements: 100,

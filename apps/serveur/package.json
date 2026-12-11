@@ -4,15 +4,20 @@
     "type": "module",
     "scripts": {
         "build": "tsc -p tsconfig.build.json",
+        "cli": "node dist/cli.js",
         "dev": "node --watch --experimental-strip-types src/main.ts",
         "start": "node dist/main.js",
         "typecheck": "tsc --noEmit"
     },
     "dependencies": {
+        "@fastify/cookie": "^11.1.5",
         "@fastify/static": "^11.0.0",
-        "fastify": "^5.12.8"
+        "@node-rs/argon2": "^2.2.2",
+        "fastify": "^5.12.8",
+        "pg": "^8.23.1"
     },
     "devDependencies": {
-        "@types/node": "^22.20.8"
+        "@types/node": "^22.20.8",
+        "@types/pg": "^8.23.1"
     }
 }
