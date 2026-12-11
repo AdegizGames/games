@@ -113,6 +113,13 @@ const ERREURS: Record<string, string> = {
         'Écris un seul mot pour le premier indice, deux au plus pour le second.',
     case_prise: 'Un pion occupe déjà cette case.',
     argent_insuffisant: 'Tu n’as pas assez d’argent.',
+    ressources_insuffisantes: 'Il te manque des ressources.',
+    emplacement_invalide: 'On ne peut rien poser à cet endroit.',
+    plus_de_pieces: 'Tu as déjà posé toutes tes pièces de ce genre.',
+    carte_indisponible: 'Cette carte ne peut pas être jouée maintenant.',
+    banque_vide: 'La banque n’a plus cette ressource.',
+    defausse_invalide:
+        'Choisis exactement le nombre de cartes demandé, parmi les tiennes.',
     mise_invalide:
         'Mise plus haut que la dernière mise, sans dépasser ton argent.',
     groupe_incomplet: 'Il faut posséder tout le groupe de couleur pour bâtir.',

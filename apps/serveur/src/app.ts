@@ -41,6 +41,7 @@ import { motMystere } from './jeux/mot-mystere.ts';
 import { nuancier } from './jeux/nuancier.ts';
 import { nuitAuVillage } from './jeux/nuit-au-village.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
+import { havre } from './jeux/havre.ts';
 import { magnatsDuQuartier } from './jeux/magnats-du-quartier.ts';
 import { paniqueAuChalet } from './jeux/panique-au-chalet.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
@@ -102,6 +103,7 @@ export const JEUX: Jeu[] = [
     courtepointe,
     paniqueAuChalet,
     magnatsDuQuartier,
+    havre,
 ];
 
 export const PAGES_CLIENT = [

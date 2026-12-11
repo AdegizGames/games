@@ -322,6 +322,21 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; les biens rendus à la banque ne sont pas remis aux enchères ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
+## Havre
+
+Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueurs. Le premier à 10 points gagne. Les noms, le dessin de l'île et les cartes sont les nôtres.
+
+- L'île (`HEXES`, `SOMMETS`, `ARETES` dans `apps/serveur/src/jeux/havre.ts`) : 19 terrains tirés au hasard (4 forêts, 4 prés, 4 champs, 3 carrières d'argile, 3 mines, 1 désert), 54 intersections, 72 chemins. Les 18 jetons numérotés sont posés en spirale, dans l'ordre fixe `JETONS`, en sautant le désert : un 6 et un 8 ne sont donc jamais voisins. Neuf ports sur la côte, dont le type est tiré au hasard. Le serveur envoie cette géométrie aux écrans, qui la dessinent.
+- Fondation : chacun pose une colonie et une route, puis une seconde colonie et une route dans l'ordre inverse. La seconde colonie rapporte une ressource par terrain voisin. Deux colonies ne sont jamais à un seul chemin l'une de l'autre.
+- À son tour : lancer deux dés. Chaque terrain qui porte ce numéro donne une ressource par colonie voisine, deux par ville. La banque a 19 cartes de chaque ressource : si elle ne peut pas servir tout le monde, personne ne reçoit cette ressource, sauf s'il n'y a qu'un seul preneur.
+- Sur un 7, qui a plus de 7 cartes en défausse la moitié, puis le joueur déplace le goéland : le terrain choisi ne produit plus, et il chipe une carte au hasard à un joueur qui y a un bâtiment.
+- Coûts : route (bois, argile), colonie (bois, argile, laine, blé), ville (2 blé, 3 minerai), carte de progrès (laine, blé, minerai). Chacun a 15 routes, 5 colonies et 4 villes.
+- Commerce : 4 contre 1 avec la banque, 3 contre 1 ou 2 contre 1 depuis un port ; ou une offre faite à tous, que le premier joueur qui accepte conclut.
+- Cartes de progrès (25) : 14 garde-côtes (déplacer le goéland), 5 merveilles (1 point caché), 2 chantiers (2 routes offertes), 2 trouvailles (2 ressources de la banque), 2 monopoles. Une seule carte par tour, jamais celle qu'on vient d'acheter.
+- Points : 1 par colonie, 2 par ville, 2 pour la plus longue route (5 chemins au moins, coupée par la colonie d'un autre), 2 pour la plus grande garde (3 garde-côtes au moins), 1 par merveille. Il faut les dépasser pour les prendre ; à égalité après une coupure, plus personne ne les a.
+- Écarts assumés : avant de lancer les dés, la seule carte jouable est le garde-côte ; une offre d'échange s'adresse à tous, sans contre-offre.
+- Coup automatique : fonder au premier emplacement libre, lancer les dés, défausser les premières cartes, déplacer le goéland, refuser un échange, finir son tour.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
