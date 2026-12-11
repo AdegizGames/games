@@ -208,7 +208,7 @@ function Salon({ profil }: { profil: Profil }) {
         } else if (fini) {
             envoyer({ type: 'terminer' });
         } else if (enJeu) {
-            setArret(!arret);
+            setArret((avant) => !avant);
         } else {
             setOuvert(null);
         }
