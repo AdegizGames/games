@@ -908,6 +908,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                                 type: 'invention',
                                 ressources: [premiere, seconde],
                             });
+                            ouvrir(null);
                         }}
                     >
                         Prendre à la banque
@@ -920,6 +921,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     choisie={null}
                     surChoix={(ressource) => {
                         coup({ type: 'monopole', ressource });
+                        ouvrir(null);
                     }}
                 />
             )}

@@ -155,6 +155,26 @@ describe('le plateau', () => {
     });
 });
 
+describe('les jetons', () => {
+    it('ne mettent jamais un 6 à côté d’un 8, où que soit le désert', () => {
+        const voisins = (a: number, b: number) =>
+            hex(a).filter((sommet) => hex(b).includes(sommet)).length === 2;
+        const fautifs = HEXES.flatMap((_, desert) => {
+            const jetons = [...JETONS];
+            const numeros = HEXES.map((__, rang) =>
+                rang === desert ? 0 : (jetons.shift() as number),
+            );
+            const rouges = numeros.flatMap((numero, rang) =>
+                numero === 6 || numero === 8 ? [rang] : [],
+            );
+            return rouges.flatMap((a) =>
+                rouges.filter((b) => b > a && voisins(a, b)),
+            );
+        });
+        expect(fautifs).toEqual([]);
+    });
+});
+
 describe('la mise en place', () => {
     const neuf = () => jeu.creer(['a', 'b', 'c'], alea()) as EtatHavre;
 
