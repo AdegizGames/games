@@ -5,6 +5,7 @@ import { EcranEntreDeux, ManetteEntreDeux } from './entre-deux';
 import { EcranFil, ManetteFil } from './fil-rouge';
 import { EcranGribouillis, ManetteGribouillis } from './gribouillis';
 import { EcranMot, ManetteMot } from './mot-mystere';
+import { EcranNuancier, ManetteNuancier } from './nuancier';
 import { EcranPoker, ManettePoker } from './poker-de-cuisine';
 import { EcranBac, ManetteBac } from './ptit-bac';
 import { EcranRami, ManetteRami } from './rami-des-fous';
@@ -30,5 +31,6 @@ export const ECRANS_DE_JEU: Record<
     gribouillis: { Ecran: EcranGribouillis, Manette: ManetteGribouillis },
     'fil-rouge': { Ecran: EcranFil, Manette: ManetteFil },
     'entre-deux': { Ecran: EcranEntreDeux, Manette: ManetteEntreDeux },
+    nuancier: { Ecran: EcranNuancier, Manette: ManetteNuancier },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };

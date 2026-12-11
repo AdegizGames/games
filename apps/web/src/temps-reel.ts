@@ -109,6 +109,9 @@ const ERREURS: Record<string, string> = {
     indice_trop_proche:
         'Cet indice ressemble trop à un mot de la grille : trouves-en un autre.',
     un_essai_d_abord: 'Désignez au moins un mot avant de vous arrêter.',
+    indice_refuse:
+        'Écris un seul mot pour le premier indice, deux au plus pour le second.',
+    case_prise: 'Un pion occupe déjà cette case.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };

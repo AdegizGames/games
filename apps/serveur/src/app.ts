@@ -36,6 +36,7 @@ import {
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
+import { nuancier } from './jeux/nuancier.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
@@ -88,6 +89,7 @@ export const JEUX: Jeu[] = [
     gribouillis,
     filRouge,
     entreDeux,
+    nuancier,
 ];
 
 export const PAGES_CLIENT = [

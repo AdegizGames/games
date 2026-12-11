@@ -232,6 +232,19 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - 2 minutes pour l'indice (sinon la main passe), 2 minutes pour le curseur (sinon il reste où il est), 30 secondes pour le pari (sinon pas de pari).
 - Coup automatique : l'hôte absent lance la partie ; un médium absent passe ; rien n'est joué à la place d'un coéquipier absent.
 
+## Nuancier
+
+480 nuances sur un grand tableau, et un joueur qui en fait deviner une avec un mot, puis deux. 3 à 10 joueurs.
+
+- Le tableau compte 30 colonnes sur 16 rangées ; ses couleurs sont calculées par le client (teinte par colonne, clarté par rangée).
+- Chacun donne les indices à son tour : deux fois par partie jusqu'à six joueurs, une fois au-delà.
+- Le donneur reçoit quatre nuances au hasard, en choisit une et la décrit en un seul mot (90 secondes, sinon son tour saute). Les noms de couleurs sont interdits : la tablée y veille.
+- Chaque autre joueur pose un pion sur le tableau (60 secondes) ; deux pions ne partagent jamais une case.
+- Le donneur précise alors en deux mots au plus, ou passe. S'il précise, chacun pose un second pion.
+- La nuance est révélée. Un pion pile dessus rapporte 3 points, un pion sur une case voisine (diagonales comprises) 2 points, un pion à deux cases 1 point. Le donneur marque 1 point par pion posé sur la nuance ou à côté.
+- Le plus de points à la fin gagne.
+- Coup automatique : un donneur absent ne donne pas de second indice ; rien n'est joué à la place d'un joueur absent, le temps s'en charge ; le tour suivant commence de lui-même après 15 secondes.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
