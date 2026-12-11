@@ -267,7 +267,7 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 - Le conteur choisit une de ses images et lui donne un titre libre (80 caractères au plus ; 2 minutes, sinon son tour passe). Chaque autre joueur choisit dans sa main l'image qui va le mieux avec ce titre (90 secondes, sinon sa première image est prise).
 - Les images sont mélangées et montrées au téléviseur. Chacun, sauf le conteur, vote pour celle qu'il croit être celle du conteur ; on ne vote pas pour la sienne.
 - Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
-- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus.
+- En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus. Si personne n'a voté à la fin du temps, personne ne marque.
 - Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
 - Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; le tour suivant commence de lui-même après 20 secondes, ou dès qu'un joueur le demande.
 

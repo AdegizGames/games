@@ -115,6 +115,9 @@ function compter(etat: EtatSonge): EtatSonge {
         }),
     );
     gains[etat.conteur] = partage ? 3 : 0;
+    if (Object.keys(etat.votes).length === 0) {
+        return { ...etat, phase: 'bilan', gains: {} };
+    }
     return {
         ...etat,
         phase: 'bilan',

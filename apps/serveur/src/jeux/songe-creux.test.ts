@@ -233,6 +233,12 @@ describe('vote et points', () => {
         const partiel = suite(suite(enVote(), 'b', voter(3)), ARBITRE, TEMPS);
         expect(partiel.phase).toBe('bilan');
         expect(partiel.gains).toEqual({ a: 3, b: 3, c: 0, d: 0 });
+        const muet = suite(enVote(), ARBITRE, TEMPS);
+        expect(muet).toMatchObject({
+            phase: 'bilan',
+            gains: {},
+            points: { a: 0, b: 0, c: 0, d: 0 },
+        });
     });
 });
 
