@@ -112,6 +112,9 @@ const ERREURS: Record<string, string> = {
     indice_refuse:
         'Écris un seul mot pour le premier indice, deux au plus pour le second.',
     case_prise: 'Un pion occupe déjà cette case.',
+    pose_interdite:
+        'Ce domino ne va pas là : il doit toucher le château ou un terrain identique, dans un carré de cinq cases.',
+    pose_possible: 'Ce domino peut encore être posé quelque part.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'preact';
 import type { PropsEcran, PropsManette } from '../temps-reel';
 import { EcranAbece, ManetteAbece } from './abece-choc';
+import { EcranCourtepointe, ManetteCourtepointe } from './courtepointe';
 import { EcranEntreDeux, ManetteEntreDeux } from './entre-deux';
 import { EcranFil, ManetteFil } from './fil-rouge';
 import { EcranGeo, ManetteGeo } from './geo-flair';
@@ -38,5 +39,6 @@ export const ECRANS_DE_JEU: Record<
     'nuit-au-village': { Ecran: EcranVillage, Manette: ManetteVillage },
     'songe-creux': { Ecran: EcranSonge, Manette: ManetteSonge },
     'geo-flair': { Ecran: EcranGeo, Manette: ManetteGeo },
+    courtepointe: { Ecran: EcranCourtepointe, Manette: ManetteCourtepointe },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };

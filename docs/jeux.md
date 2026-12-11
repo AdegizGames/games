@@ -283,6 +283,17 @@ Une photo d'un lieu célèbre au téléviseur, et une carte du monde sur chaque 
 - Pour refaire ces fichiers : `node outils/geo-flair.mjs photos apps/web/public/geo apps/serveur/src/jeux/lieux.ts docs/credits-photos.md` et `node outils/geo-flair.mjs monde apps/web/src/jeux/monde.ts`. Le script prend, pour chaque lieu, la première photo de la recherche qui a une licence libre, un auteur et un format paysage : regarder chaque photo avant de commiter, et retirer du script les lieux dont la photo ne convient pas.
 - Coup automatique : rien n'est joué à la place d'un joueur absent ; la manche suivante commence d'elle-même après 25 secondes, ou dès qu'un joueur la demande.
 
+## Courtepointe
+
+Chacun assemble un domaine de cinq cases sur cinq autour de son château, domino après domino. 2 à 4 joueurs.
+
+- 48 dominos de deux carrés, numérotés du plus modeste au plus riche. Six terrains : champ, forêt, lac, pré, marais, mine ; certains carrés portent des couronnes. On en garde 24 à deux joueurs, 36 à trois, 48 à quatre.
+- À chaque manche, autant de dominos que de rois sont tirés et rangés par numéro (quatre à deux joueurs, où chacun a deux rois). Au premier tour, les rois choisissent dans un ordre tiré au sort.
+- Ensuite, dans l'ordre des dominos réservés à la manche précédente : on pose son domino dans son domaine, puis on en réserve un dans la nouvelle ligne. Prendre un petit numéro, c'est jouer plus tôt au tour suivant.
+- Un domino se pose à côté du château, ou de façon qu'un de ses carrés touche par un côté un carré du même terrain. Le domaine ne dépasse jamais cinq cases sur cinq, château compris. Un domino qui ne rentre nulle part est défaussé.
+- À la fin, chaque territoire (carrés du même terrain qui se touchent) vaut sa taille multipliée par ses couronnes ; sans couronne, il ne vaut rien. Le plus de points gagne. Les points s'affichent en continu.
+- Coup automatique : réserver le premier domino libre ; poser à la première place permise, sinon défausser.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
