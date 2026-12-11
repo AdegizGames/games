@@ -142,3 +142,19 @@ Jeu de défausse où chaque carte posée demande un mot : une liste est choisie,
 - Le premier à poser sa dernière carte gagne la manche. Le premier à gagner 3 manches gagne la partie ; les autres sont classés par manches gagnées, puis par nombre de cartes restantes.
 - Quand la pioche est vide, la défausse est remélangée.
 - Coup automatique : piocher et passer ; choisir la première liste ; accepter le mot au vote ; donner les cartes bonus au joueur suivant.
+
+## Mot Mystère
+
+Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire. 1 à 8 joueurs.
+
+- Avant de commencer, l'hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).
+- À chaque manche, le même mot est tiré pour tout le monde parmi les mots courants du dictionnaire. Chacun propose des mots du dictionnaire de la bonne longueur ; accents ignorés.
+- Après chaque essai, chaque lettre est marquée : bien placée, présente mais mal placée, ou absente. Une lettre répétée n'est marquée qu'autant de fois que le mot la contient.
+- Le téléviseur montre la grille de couleurs de chacun, sans les lettres. Le mot n'est révélé qu'à la fin de la manche.
+- La manche se termine quand chacun a trouvé, épuisé ses six essais ou abandonné, ou après 3 minutes.
+- Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
+- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes, ou dès qu'un joueur la demande.
+
+## Dictionnaire
+
+`apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

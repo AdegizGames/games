@@ -50,7 +50,7 @@ jobs:
             echo "::error::Secret CLAUDE_CODE_OAUTH_TOKEN absent : la revue n'a pas été lancée"
             exit 1
           fi
-          git diff "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/claude-diff.txt"
+          git diff "$BASE_SHA...$HEAD_SHA" -- . ":(exclude)apps/serveur/donnees/*.txt" > "$RUNNER_TEMP/claude-diff.txt"
           test -s "$RUNNER_TEMP/claude-diff.txt"
           "$RUNNER_TEMP/claude-cli/node_modules/.bin/claude" --print \
             --allowedTools=Read,Grep,Glob \

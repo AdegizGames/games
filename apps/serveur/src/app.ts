@@ -32,6 +32,7 @@ import {
     trouverCompte,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { motMystere } from './jeux/mot-mystere.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
@@ -74,6 +75,7 @@ export const JEUX: Jeu[] = [
     ramiDesFous,
     pokerDeCuisine,
     abeceChoc,
+    motMystere,
 ];
 
 export const PAGES_CLIENT = [
