@@ -82,6 +82,8 @@ vps$ sed -i "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$(openssl rand -hex 32)#"
 
 `POSTGRES_PASSWORD` est généré sur le VPS et n'en sort jamais. Il entre dans une URL : `openssl rand -hex` ne produit que des caractères sûrs. `GAMES_IMAGE` reste vide : le CD le remplit avec le digest de l'image à livrer, puis démarre les conteneurs.
 
+`ANTHROPIC_API_KEY` est la clé de l'arbitre des jeux de mots (voir `docs/jeux.md`). Elle se crée dans la console d'Anthropic et s'ajoute à la main dans `/srv/games/.env` ; elle n'est ni dans le dépôt ni dans GitHub. Sans elle, les jeux passent au vote des joueurs. Elle est lue au démarrage du conteneur : après l'avoir changée, relancer avec `docker compose up -d` dans `/srv/games`.
+
 Ne pas changer `POSTGRES_PASSWORD` après le premier démarrage : PostgreSQL ne lit cette variable qu'à la création du volume.
 
 ## 4. Déploiement continu

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { definirJeu, lireChamp } from './jeux/jeu.ts';
+import type { Question, Verdicts } from './arbitre.ts';
+import { ARBITRE, definirJeu, lireChamp } from './jeux/jeu.ts';
 import {
     type Issue,
     JOUEURS_MAX,
@@ -62,13 +63,100 @@ const jeuSansAutomate = definirJeu<EtatFactice>({
     vuePrivee: () => null,
 });
 
+interface EtatChrono {
+    ordre: string[];
+    manche: number;
+    coups: number;
+    attente: boolean;
+    verdicts: unknown;
+}
+
+const QUESTION: Question = {
+    id: 'q1',
+    categorie: 'Fruits',
+    lettre: 'P',
+    reponse: 'Pomme',
+};
+
+const jeuChrono = definirJeu<EtatChrono>({
+    id: 'chrono',
+    nom: 'Jeu chronométré',
+    joueursMin: 1,
+    joueursMax: 2,
+    creer: (joueurs) => ({
+        ordre: joueurs,
+        manche: 1,
+        coups: 0,
+        attente: false,
+        verdicts: undefined,
+    }),
+    jouer: (etat, joueurId, coup) => {
+        const type = lireChamp(coup, 'type');
+        if (type === 'temps') {
+            return { etat: { ...etat, manche: etat.manche + 1 } };
+        }
+        if (type === 'stop') {
+            return { etat: { ...etat, manche: 0 } };
+        }
+        if (type === 'juger') {
+            return { etat: { ...etat, attente: true } };
+        }
+        if (type === 'verdicts') {
+            return joueurId === ARBITRE
+                ? {
+                      etat: {
+                          ...etat,
+                          attente: false,
+                          verdicts: lireChamp(coup, 'verdicts'),
+                      },
+                  }
+                : { erreur: 'reserve_a_l_arbitre' };
+        }
+        return { etat: { ...etat, coups: etat.coups + 1 } };
+    },
+    attendus: (etat) => etat.ordre,
+    classement: () => null,
+    vuePublique: (etat) => etat,
+    vuePrivee: () => null,
+    echeance: (etat) =>
+        etat.manche === 0
+            ? null
+            : {
+                  cle: `manche-${String(etat.manche)}`,
+                  delaiMs: 20_000,
+                  joueur: ARBITRE,
+                  coup: { type: 'temps' },
+              },
+    arbitrage: (etat) =>
+        etat.attente
+            ? { cle: `manche-${String(etat.manche)}`, questions: [QUESTION] }
+            : null,
+});
+
+interface Jugement {
+    questions: Question[];
+    rendre: (verdicts: Verdicts | null) => Promise<void>;
+}
+
 function creerSalles(codes: string[] = ['BBBB', 'CCCC', 'DDDD']) {
+    const jugements: Jugement[] = [];
     const minuteries: Minuterie[] = [];
     const fermees: Salle[] = [];
     const changees: Salle[] = [];
     let prochainId = 0;
     const salles = new Salles({
-        jeux: [jeuFactice, jeuSansAutomate],
+        jeux: [jeuFactice, jeuSansAutomate, jeuChrono],
+        maintenant: () => 1000,
+        arbitre: (questions) =>
+            new Promise((resoudre) => {
+                jugements.push({
+                    questions,
+                    rendre: async (verdicts) => {
+                        resoudre(verdicts);
+                        await Promise.resolve();
+                    },
+                });
+            }),
         alea: { entier: () => 0 },
         genererCode: () => codes.shift() ?? 'ZZZZ',
         genererId: () => `j${String(++prochainId)}`,
@@ -88,7 +176,7 @@ function creerSalles(codes: string[] = ['BBBB', 'CCCC', 'DDDD']) {
             changees.push(salle);
         },
     });
-    return { salles, minuteries, fermees, changees };
+    return { salles, minuteries, fermees, changees, jugements };
 }
 
 function reussite(issue: Issue) {
@@ -152,6 +240,12 @@ describe('aides', () => {
                 joueursMin: 1,
                 joueursMax: 2,
             },
+            {
+                id: 'chrono',
+                nom: 'Jeu chronométré',
+                joueursMin: 1,
+                joueursMax: 2,
+            },
         ]);
     });
 });
@@ -160,7 +254,7 @@ describe('créer', () => {
     it('ouvre une salle au salon, sans joueur ni hôte', () => {
         const { salles } = creerSalles();
         const { salle } = reussite(salles.creer('tele'));
-        expect(vueSalle(salle, null)).toEqual({
+        expect(vueSalle(salle, null, 0)).toEqual({
             code: 'BBBB',
             phase: 'salon',
             ecranConnecte: true,
@@ -191,7 +285,7 @@ describe('rejoindre', () => {
         salles.creer('tele');
         reussite(salles.rejoindre('ines', ' bbbb ', 'Inès-la-terrible'));
         const { salle } = reussite(salles.rejoindre('leo', 'BBBB', 'Leo'));
-        expect(vueSalle(salle, 'j2').joueurs).toEqual([
+        expect(vueSalle(salle, 'j2', 0).joueurs).toEqual([
             {
                 id: 'j1',
                 pseudo: 'Inès-la-terrible',
@@ -237,7 +331,7 @@ describe('rejoindre', () => {
         const { salles } = salon(['ines']);
         salles.deconnecter('ines');
         const { salle } = reussite(salles.rejoindre('ines', 'BBBB', 'Nini'));
-        expect(vueSalle(salle, 'j1').joueurs).toEqual([
+        expect(vueSalle(salle, 'j1', 0).joueurs).toEqual([
             { id: 'j1', pseudo: 'Nini', connecte: true, hote: true },
         ]);
     });
@@ -296,7 +390,7 @@ describe('hôte', () => {
         expect(hoteDe(salle)?.compteId).toBe('ines');
         salles.deconnecter('ines');
         expect(hoteDe(salle)?.compteId).toBe('leo');
-        expect(vueSalle(salle, null).joueurs.map((j) => j.hote)).toEqual([
+        expect(vueSalle(salle, null, 0).joueurs.map((j) => j.hote)).toEqual([
             false,
             true,
             false,
@@ -336,7 +430,7 @@ describe('quitter', () => {
     it("passe le rôle d'hôte au joueur suivant", () => {
         const { salles } = salon();
         const salle = salles.quitter('ines');
-        expect(salle && vueSalle(salle, null).joueurs).toEqual([
+        expect(salle && vueSalle(salle, null, 0).joueurs).toEqual([
             { id: 'j2', pseudo: 'P-leo', connecte: true, hote: true },
         ]);
         expect(salles.position('ines')).toBeNull();
@@ -424,7 +518,7 @@ describe('lancer une partie', () => {
         const issue = reussite(salles.lancer('ines', 'factice'));
         expect(issue.partis.map((parti) => parti.compteId)).toEqual(['sam']);
         expect(salles.position('sam')).toBeNull();
-        expect(vueSalle(issue.salle, 'j2')).toMatchObject({
+        expect(vueSalle(issue.salle, 'j2', 0)).toMatchObject({
             phase: 'partie',
             partie: {
                 jeu: 'factice',
@@ -438,7 +532,7 @@ describe('lancer une partie', () => {
                 classement: null,
             },
         });
-        expect(vueSalle(issue.salle, null).partie?.privee).toBeNull();
+        expect(vueSalle(issue.salle, null, 0).partie?.privee).toBeNull();
         expect(erreurDe(salles.lancer('ines', 'factice'))).toBe(
             'partie_en_cours',
         );
@@ -475,10 +569,10 @@ describe('jouer', () => {
             'coup_invalide',
         );
         reussite(salles.jouer('ines', { type: 'ok' }));
-        expect(vueSalle(salle, null).partie?.attendus).toEqual(['j2']);
+        expect(vueSalle(salle, null, 0).partie?.attendus).toEqual(['j2']);
 
         reussite(salles.jouer('leo', { type: 'fin' }));
-        expect(vueSalle(salle, null).partie).toMatchObject({
+        expect(vueSalle(salle, null, 0).partie).toMatchObject({
             attendus: [],
             classement: ['j1', 'j2'],
         });
@@ -498,7 +592,7 @@ describe('terminer', () => {
         expect(erreurDe(salles.terminer('inconnu'))).toBe('pas_de_partie');
         expect(erreurDe(salles.terminer('leo'))).toBe('reserve_a_l_hote');
         reussite(salles.terminer('ines'));
-        expect(vueSalle(salle, null).phase).toBe('salon');
+        expect(vueSalle(salle, null, 0).phase).toBe('salon');
         expect(erreurDe(salles.terminer('ines'))).toBe('pas_de_partie');
         reussite(salles.renommer('leo', 'Nouveau-pseudo'));
 
@@ -519,7 +613,7 @@ describe('coup automatique', () => {
 
         minuteries[0]?.action();
         expect(changees).toEqual([salle]);
-        expect(vueSalle(salle, null).partie?.attendus).toEqual(['j2']);
+        expect(vueSalle(salle, null, 0).partie?.attendus).toEqual(['j2']);
         expect(minuteries).toHaveLength(1);
     });
 
@@ -529,10 +623,10 @@ describe('coup automatique', () => {
         salles.deconnecter('leo');
         expect(minuteries[0]?.annulee).toBe(true);
         minuteries[1]?.action();
-        expect(vueSalle(salle, null).partie?.attendus).toEqual(['j2']);
+        expect(vueSalle(salle, null, 0).partie?.attendus).toEqual(['j2']);
         expect(minuteries).toHaveLength(3);
         minuteries[2]?.action();
-        expect(vueSalle(salle, null).partie?.attendus).toEqual(['j1']);
+        expect(vueSalle(salle, null, 0).partie?.attendus).toEqual(['j1']);
     });
 
     it('est annulé si le joueur revient, quitte la partie finie ou si elle se termine', () => {
@@ -552,7 +646,7 @@ describe('coup automatique', () => {
         const { salles, minuteries, fermees, salle } = partieLancee();
         salles.quitter('ines');
         expect(minuteries).toHaveLength(1);
-        expect(vueSalle(salle, null).partie?.joueurs).toEqual([
+        expect(vueSalle(salle, null, 0).partie?.joueurs).toEqual([
             { id: 'j1', pseudo: 'P-ines', connecte: false },
             { id: 'j2', pseudo: 'P-leo', connecte: true },
         ]);
@@ -566,5 +660,91 @@ describe('coup automatique', () => {
         reussite(salles.lancer('ines', 'sans-automate'));
         salles.deconnecter('ines');
         expect(minuteries).toHaveLength(0);
+    });
+});
+
+function partieChrono() {
+    const monde = salon();
+    reussite(monde.salles.lancer('ines', 'chrono'));
+    return monde;
+}
+
+describe('échéance', () => {
+    it('planifie le coup du jeu et annonce le temps restant', () => {
+        const { salles, minuteries, changees, salle } = partieChrono();
+        expect(minuteries).toHaveLength(1);
+        expect(minuteries[0]?.delaiMs).toBe(20_000);
+        expect(vueSalle(salle, null, 6000).partie?.resteMs).toBe(15_000);
+        expect(vueSalle(salle, null, 99_000).partie?.resteMs).toBe(0);
+
+        reussite(salles.jouer('ines', { type: 'autre' }));
+        salles.deconnecter('leo');
+        salles.reconnecter('leo');
+        expect(minuteries).toHaveLength(1);
+        expect(minuteries[0]?.annulee).toBe(false);
+
+        minuteries[0]?.action();
+        expect(changees).toEqual([salle]);
+        expect(vueSalle(salle, null, 0).partie?.publique).toMatchObject({
+            manche: 2,
+            coups: 1,
+        });
+        expect(minuteries).toHaveLength(2);
+    });
+
+    it("s'annule quand le jeu n'en veut plus, à la fin de la partie et à la fermeture", () => {
+        const { salles, minuteries, salle } = partieChrono();
+        reussite(salles.jouer('ines', { type: 'stop' }));
+        expect(minuteries[0]?.annulee).toBe(true);
+        expect(vueSalle(salle, null, 0).partie?.resteMs).toBeNull();
+        expect(minuteries).toHaveLength(1);
+
+        reussite(salles.terminer('tele'));
+        reussite(salles.lancer('ines', 'chrono'));
+        reussite(salles.terminer('tele'));
+        expect(minuteries[1]?.annulee).toBe(true);
+
+        reussite(salles.lancer('ines', 'chrono'));
+        salles.quitter('tele');
+        expect(minuteries[2]?.annulee).toBe(true);
+        expect(salle.partie).toBeNull();
+    });
+});
+
+describe('arbitrage', () => {
+    it("interroge l'arbitre une fois et transmet ses verdicts au jeu", async () => {
+        const { salles, jugements, changees, salle } = partieChrono();
+        expect(jugements).toHaveLength(0);
+        reussite(salles.jouer('ines', { type: 'juger' }));
+        reussite(salles.jouer('leo', { type: 'autre' }));
+        expect(jugements).toHaveLength(1);
+        expect(jugements[0]?.questions).toEqual([QUESTION]);
+        expect(erreurDe(salles.jouer('leo', { type: 'verdicts' }))).toBe(
+            'reserve_a_l_arbitre',
+        );
+
+        await jugements[0]?.rendre({ q1: true });
+        expect(changees).toEqual([salle]);
+        expect(vueSalle(salle, null, 0).partie?.publique).toMatchObject({
+            attente: false,
+            verdicts: { q1: true },
+        });
+    });
+
+    it('ignore un verdict qui arrive trop tard', async () => {
+        const { salles, jugements, minuteries, changees, salle } =
+            partieChrono();
+        reussite(salles.jouer('ines', { type: 'juger' }));
+        minuteries[0]?.action();
+        expect(jugements).toHaveLength(2);
+        await jugements[0]?.rendre({ q1: false });
+        expect(vueSalle(salle, null, 0).partie?.publique).toMatchObject({
+            attente: true,
+        });
+
+        reussite(salles.terminer('tele'));
+        await jugements[1]?.rendre(null);
+        expect(changees).toEqual([salle]);
+        expect(salle.partie).toBeNull();
     });
 });

@@ -26,8 +26,24 @@ Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait
 | `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
 | `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
 | `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent                                                            |
+| `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)               |
+| `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                      |
 
 Le hasard passe toujours par `alea`, jamais par `Math.random` : les tests fournissent un hasard écrit d'avance et vérifient chaque règle.
+
+## Échéances
+
+Un jeu chronométré donne, par `echeance(etat)`, une clé, un délai, un joueur et un coup. Le serveur lance un compte à rebours et joue ce coup au nom de ce joueur quand il expire ; le joueur peut être `ARBITRE`, pour un coup qui n'appartient à personne. Tant que la clé ne change pas, le compte à rebours continue, même si l'état change : un jeu change donc de clé à chaque nouveau délai (un tour, une manche). Le coup d'une échéance doit toujours être accepté par `jouer`. Les écrans reçoivent le temps restant dans `partie.resteMs`.
+
+## Arbitre
+
+Les jeux où l'on tape des mots font juger les réponses par un modèle de langage (`apps/serveur/src/arbitre.ts`) : Claude Sonnet 5.5, par l'API d'Anthropic, avec la clé `ANTHROPIC_API_KEY`.
+
+- Un jeu demande un jugement par `arbitrage(etat)` : une clé et des questions (catégorie, lettre, réponse). Le serveur interroge l'arbitre une fois par clé, puis joue au nom de `ARBITRE` le coup `{ type: 'verdicts', verdicts }`, où `verdicts` associe chaque question à vrai ou faux.
+- `verdicts` vaut `null` quand l'arbitre ne peut pas juger : pas de clé, erreur de l'API, réponse incomplète ou plus de 12 secondes d'attente. Chaque jeu prévoit ce cas, d'ordinaire par un vote des joueurs.
+- Un jeu refuse le coup `verdicts` venant d'un autre joueur que `ARBITRE`.
+- Les réponses des joueurs sont envoyées comme des données ; les consignes de l'arbitre lui disent d'ignorer toute instruction qu'elles contiendraient. Rien d'autre n'est envoyé : ni pseudo, ni compte.
+- Sans clé (développement, tests), l'arbitre répond toujours `null` et aucune requête ne part.
 
 ## Ajouter un jeu
 

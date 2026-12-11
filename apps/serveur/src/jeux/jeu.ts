@@ -1,4 +1,7 @@
 import { randomInt } from 'node:crypto';
+import type { Question } from '../arbitre.ts';
+
+export const ARBITRE = 'arbitre';
 
 export interface Alea {
     entier: (maxExclu: number) => number;
@@ -7,6 +10,18 @@ export interface Alea {
 export const ALEA_REEL: Alea = { entier: (maxExclu) => randomInt(maxExclu) };
 
 export type Tour<Etat> = { etat: Etat } | { erreur: string };
+
+export interface Echeance {
+    cle: string;
+    delaiMs: number;
+    joueur: string;
+    coup: unknown;
+}
+
+export interface DemandeArbitrage {
+    cle: string;
+    questions: Question[];
+}
 
 export interface DefinitionJeu<Etat> {
     id: string;
@@ -25,6 +40,8 @@ export interface DefinitionJeu<Etat> {
     vuePublique: (etat: Etat) => unknown;
     vuePrivee: (etat: Etat, joueurId: string) => unknown;
     coupAutomatique?: (etat: Etat, joueurId: string) => unknown;
+    echeance?: (etat: Etat) => Echeance | null;
+    arbitrage?: (etat: Etat) => DemandeArbitrage | null;
 }
 
 export type Jeu = DefinitionJeu<unknown>;

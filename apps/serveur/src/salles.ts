@@ -1,5 +1,6 @@
 import { randomBytes, randomInt } from 'node:crypto';
-import type { Alea, Jeu } from './jeux/jeu.ts';
+import type { Arbitre } from './arbitre.ts';
+import { ARBITRE, type Alea, type Echeance, type Jeu } from './jeux/jeu.ts';
 
 export const PSEUDO = /^[\p{L}\p{N}_-]{3,20}$/u;
 export const JOUEURS_MAX = 16;
@@ -23,6 +24,13 @@ export interface Partie {
     jeu: Jeu;
     etat: unknown;
     participants: Participant[];
+    echeanceA: number | null;
+    arbitrage: string | null;
+}
+
+interface EcheanceSuivie {
+    cle: string;
+    annuler: () => void;
 }
 
 export interface Salle {
@@ -49,6 +57,8 @@ export interface OptionsSalles {
     genererId: () => string;
     delaiFermetureMs: number;
     delaiCoupAutomatiqueMs: number;
+    arbitre: Arbitre;
+    maintenant: () => number;
     planifier: (action: () => void, delaiMs: number) => () => void;
     surFermeture: (salle: Salle) => void;
     surChangement: (salle: Salle) => void;
@@ -84,7 +94,11 @@ export function hoteDe(salle: Salle): Joueur | null {
     );
 }
 
-export function vueSalle(salle: Salle, joueurId: string | null) {
+export function vueSalle(
+    salle: Salle,
+    joueurId: string | null,
+    maintenant: number,
+) {
     const hote = hoteDe(salle);
     const { partie } = salle;
     const presents = new Set(
@@ -115,6 +129,10 @@ export function vueSalle(salle: Salle, joueurId: string | null) {
                     : partie.jeu.vuePrivee(partie.etat, joueurId),
             attendus: partie.jeu.attendus(partie.etat),
             classement: partie.jeu.classement(partie.etat),
+            resteMs:
+                partie.echeanceA === null
+                    ? null
+                    : Math.max(0, partie.echeanceA - maintenant),
         },
     };
 }
@@ -124,6 +142,7 @@ export class Salles {
     private readonly positions = new Map<string, string>();
     private readonly fermetures = new Map<string, () => void>();
     private readonly automatiques = new Map<string, () => void>();
+    private readonly echeances = new Map<string, EcheanceSuivie>();
     private readonly options: OptionsSalles;
 
     constructor(options: OptionsSalles) {
@@ -273,6 +292,8 @@ export class Salles {
         salle.partie = {
             jeu,
             participants: presents.map(({ id, pseudo }) => ({ id, pseudo })),
+            echeanceA: null,
+            arbitrage: null,
             etat: jeu.creer(
                 presents.map((joueur) => joueur.id),
                 this.options.alea,
@@ -368,6 +389,60 @@ export class Salles {
     }
 
     private surveiller(salle: Salle): void {
+        this.suivreEcheance(salle);
+        this.suivreArbitrage(salle);
+        this.suivreAbsents(salle);
+    }
+
+    private suivreEcheance(salle: Salle): void {
+        const { partie } = salle;
+        const prevue = partie?.jeu.echeance?.(partie.etat) ?? null;
+        const suivie = this.echeances.get(salle.code);
+        if (suivie?.cle === prevue?.cle) {
+            return;
+        }
+        suivie?.annuler();
+        this.echeances.delete(salle.code);
+        if (!partie) {
+            return;
+        }
+        partie.echeanceA = prevue
+            ? this.options.maintenant() + prevue.delaiMs
+            : null;
+        if (!prevue) {
+            return;
+        }
+        this.echeances.set(salle.code, {
+            cle: prevue.cle,
+            annuler: this.options.planifier(() => {
+                this.echeances.delete(salle.code);
+                const due = partie.jeu.echeance?.(partie.etat) as Echeance;
+                this.appliquer(salle, due.joueur, due.coup);
+                this.options.surChangement(salle);
+            }, prevue.delaiMs),
+        });
+    }
+
+    private suivreArbitrage(salle: Salle): void {
+        const { partie } = salle;
+        const demande = partie?.jeu.arbitrage?.(partie.etat) ?? null;
+        if (!partie || !demande || partie.arbitrage === demande.cle) {
+            return;
+        }
+        partie.arbitrage = demande.cle;
+        void this.options.arbitre(demande.questions).then((verdicts) => {
+            if (
+                salle.partie !== partie ||
+                partie.jeu.arbitrage?.(partie.etat)?.cle !== demande.cle
+            ) {
+                return;
+            }
+            this.appliquer(salle, ARBITRE, { type: 'verdicts', verdicts });
+            this.options.surChangement(salle);
+        });
+    }
+
+    private suivreAbsents(salle: Salle): void {
         this.automatiques.get(salle.code)?.();
         this.automatiques.delete(salle.code);
         const { partie } = salle;
@@ -446,6 +521,9 @@ export class Salles {
         this.fermetures.delete(salle.code);
         this.automatiques.get(salle.code)?.();
         this.automatiques.delete(salle.code);
+        this.echeances.get(salle.code)?.annuler();
+        this.echeances.delete(salle.code);
+        salle.partie = null;
         this.salles.delete(salle.code);
         this.positions.delete(salle.ecran);
         for (const joueur of salle.joueurs) {

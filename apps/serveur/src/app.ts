@@ -7,6 +7,7 @@ import Fastify, {
     type FastifyReply,
     type FastifyRequest,
 } from 'fastify';
+import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
     type Appareil,
@@ -62,6 +63,7 @@ export interface OptionsApp {
     delaiCoupAutomatiqueMs?: number;
     delaiPingMs?: number;
     alea?: Alea;
+    arbitre?: Arbitre;
 }
 
 export const JEUX: Jeu[] = [
@@ -493,6 +495,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 gardes: [exigerConnexion, exigerOrigine],
                 maintenant: options.maintenant ?? Date.now,
                 jeux: JEUX,
+                arbitre: options.arbitre ?? SANS_ARBITRE,
                 alea: options.alea ?? ALEA_REEL,
                 delaiCoupAutomatiqueMs:
                     options.delaiCoupAutomatiqueMs ?? DELAI_COUP_AUTOMATIQUE_MS,
