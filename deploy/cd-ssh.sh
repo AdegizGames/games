@@ -46,7 +46,7 @@ case "${commande[0]:-}" in
         GAMES_IMAGE="$nouvelle" docker compose -f docker-compose.yml.nouveau config -q
 
         actuelle="$(sed -n 's/^GAMES_IMAGE=//p' .env)"
-        if [[ -n "$actuelle" ]]; then
+        if [[ -n "$actuelle" && "$actuelle" != "$nouvelle" ]]; then
             printf '%s\n' "$actuelle" > .precedente
             cp docker-compose.yml docker-compose.yml.precedent
         fi

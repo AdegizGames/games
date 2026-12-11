@@ -96,7 +96,7 @@ Le workflow **Déploiement** (`.github/workflows/deploiement.yml`) :
 
 1. vérifie que le commit est la tête de `main` (un commit plus ancien n'est livré que si l'entrée `ancien` est cochée) et lit le digest de `sha-<commit>` sur GHCR ;
 2. se connecte au VPS en SSH par son IP, avec la clé du CD et la clé d'hôte vérifiée (`StrictHostKeyChecking=yes`) ;
-3. demande `livrer <commit> <digest>` : sur le VPS, `games-cd` télécharge le `docker-compose.yml` de ce commit, mémorise l'image en service, écrit la nouvelle image par digest dans `.env`, puis `docker compose up --wait` attend que les conteneurs soient sains. Sinon, il revient lui-même à l'image précédente ;
+3. demande `livrer <commit> <digest>` : sur le VPS, `games-cd` télécharge le `docker-compose.yml` de ce commit, mémorise l'image en service, écrit la nouvelle image par digest dans `.env`, puis `docker compose up --wait` attend que les conteneurs soient sains. Sinon, il revient lui-même à l'image précédente. Relivrer l'image déjà en service ne change pas la cible du retour arrière ;
 4. vérifie `https://games.adegiz.com/up` et `https://games.adegiz.com/` à travers Cloudflare. En cas d'échec, il demande `sante` : si le conteneur répond sur `127.0.0.1:8081`, la panne est ailleurs (Cloudflare, DNS, Nginx) et la livraison est conservée ; sinon il demande `revenir`. Dans les deux cas, le run reste rouge.
 
 Une seule livraison tourne à la fois. Sur le VPS, `/srv/games/livraisons.log` garde l'historique des livraisons, et `.precedente` l'image vers laquelle `revenir` retourne.
