@@ -11,3 +11,4 @@ docs
 **/*.test.ts
 Dockerfile
 .dockerignore
+apps/android

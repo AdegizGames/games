@@ -177,6 +177,73 @@ jobs:
           fi
           echo "### Image publiée : \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
 
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 9.9.4
+      - name: Construire les coquilles Android
+        run: gradle -p apps/android --no-daemon assembleDebug
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coquilles-android-essai
+          path: apps/android/app/build/outputs/apk/*/debug/*.apk
+          retention-days: 7
+          if-no-files-found: error
+
+  android-livraison:
+    needs: [lint-test, android]
+    if: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: signature
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          gradle-version: 9.9.4
+      - name: Construire et signer les coquilles Android
+        env:
+          SIGNATURE_ANDROID: ${{ secrets.SIGNATURE_ANDROID }}
+          SIGNATURE_MOT_DE_PASSE: ${{ secrets.SIGNATURE_MOT_DE_PASSE }}
+        run: |
+          [[ -n "$SIGNATURE_ANDROID" && -n "$SIGNATURE_MOT_DE_PASSE" ]] || { echo "::error::Secrets SIGNATURE_ANDROID ou SIGNATURE_MOT_DE_PASSE absents de l'environnement signature"; exit 1; }
+          [[ "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag $GITHUB_REF_NAME hors du format v<x.y.z>"; exit 1; }
+          umask 077
+          fichier="$RUNNER_TEMP/signature.jks"
+          printf '%s' "$SIGNATURE_ANDROID" | base64 -d > "$fichier"
+          SIGNATURE_FICHIER="$fichier" gradle -p apps/android --no-daemon assembleRelease -PversionNom="${GITHUB_REF_NAME#v}" -PversionNumero="$GITHUB_RUN_NUMBER"
+          rm -f "$fichier"
+          cp apps/android/app/build/outputs/apk/cellulaire/release/app-cellulaire-release.apk "adegiz-games-cellulaire-$GITHUB_REF_NAME.apk"
+          cp apps/android/app/build/outputs/apk/tele/release/app-tele-release.apk "adegiz-games-tele-$GITHUB_REF_NAME.apk"
+      - name: Joindre les APK à la release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          for _ in $(seq 1 30); do
+            gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 && break
+            sleep 10
+          done
+          gh release upload "$GITHUB_REF_NAME" adegiz-games-*.apk --repo "$GITHUB_REPOSITORY" --clobber
+          echo "### APK joints à la release $GITHUB_REF_NAME" >> "$GITHUB_STEP_SUMMARY"
+
   declencher-cd:
     needs: [lint-test, deploiement, image]
     if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}

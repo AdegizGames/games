@@ -1,0 +1,63 @@
+plugins {
+    id "com.android.application"
+}
+
+def versionNom = providers.gradleProperty("versionNom").getOrElse("0.0.0")
+def versionNumero = providers.gradleProperty("versionNumero").getOrElse("1").toInteger()
+def signatureFichier = System.getenv("SIGNATURE_FICHIER")
+
+android {
+    namespace = "com.adegiz.games"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.adegiz.games"
+        minSdk = 26
+        targetSdk = 36
+        versionCode = versionNumero
+        versionName = versionNom
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    flavorDimensions = ["ecran"]
+    productFlavors {
+        cellulaire {
+            dimension = "ecran"
+            applicationIdSuffix = ".cellulaire"
+            buildConfigField "String", "CHEMIN_DEPART", "\"/manette\""
+            buildConfigField "boolean", "TELE", "false"
+        }
+        tele {
+            dimension = "ecran"
+            applicationIdSuffix = ".tele"
+            buildConfigField "String", "CHEMIN_DEPART", "\"/tele\""
+            buildConfigField "boolean", "TELE", "true"
+        }
+    }
+
+    signingConfigs {
+        livraison {
+            if (signatureFichier) {
+                storeFile = file(signatureFichier)
+                storePassword = System.getenv("SIGNATURE_MOT_DE_PASSE")
+                keyAlias = "adegiz-games"
+                keyPassword = System.getenv("SIGNATURE_MOT_DE_PASSE")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = signatureFichier ? signingConfigs.livraison : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+}
