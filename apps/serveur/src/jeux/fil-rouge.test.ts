@@ -134,6 +134,8 @@ describe('indice', () => {
         expect(refus(etat, 'a', indice(`${MOTS[0] ?? ''}s`))).toBe(
             'indice_trop_proche',
         );
+        expect(refus(etat, 'a', indice('as'))).toBe('indice_trop_proche');
+        expect(suite(etat, 'a', indice('vase')).phase).toBe('devine');
         expect(refus(etat, ARBITRE, { type: 'suite' })).toBe('coup_invalide');
     });
 

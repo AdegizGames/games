@@ -212,7 +212,7 @@ Deux équipes, vingt-cinq mots, et pour chaque équipe un guide qui seul sait qu
 
 - Les joueurs sont répartis au hasard en deux équipes, Corail et Azur, avec un guide chacune. L'hôte peut remélanger avant de commencer.
 - La clé secrète, visible des deux guides : 9 mots pour l'équipe qui commence, 8 pour l'autre, 7 mots neutres et 1 piège.
-- À son tour, le guide donne un indice : un seul mot, et le nombre de mots de la grille qu'il relie (0 à 9). L'indice ne peut ni contenir un mot encore caché de la grille, ni y être contenu.
+- À son tour, le guide donne un indice : un seul mot, et le nombre de mots de la grille qu'il relie (0 à 9). L'indice ne peut pas être un mot encore caché de la grille ; dès quatre lettres, il ne peut pas non plus en contenir un, ni y être contenu.
 - Ses coéquipiers désignent des mots un à un. Un mot de leur équipe : ils peuvent continuer, jusqu'à un essai de plus que le nombre annoncé. Un mot neutre ou de l'autre équipe : la main passe (le mot adverse compte pour l'adversaire). Le piège : leur équipe perd sur-le-champ.
 - Après au moins un essai, l'équipe peut s'arrêter d'elle-même.
 - 3 minutes pour l'indice, 3 minutes pour deviner ; passé ce temps, la main passe.

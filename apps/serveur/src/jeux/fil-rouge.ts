@@ -16,6 +16,7 @@ export const PIEGE = 3;
 export const DELAI_INDICE_MS = 180_000;
 export const DELAI_DEVINE_MS = 180_000;
 export const INDICE_MAX = 25;
+export const MOT_COURT = 4;
 
 export interface Indice {
     mot: string;
@@ -135,8 +136,11 @@ function donnerIndice(
     }
     const interdit = etat.mots.some((visible, rang) => {
         const autre = cleDeMot(visible);
+        const longs = Math.min(autre.length, cle.length) >= MOT_COURT;
         return (
-            !etat.reveles[rang] && (autre.includes(cle) || cle.includes(autre))
+            !etat.reveles[rang] &&
+            (autre === cle ||
+                (longs && (autre.includes(cle) || cle.includes(autre))))
         );
     });
     if (interdit) {
