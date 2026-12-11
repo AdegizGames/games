@@ -193,6 +193,15 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
         setRefuses([]);
     }, [manche]);
 
+    useEffect(
+        () => () => {
+            if (attente.current) {
+                clearTimeout(attente.current);
+            }
+        },
+        [],
+    );
+
     const coup = (contenu: object) => {
         envoyer({ type: 'coup', coup: contenu });
     };
@@ -205,8 +214,14 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
         if (attente.current) {
             clearTimeout(attente.current);
         }
+        const envoi = { type: 'repondre', reponses: suivantes };
+        if (secondes !== null && secondes <= 3) {
+            attente.current = null;
+            coup(envoi);
+            return;
+        }
         attente.current = setTimeout(() => {
-            coup({ type: 'repondre', reponses: suivantes });
+            coup(envoi);
         }, 400);
     }
 
