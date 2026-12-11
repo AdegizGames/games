@@ -13,6 +13,12 @@ interface Message {
     salle?: {
         code: string;
         ecranConnecte: boolean;
+        phase: string;
+        partie: {
+            jeu: string;
+            attendus: string[];
+            publique: { dernier: { joueur: string } | null };
+        } | null;
         joueurs: {
             id: string;
             pseudo: string;
@@ -21,6 +27,7 @@ interface Message {
         }[];
     } | null;
     moi?: { role: string; id: string | null } | null;
+    jeux?: { id: string }[];
 }
 
 interface Client {
@@ -52,7 +59,11 @@ afterAll(async () => {
 
 function brancher(
     cookies: Record<string, string>,
-    surcharge: { app?: AppEssai; origine?: string | null } = {},
+    surcharge: {
+        app?: AppEssai;
+        origine?: string | null;
+        sourd?: boolean;
+    } = {},
 ): Promise<Client> {
     const adresse = adresseDe(surcharge.app ?? essai);
     const origine =
@@ -62,6 +73,7 @@ function brancher(
     const recus: Message[] = [];
     const attentes: ((message: Message) => void)[] = [];
     const socket = new WebSocket(`ws://${adresse}/api/ws`, {
+        autoPong: surcharge.sourd !== true,
         headers: {
             cookie: `${TEMOIN}=${cookies[TEMOIN] ?? ''}`,
             ...(origine === null ? {} : { origin: origine }),
@@ -421,6 +433,109 @@ describe('connexions', () => {
                 moi: null,
                 raison: 'fermee',
             });
+        } finally {
+            await rapide.fermer();
+        }
+    });
+});
+
+describe('partie', () => {
+    async function table(app: AppEssai = essai, suffixe = '') {
+        const { tele, code } = await ouvrirSalle(`TeleJeu${suffixe}`, app);
+        const ines = await rejoindre(code, `InesJeu${suffixe}`, 'Ines', app);
+        await tele.recevoir();
+        const leo = await rejoindre(code, `LeoJeu${suffixe}`, 'Leo', app);
+        await tele.recevoir();
+        await ines.client.recevoir();
+        return {
+            tele,
+            ines: ines.client,
+            leo: leo.client,
+            idInes: ines.etat.moi?.id ?? '',
+            idLeo: leo.etat.moi?.id ?? '',
+        };
+    }
+
+    it('se lance, se joue et revient au salon', async () => {
+        const { tele, ines, leo, idInes, idLeo } = await table();
+
+        leo.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
+        expect((await leo.recevoir()).erreur).toBe('reserve_a_l_hote');
+
+        ines.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
+        const debut = await tele.recevoir();
+        expect(debut.jeux).toEqual([
+            expect.objectContaining({ id: 'serpents-echelles' }),
+        ]);
+        expect(debut.salle).toMatchObject({
+            phase: 'partie',
+            partie: { jeu: 'serpents-echelles', attendus: [idInes] },
+        });
+        await ines.recevoir();
+        await leo.recevoir();
+
+        leo.envoyer({ type: 'coup', coup: { type: 'lancer' } });
+        expect((await leo.recevoir()).erreur).toBe('pas_ton_tour');
+
+        ines.envoyer({ type: 'coup', coup: { type: 'lancer' } });
+        const apres = await tele.recevoir();
+        expect(apres.salle?.partie?.publique.dernier?.joueur).toBe(idInes);
+        expect([idInes, idLeo]).toContain(apres.salle?.partie?.attendus[0]);
+        await ines.recevoir();
+        await leo.recevoir();
+
+        tele.envoyer({ type: 'terminer' });
+        expect((await tele.recevoir()).salle?.phase).toBe('salon');
+        expect((await ines.recevoir()).salle?.partie).toBeNull();
+    });
+
+    it('laisse le téléviseur retirer un joueur', async () => {
+        const { tele, leo, idLeo } = await table(essai, 'Retrait');
+        tele.envoyer({ type: 'expulser', joueur: idLeo });
+        expect((await tele.recevoir()).salle?.joueurs).toHaveLength(1);
+        expect((await leo.recevoir()).raison).toBe('expulse');
+    });
+
+    it('joue pour un joueur absent après le délai', async () => {
+        const rapide = await ecouter(
+            await ouvrirAppEssai({ delaiCoupAutomatiqueMs: 40 }),
+        );
+        try {
+            const { tele, ines, idInes } = await table(rapide);
+            ines.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
+            await tele.recevoir();
+
+            ines.socket.close();
+            await ines.fermeture;
+            expect((await tele.recevoir()).salle?.joueurs[0]?.connecte).toBe(
+                false,
+            );
+            const automatique = await tele.recevoir();
+            expect(automatique.salle?.partie?.publique.dernier?.joueur).toBe(
+                idInes,
+            );
+        } finally {
+            await rapide.fermer();
+        }
+    });
+});
+
+describe('connexions mortes', () => {
+    it('coupe un client qui ne répond plus aux pings et garde les autres', async () => {
+        const rapide = await ecouter(await ouvrirAppEssai({ delaiPingMs: 30 }));
+        try {
+            const vivant = await brancher(await rapide.inscrire('Vivant'), {
+                app: rapide,
+            });
+            const sourd = await brancher(await rapide.inscrire('Sourd'), {
+                app: rapide,
+                sourd: true,
+            });
+            await vivant.recevoir();
+            expect(await sourd.fermeture).toBe(1006);
+
+            vivant.envoyer({ type: 'ping' });
+            expect(await vivant.recevoir()).toEqual({ type: 'pong' });
         } finally {
             await rapide.fermer();
         }
