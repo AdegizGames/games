@@ -46,6 +46,7 @@ function etatDe(surcharge: Partial<EtatMagnats> = {}): EtatMagnats {
         dette: null,
         offre: null,
         faillis: [],
+        aVendre: [],
         journal: [],
         ...surcharge,
     };
@@ -797,13 +798,13 @@ describe('les dettes et la faillite', () => {
         expect(jeu.classement(etat)).toBeNull();
     });
 
-    it('rend les biens à la banque quand elle est la créancière', () => {
-        const etat = suite(
+    const ruine = (biens: Record<number, string>) =>
+        suite(
             lance(
                 etatDe({
                     argent: { a: 2, b: 1500, c: 1500 },
                     positions: { a: 1, b: 0, c: 0 },
-                    proprietaires: { 39: 'a', 37: 'b' },
+                    proprietaires: { ...biens, 37: 'b' },
                     hypotheques: [39, 37],
                     sorties: { a: ['chance', 'caisse'], b: [], c: [] },
                 }),
@@ -813,12 +814,48 @@ describe('les dettes et la faillite', () => {
             'a',
             { type: 'faillite' },
         );
+
+    it('met aux enchères les biens de qui est ruiné par la banque', () => {
+        let etat = ruine({ 39: 'a', 3: 'a' });
         expect(etat.proprietaires).toEqual({ 37: 'b' });
         expect(etat.hypotheques).toEqual([37]);
         expect(etat.sorties.a).toEqual([]);
         expect(etat.paquets.chance.at(-1)).toBe(7);
         expect(etat.paquets.caisse.at(-1)).toBe(4);
         expect(etat.argent).toEqual({ a: 0, b: 1500, c: 1500 });
+        expect(etat.tour).toBe('b');
+        expect(etat.phase).toBe('encheres');
+        expect(etat.enchere).toEqual({
+            case: 3,
+            mise: 0,
+            meneur: null,
+            actifs: ['b', 'c'],
+            tourDe: 'b',
+        });
+        expect(etat.aVendre).toEqual([39]);
+        expect(jeu.vuePublique(etat)).toMatchObject({ aVendre: [39] });
+        etat = suite(etat, 'b', { type: 'miser', montant: 5 });
+        etat = suite(etat, 'c', { type: 'passer' });
+        expect(etat.proprietaires).toEqual({ 3: 'b', 37: 'b' });
+        expect(etat.enchere).toMatchObject({ case: 39, tourDe: 'b' });
+        expect(etat.aVendre).toEqual([]);
+        etat = suite(etat, 'b', { type: 'passer' });
+        etat = suite(etat, 'c', { type: 'passer' });
+        expect(etat.proprietaires).toEqual({ 3: 'b', 37: 'b' });
+        expect(etat).toMatchObject({
+            phase: 'lancer',
+            tour: 'b',
+            enchere: null,
+        });
+    });
+
+    it('passe la main sans enchères si le ruiné ne possédait rien', () => {
+        const etat = ruine({});
+        expect(etat).toMatchObject({
+            phase: 'lancer',
+            tour: 'b',
+            enchere: null,
+        });
     });
 
     it('partage l’avoir entre plusieurs créanciers', () => {

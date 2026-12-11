@@ -42,6 +42,7 @@ interface VuePublique {
     dette: { montant: number } | null;
     offre: Offre | null;
     faillis: string[];
+    aVendre: number[];
     journal: Evenement[];
 }
 
@@ -217,7 +218,11 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
         const meneur = vue.enchere.meneur
             ? `${String(vue.enchere.mise)} par ${pseudoDe(joueurs, vue.enchere.meneur)}`
             : 'aucune mise';
-        return `Enchères, ${nomDe(vue.enchere.case)} : ${meneur}. À ${pseudoDe(joueurs, vue.enchere.tourDe)} de parler`;
+        const suite =
+            vue.aVendre.length > 0
+                ? ` (encore ${String(vue.aVendre.length)} ensuite)`
+                : '';
+        return `Enchères, ${nomDe(vue.enchere.case)}${suite} : ${meneur}. À ${pseudoDe(joueurs, vue.enchere.tourDe)} de parler`;
     }
     if (vue.phase === 'echange' && vue.offre) {
         return `${qui} propose un échange à ${pseudoDe(joueurs, vue.offre.a)}`;

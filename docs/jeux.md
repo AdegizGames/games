@@ -318,8 +318,8 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Les cartes Coup du sort et Cagnotte (16 chacune, `EFFETS`) déplacent, paient, font payer, envoient en prison ou donnent un laissez-passer, qui retourne sous le paquet une fois utilisé.
 - En prison, on paie 50 ou on utilise un laissez-passer avant de lancer, ou on tente un double. Au troisième échec, on paie 50 et on avance.
 - À son tour, avant de lancer ou avant de finir, on peut proposer un échange à un autre joueur : des biens sans bâtiment dans leur groupe, et de l'argent dans un sens ou l'autre. L'autre accepte ou refuse.
-- Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, ils redeviennent libres. Le dernier joueur solvable gagne.
-- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; les biens rendus à la banque ne sont pas remis aux enchères ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
+- Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, la banque lève les hypothèques et les met aux enchères un à un, entre les joueurs restants. Le dernier joueur solvable gagne.
+- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
 ## Havre
