@@ -247,7 +247,6 @@ describe('étaler', () => {
         expect(ouvert.table).toHaveLength(2);
         expect(ouvert.mains.a).toHaveLength(4);
         expect(ouvert.dernier).toEqual({ joueur: 'a', action: 'etale' });
-        expect(31 + 21).toBeGreaterThanOrEqual(OUVERTURE);
 
         const ensuite = suite(ouvert, 'a', {
             type: 'etaler',

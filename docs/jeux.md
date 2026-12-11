@@ -93,4 +93,4 @@ Rami à combinaisons étalées, avec des fous qui remplacent n'importe quelle ca
 - Les autres joueurs marquent alors en pénalité les cartes qui leur restent : fou 20, as 11, figures 10, chiffres à leur valeur.
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
 - Après trois manches, le plus petit total gagne.
-- Coup automatique : piocher (la défausse si la pioche est vide), puis jeter sa carte la plus coûteuse.
+- Coup automatique : piocher (la carte de la défausse seulement s'il ne reste aucune autre carte à tirer), puis jeter sa carte la plus coûteuse.
