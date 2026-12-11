@@ -17,6 +17,7 @@ const FONDS: Record<string, string> = {
     cartes: 'bg-peche',
     plateaux: 'bg-azur',
 };
+const DELAI_REPOSE_MS = 80;
 const ANNEAU =
     'outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien';
 
@@ -99,17 +100,21 @@ export function useTelecommande(actif: boolean, surRetour: () => void): void {
                 rappel.current();
             }
         };
+        const reposer = () => {
+            if (voulu.current && !piege.current && !retrait.current) {
+                window.history.pushState(null, '');
+                piege.current = true;
+            }
+        };
         const surRecul = () => {
             piege.current = false;
             if (!retrait.current) {
                 rappel.current();
+                window.setTimeout(reposer, DELAI_REPOSE_MS);
                 return;
             }
             retrait.current = false;
-            if (voulu.current) {
-                window.history.pushState(null, '');
-                piege.current = true;
-            }
+            reposer();
         };
         window.addEventListener('keydown', surTouche);
         window.addEventListener('popstate', surRecul);
@@ -122,10 +127,15 @@ export function useTelecommande(actif: boolean, surRetour: () => void): void {
 
 export function useFavoris(): [string[], (jeu: string) => void] {
     const [favoris, setFavoris] = useState<string[]>([]);
+    const enCours = useRef(new Set<string>());
     useEffect(() => {
         api.favoris().then(setFavoris, () => undefined);
     }, []);
     const basculer = (jeu: string) => {
+        if (enCours.current.has(jeu)) {
+            return;
+        }
+        enCours.current.add(jeu);
         const ajoute = !favoris.includes(jeu);
         const appliquer = (present: boolean) => {
             setFavoris((avant) => [
@@ -134,9 +144,13 @@ export function useFavoris(): [string[], (jeu: string) => void] {
             ]);
         };
         appliquer(ajoute);
-        api.definirFavori(jeu, ajoute).catch(() => {
-            appliquer(!ajoute);
-        });
+        api.definirFavori(jeu, ajoute)
+            .catch(() => {
+                appliquer(!ajoute);
+            })
+            .finally(() => {
+                enCours.current.delete(jeu);
+            });
     };
     return [favoris, basculer];
 }
