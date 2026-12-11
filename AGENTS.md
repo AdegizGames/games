@@ -122,5 +122,5 @@ Déploiement (voir `docs/deploiement.md`) :
 
 ## Pas encore en place
 
-- **Sauvegarde automatique de la base** : seule la commande manuelle de `docs/deploiement.md` existe.
+- **Sauvegarde hors du VPS** : les copies quotidiennes de la base (`deploy/sauvegarder.sh`) restent sur le serveur.
 - **Les 20 autres jeux**, les coquilles Android et Fire TV : étapes suivantes.
