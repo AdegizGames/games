@@ -1,3 +1,5 @@
+import { isIPv6 } from 'node:net';
+
 export class LimiteTentatives {
     private readonly echecs = new Map<string, number[]>();
     private readonly max: number;
@@ -38,4 +40,18 @@ export class LimiteTentatives {
             }
         }
     }
+}
+
+export function cleLimite(ip: string): string {
+    if (!isIPv6(ip) || ip.includes('.')) {
+        return ip;
+    }
+    const [tete = '', queue = ''] = ip.split('::');
+    const debut = tete.split(':').filter(Boolean);
+    const fin = queue.split(':').filter(Boolean);
+    const zeros = Array<string>(8 - debut.length - fin.length).fill('0');
+    const prefixe = [...debut, ...zeros, ...fin]
+        .slice(0, 4)
+        .map((groupe) => parseInt(groupe, 16).toString(16));
+    return `${prefixe.join(':')}::/64`;
 }

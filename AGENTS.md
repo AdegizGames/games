@@ -108,7 +108,16 @@ Image Docker :
 - **`sha-<commit>` n'est jamais republié** : si l'alias existe déjà, le job réanalyse son digest et le réutilise.
 - **Un tag de version doit viser un commit de `main` et suivre `v<x.y.z>`** : sinon le job `image` échoue avant toute construction.
 
+Déploiement (voir `docs/deploiement.md`) :
+
+- **Même VPS et mêmes mécanismes que le portfolio** : image livrée par digest, clé du CD à commande forcée (`games-cd`, installé à la main par `root`, jamais par le CD), appartenance du commit à `main` vérifiée par `games-cd` lui-même, retour arrière seulement si le conteneur est en cause, seule la tête de `main` est livrée.
+- **Déploiement lancé par `workflow_dispatch` sur `main`** : un `workflow_run` s'exécuterait sur `develop`, que l'environnement `production` refuse. Le job `declencher-cd` de la CI de `main` lance donc `deploiement.yml` avec `--ref main`.
+- **Clé du CD distincte de celle du portfolio** : chaque clé ne peut livrer que son site.
+- **Pas de script de préparation du VPS ni de script Cloudflare ici** : le VPS est préparé par le dépôt du portfolio, et ses règles de pare-feu valent pour les deux sites.
+- **`revenir` ne défait pas les migrations** : une migration doit rester compatible avec l'image précédente.
+- **Les scripts de `deploy/` n'ont pas de commentaires non plus** : la documentation est dans `docs/deploiement.md`.
+
 ## Pas encore en place
 
-- **Déploiement continu** : le job `declencher-cd`, le workflow `deploiement.yml` et les scripts du VPS arriveront avec leur propre PR. D'ici là, le job `deploiement` valide seulement le Compose et la configuration Nginx.
+- **Sauvegarde automatique de la base** : seule la commande manuelle de `docs/deploiement.md` existe.
 - **Salles, connexion du téléviseur par code et jeux** : étapes suivantes des fondations.

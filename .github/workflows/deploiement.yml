@@ -1,0 +1,110 @@
+name: Déploiement
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit de main à livrer (vide = tête de main)
+        required: false
+        type: string
+      ancien:
+        description: Livrer volontairement un commit plus ancien que la tête de main
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploiement-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://games.adegiz.com
+    env:
+      COMMIT: ${{ inputs.commit || github.sha }}
+      ANCIEN: ${{ inputs.ancien }}
+      CD_SSH_CIBLE: ${{ vars.CD_SSH_CIBLE }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Vérifier le commit à livrer
+        run: |
+          [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Commit invalide : $COMMIT"; exit 1; }
+          git merge-base --is-ancestor "$COMMIT" refs/remotes/origin/main || { echo "::error::$COMMIT n'appartient pas à main"; exit 1; }
+          tete=$(git rev-parse refs/remotes/origin/main)
+          if [[ "$COMMIT" != "$tete" && "$ANCIEN" != true ]]; then
+            echo "::error::$COMMIT n'est plus la tête de main ($tete) : livraison refusée pour ne pas remplacer une version plus récente. Cocher « ancien » pour un retour en arrière volontaire."
+            exit 1
+          fi
+          [[ "$CD_SSH_CIBLE" =~ ^[a-z_][a-z0-9_-]*@[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "::error::Variable CD_SSH_CIBLE absente ou invalide (attendu : utilisateur@IPv4)"; exit 1; }
+      - name: Isoler la connexion Docker
+        run: echo "DOCKER_CONFIG=$(mktemp -d "$RUNNER_TEMP/docker-lecture.XXXXXX")" >> "$GITHUB_ENV"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Lire le digest de l'image du commit
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          digest=$(docker buildx imagetools inspect "$image:sha-$COMMIT" --format '{{json .Manifest}}' | jq -er .digest) || {
+            echo "::error::Aucune image sha-$COMMIT sur GHCR : la CI de ce commit n'a pas publié d'image"
+            exit 1
+          }
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::Digest illisible"; exit 1; }
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
+          echo "### Livraison de \`$image@$digest\` ($COMMIT)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Préparer la connexion SSH
+        env:
+          CD_SSH_KEY: ${{ secrets.CD_SSH_KEY }}
+          CD_SSH_KNOWN_HOSTS: ${{ secrets.CD_SSH_KNOWN_HOSTS }}
+        run: |
+          [[ -n "$CD_SSH_KEY" && -n "$CD_SSH_KNOWN_HOSTS" ]] || { echo "::error::Secrets CD_SSH_KEY ou CD_SSH_KNOWN_HOSTS absents de l'environnement production"; exit 1; }
+          dossier=$(mktemp -d "$RUNNER_TEMP/ssh.XXXXXX")
+          umask 077
+          printf '%s\n' "$CD_SSH_KEY" > "$dossier/cle"
+          printf '%s\n' "$CD_SSH_KNOWN_HOSTS" > "$dossier/known_hosts"
+          echo "SSH_OPTIONS=-i $dossier/cle -o UserKnownHostsFile=$dossier/known_hosts -o StrictHostKeyChecking=yes -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=4" >> "$GITHUB_ENV"
+          echo "SSH_DOSSIER=$dossier" >> "$GITHUB_ENV"
+      - name: Livrer sur le VPS
+        id: livrer
+        run: |
+          read -r -a options <<< "$SSH_OPTIONS"
+          ssh "${options[@]}" "$CD_SSH_CIBLE" "livrer $COMMIT $DIGEST"
+      - name: Vérifier le site en HTTPS
+        id: verifier
+        run: |
+          for _ in $(seq 1 20); do
+            if curl -fsS --max-time 10 -o /dev/null https://games.adegiz.com/up && curl -fsS --max-time 10 -o /dev/null https://games.adegiz.com/; then
+              echo "### https://games.adegiz.com répond" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo "::error::https://games.adegiz.com ne répond pas après la livraison"
+          exit 1
+      - name: Revenir à l'image précédente si le conteneur est en cause
+        if: ${{ failure() && steps.livrer.outcome == 'success' && steps.verifier.outcome == 'failure' }}
+        run: |
+          read -r -a options <<< "$SSH_OPTIONS"
+          if ssh "${options[@]}" "$CD_SSH_CIBLE" sante; then
+            echo "::error::Le conteneur livré répond sur le VPS : la panne est entre les visiteurs et le VPS (Cloudflare, DNS, Nginx, pare-feu). Livraison conservée."
+            echo "### Livraison conservée : conteneur sain sur le VPS, https://games.adegiz.com injoignable" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          ssh "${options[@]}" "$CD_SSH_CIBLE" revenir
+          echo "### Retour à l'image précédente : le conteneur livré ne répond pas sur le VPS" >> "$GITHUB_STEP_SUMMARY"
+      - name: Effacer la clé SSH
+        if: ${{ always() }}
+        run: rm -rf "${SSH_DOSSIER:-/nonexistent}"

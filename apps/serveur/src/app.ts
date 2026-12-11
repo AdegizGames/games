@@ -25,7 +25,7 @@ import {
     supprimerSession,
     trouverCompte,
 } from './comptes.ts';
-import { LimiteTentatives } from './limite.ts';
+import { LimiteTentatives, cleLimite } from './limite.ts';
 import {
     genererJeton,
     hacherMotDePasse,
@@ -239,10 +239,11 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 '/connexion',
                 { schema: { body: CORPS_CONNEXION } },
                 async (requete, reponse) => {
-                    if (limite.bloque(requete.ip)) {
+                    const cle = cleLimite(requete.ip);
+                    if (limite.bloque(cle)) {
                         throw new ErreurMetier(429, 'trop_de_tentatives');
                     }
-                    limite.echec(requete.ip);
+                    limite.echec(cle);
                     const compte = await trouverCompte(
                         bd,
                         requete.body.identifiant,
@@ -254,7 +255,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     if (!compte || !bon) {
                         throw new ErreurMetier(401, 'identifiants');
                     }
-                    limite.annuler(requete.ip);
+                    limite.annuler(cle);
                     await purgerSessions(bd);
                     return ouvrirSession(requete, reponse, compte);
                 },
