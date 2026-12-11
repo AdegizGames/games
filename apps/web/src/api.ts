@@ -4,6 +4,7 @@ export interface Profil {
     pseudo: string;
     courriel: string;
     role: Role;
+    appareil: 'personnel' | 'tele';
 }
 
 export interface Invitation {
@@ -29,6 +30,7 @@ const MESSAGES: Record<string, string> = {
     pseudo_pris: 'Ce pseudo est déjà pris.',
     courriel_pris: 'Ce courriel a déjà un compte.',
     interdit: "Tu n'as pas accès à cette page.",
+    code_inconnu: 'Ce code est inconnu ou a expiré.',
 };
 
 export class ErreurApi extends Error {
@@ -96,4 +98,18 @@ export const api = {
         appeler<InvitationCreee>('POST', '/invitations', { role }),
     revoquerInvitation: (id: string) =>
         appeler<undefined>('DELETE', `/invitations/${id}`),
+    demanderJumelage: () =>
+        appeler<{ code: string; secret: string }>(
+            'POST',
+            '/tele/jumelages',
+            {},
+        ),
+    etatJumelage: (secret: string) =>
+        appeler<{ etat: 'attente' | 'expire' | 'approuve'; profil?: Profil }>(
+            'POST',
+            '/tele/jumelages/etat',
+            { secret },
+        ),
+    approuverJumelage: (code: string) =>
+        appeler<undefined>('POST', '/tele/jumelages/approuver', { code }),
 };

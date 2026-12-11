@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+
+export interface JoueurVu {
+    id: string;
+    pseudo: string;
+    connecte: boolean;
+    hote: boolean;
+}
+
+export interface SalleVue {
+    code: string;
+    phase: string;
+    ecranConnecte: boolean;
+    joueurs: JoueurVu[];
+}
+
+export interface Moi {
+    role: 'ecran' | 'joueur';
+    id: string | null;
+}
+
+export type Lien = 'connexion' | 'ouvert' | 'remplace';
+
+export interface EtatSalle {
+    lien: Lien;
+    salle: SalleVue | null;
+    moi: Moi | null;
+    erreur: string;
+    raison: string;
+}
+
+interface MessageServeur {
+    type: string;
+    salle?: SalleVue | null;
+    moi?: Moi | null;
+    erreur?: string;
+    raison?: string;
+}
+
+const ERREURS: Record<string, string> = {
+    salle_introuvable: 'Aucune salle ne porte ce code.',
+    salle_pleine: 'Cette salle est pleine.',
+    pseudo_invalide: 'Pseudo : 3 à 20 lettres, chiffres, tirets ou soulignés.',
+    pseudo_pris: 'Ce pseudo est déjà pris dans cette salle.',
+    deja_en_salle: 'Tu es déjà dans une salle.',
+    reserve_a_l_hote: "Seul l'hôte peut faire cela.",
+    joueur_introuvable: "Ce joueur n'est plus dans la salle.",
+};
+
+const RAISONS: Record<string, string> = {
+    fermee: 'La salle a été fermée.',
+    expulse: "L'hôte t'a retiré de la salle.",
+};
+
+const DELAI_PING_MS = 30_000;
+const DELAI_RETOUR_MS = 1500;
+const CODE_REMPLACE = 4000;
+
+const DEPART: EtatSalle = {
+    lien: 'connexion',
+    salle: null,
+    moi: null,
+    erreur: '',
+    raison: '',
+};
+
+export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
+    const [etat, setEtat] = useState<EtatSalle>(DEPART);
+    const socket = useRef<WebSocket | null>(null);
+
+    useEffect(() => {
+        let actif = true;
+        let retour = 0;
+        let ping = 0;
+
+        const ouvrir = () => {
+            const protocole =
+                window.location.protocol === 'https:' ? 'wss' : 'ws';
+            const nouvelle = new WebSocket(
+                `${protocole}://${window.location.host}/api/ws`,
+            );
+            socket.current = nouvelle;
+
+            nouvelle.addEventListener('open', () => {
+                setEtat((avant) => ({ ...avant, lien: 'ouvert' }));
+                ping = window.setInterval(() => {
+                    nouvelle.send(JSON.stringify({ type: 'ping' }));
+                }, DELAI_PING_MS);
+            });
+
+            nouvelle.addEventListener('message', (evenement) => {
+                const message = JSON.parse(
+                    String(evenement.data),
+                ) as MessageServeur;
+                if (message.type === 'salle') {
+                    setEtat((avant) => ({
+                        ...avant,
+                        salle: message.salle ?? null,
+                        moi: message.moi ?? null,
+                        erreur: '',
+                        raison: RAISONS[message.raison ?? ''] ?? '',
+                    }));
+                } else if (message.type === 'erreur') {
+                    setEtat((avant) => ({
+                        ...avant,
+                        erreur:
+                            ERREURS[message.erreur ?? ''] ??
+                            'Action refusée. Réessaie.',
+                    }));
+                }
+            });
+
+            nouvelle.addEventListener('close', (evenement) => {
+                window.clearInterval(ping);
+                if (!actif) {
+                    return;
+                }
+                if (evenement.code === CODE_REMPLACE) {
+                    setEtat((avant) => ({ ...avant, lien: 'remplace' }));
+                    return;
+                }
+                setEtat((avant) => ({ ...avant, lien: 'connexion' }));
+                retour = window.setTimeout(ouvrir, DELAI_RETOUR_MS);
+            });
+        };
+
+        ouvrir();
+        return () => {
+            actif = false;
+            window.clearTimeout(retour);
+            window.clearInterval(ping);
+            socket.current?.close();
+        };
+    }, []);
+
+    const envoyer = useCallback((message: object) => {
+        if (socket.current?.readyState === WebSocket.OPEN) {
+            socket.current.send(JSON.stringify(message));
+        }
+    }, []);
+
+    return { ...etat, envoyer };
+}
