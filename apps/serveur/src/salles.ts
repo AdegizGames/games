@@ -263,13 +263,13 @@ export class Salles {
     }
 
     lancer(compteId: string, jeuId: string): Issue {
-        const trouve = this.joueur(compteId);
-        if (!trouve) {
+        const actuelle = this.position(compteId);
+        if (!actuelle) {
             return { erreur: 'pas_en_salle' };
         }
-        const { salle } = trouve;
-        if (hoteDe(salle)?.compteId !== compteId) {
-            return { erreur: 'reserve_a_l_hote' };
+        const { salle, role } = actuelle;
+        if (role !== 'ecran') {
+            return { erreur: 'reserve_au_televiseur' };
         }
         if (salle.partie) {
             return { erreur: 'partie_en_cours' };

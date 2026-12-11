@@ -182,3 +182,28 @@ export async function revoquerInvitation(
     );
     return rowCount === 1;
 }
+
+export async function listerFavoris(
+    bd: Requeteur,
+    compteId: string,
+): Promise<string[]> {
+    const { rows } = await bd.query<{ jeu: string }>(
+        'SELECT jeu FROM favoris WHERE compte_id = $1 ORDER BY ajoute_le, jeu',
+        [compteId],
+    );
+    return rows.map((ligne) => ligne.jeu);
+}
+
+export async function definirFavori(
+    bd: Requeteur,
+    compteId: string,
+    jeu: string,
+    favori: boolean,
+): Promise<void> {
+    await bd.query(
+        favori
+            ? 'INSERT INTO favoris (compte_id, jeu) VALUES ($1, $2) ON CONFLICT DO NOTHING'
+            : 'DELETE FROM favoris WHERE compte_id = $1 AND jeu = $2',
+        [compteId, jeu],
+    );
+}

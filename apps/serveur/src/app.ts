@@ -35,6 +35,8 @@ import {
     roleInvitation,
     supprimerSession,
     trouverCompte,
+    definirFavori,
+    listerFavoris,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
@@ -130,6 +132,7 @@ const CSP = [
     "frame-ancestors 'none'",
     "object-src 'none'",
     "img-src 'self' data:",
+    "media-src 'self'",
     "connect-src 'self'",
 ].join('; ');
 
@@ -193,6 +196,12 @@ const PARAMETRE_ID = {
     type: 'object',
     required: ['id'],
     properties: { id: { type: 'string', format: 'uuid' } },
+} as const;
+
+const PARAMETRE_JEU = {
+    type: 'object',
+    required: ['jeu'],
+    properties: { jeu: texte(1, 40) },
 } as const;
 
 class ErreurMetier extends Error {
@@ -467,6 +476,38 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     return reponse.code(revoquee ? 204 : 404).send();
                 },
             );
+
+            api.get(
+                '/favoris',
+                { preHandler: exigerConnexion },
+                async (requete) =>
+                    listerFavoris(bd, (requete.compte as Compte).id),
+            );
+
+            for (const [methode, favori] of [
+                ['PUT', true],
+                ['DELETE', false],
+            ] as const) {
+                api.route<{ Params: { jeu: string } }>({
+                    method: methode,
+                    url: '/favoris/:jeu',
+                    preHandler: exigerConnexion,
+                    schema: { params: PARAMETRE_JEU },
+                    handler: async (requete, reponse) => {
+                        const { jeu } = requete.params;
+                        if (!JEUX.some((offert) => offert.id === jeu)) {
+                            return reponse.code(404).send({ erreur: 'jeu' });
+                        }
+                        await definirFavori(
+                            bd,
+                            (requete.compte as Compte).id,
+                            jeu,
+                            favori,
+                        );
+                        return reponse.code(204).send();
+                    },
+                });
+            }
 
             api.post('/tele/jumelages', async (requete, reponse) => {
                 const cle = cleLimite(requete.ip);

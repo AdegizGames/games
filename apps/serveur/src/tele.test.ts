@@ -156,3 +156,49 @@ describe('jumelage du téléviseur', () => {
         ).toBe(400);
     });
 });
+
+describe('favoris', () => {
+    const appeler = (
+        method: 'GET' | 'PUT' | 'DELETE',
+        jeu = '',
+        cookies = ines,
+    ) =>
+        essai.app.inject({
+            method,
+            url: `/api/favoris${jeu && `/${jeu}`}`,
+            cookies,
+        });
+
+    it('garde les jeux favoris du compte, dans l’ordre où ils ont été choisis', async () => {
+        expect((await appeler('GET')).json()).toEqual([]);
+        expect((await appeler('PUT', 'havre')).statusCode).toBe(204);
+        expect((await appeler('PUT', 'gribouillis')).statusCode).toBe(204);
+        expect((await appeler('PUT', 'havre')).statusCode).toBe(204);
+        expect((await appeler('GET')).json()).toEqual(['havre', 'gribouillis']);
+        expect((await appeler('DELETE', 'havre')).statusCode).toBe(204);
+        expect((await appeler('GET')).json()).toEqual(['gribouillis']);
+    });
+
+    it('les partage avec le téléviseur jumelé par ce compte', async () => {
+        const { code, secret } = await demander();
+        await approuver(code);
+        const reponse = await etat(secret);
+        const temoin = reponse.cookies.find(({ name }) => name === TEMOIN);
+        const tele = { [TEMOIN]: temoin?.value ?? '' };
+        expect((await appeler('GET', '', tele)).json()).toEqual([
+            'gribouillis',
+        ]);
+        expect((await appeler('PUT', 'nuancier', tele)).statusCode).toBe(204);
+        expect((await appeler('GET')).json()).toEqual([
+            'gribouillis',
+            'nuancier',
+        ]);
+    });
+
+    it('refuse un jeu inconnu et un visiteur anonyme', async () => {
+        expect((await appeler('PUT', 'echecs')).statusCode).toBe(404);
+        expect((await appeler('DELETE', 'echecs')).statusCode).toBe(404);
+        expect((await appeler('GET', '', {})).statusCode).toBe(401);
+        expect((await appeler('PUT', 'havre', {})).statusCode).toBe(401);
+    });
+});
