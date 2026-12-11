@@ -373,7 +373,7 @@ export function ManetteNuancier({ salle, moi, envoyer }: PropsManette) {
                     {pseudoDe(joueurs, vue.donneur)} ?
                 </p>
                 <Selecteur
-                    key={`${String(vue.tour)}-${String(vue.etape)}`}
+                    key={`${String(vue.tour)}-${String(vue.etape)}-${String(mesPions.length)}`}
                     pris={Object.values(vue.pions).flat()}
                     surChoix={(nuance) => {
                         coup({ type: 'poser', case: nuance });
