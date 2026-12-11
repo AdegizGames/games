@@ -3,6 +3,7 @@ import type { PropsEcran, PropsManette } from '../temps-reel';
 import { EcranAbece, ManetteAbece } from './abece-choc';
 import { EcranEntreDeux, ManetteEntreDeux } from './entre-deux';
 import { EcranFil, ManetteFil } from './fil-rouge';
+import { EcranGeo, ManetteGeo } from './geo-flair';
 import { EcranGribouillis, ManetteGribouillis } from './gribouillis';
 import { EcranMot, ManetteMot } from './mot-mystere';
 import { EcranNuancier, ManetteNuancier } from './nuancier';
@@ -36,5 +37,6 @@ export const ECRANS_DE_JEU: Record<
     nuancier: { Ecran: EcranNuancier, Manette: ManetteNuancier },
     'nuit-au-village': { Ecran: EcranVillage, Manette: ManetteVillage },
     'songe-creux': { Ecran: EcranSonge, Manette: ManetteSonge },
+    'geo-flair': { Ecran: EcranGeo, Manette: ManetteGeo },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };
