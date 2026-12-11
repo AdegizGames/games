@@ -1,0 +1,30 @@
+{
+    "name": "adegiz-games",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=22"
+    },
+    "workspaces": [
+        "apps/*"
+    ],
+    "scripts": {
+        "build": "npm run build --workspaces --if-present",
+        "dev:serveur": "npm run dev --workspace @adegiz-games/serveur",
+        "dev:web": "npm run dev --workspace @adegiz-games/web",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "lint": "eslint . && npm run typecheck --workspaces --if-present",
+        "start": "npm run start --workspace @adegiz-games/serveur",
+        "test": "vitest run --coverage"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@vitest/coverage-v8": "^5.1.2",
+        "eslint": "^10.16.0",
+        "prettier": "^3.10.2",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.75.0",
+        "vitest": "^5.1.2"
+    }
+}

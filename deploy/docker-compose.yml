@@ -1,0 +1,14 @@
+name: games
+
+services:
+    app:
+        image: ${GAMES_IMAGE:?Définir GAMES_IMAGE dans .env (ghcr.io/adegizgames/games@sha256:...)}
+        restart: unless-stopped
+        env_file: .env
+        ports:
+            - 127.0.0.1:8081:8080
+        read_only: true
+        cap_drop:
+            - ALL
+        security_opt:
+            - no-new-privileges:true
