@@ -256,7 +256,7 @@ Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaqu
 - **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes).
 - Le village gagne quand tous les loups-garous sont morts. Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres vivants.
 - Les morts ne parlent plus et ne votent plus.
-- Coup automatique : rien n'est joué à la place d'un joueur absent ; chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
+- Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
 
 ## Dictionnaire
 

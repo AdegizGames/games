@@ -100,7 +100,19 @@ function annonce(joueurs: Participant[], vue: VuePublique): string {
             : 'Le village a chassé tous les loups-garous.';
     }
     if (vue.phase !== 'aube' && vue.phase !== 'verdict') {
-        return '';
+        return vue.annonce
+            .map((joueur) =>
+                vue.morts.find(
+                    (autre) =>
+                        autre.joueur === joueur && autre.cause === 'chasseur',
+                ),
+            )
+            .map((mort) =>
+                mort
+                    ? `Le chasseur a emporté ${pseudoDe(joueurs, mort.joueur)} : c’était ${ROLES_ANNONCES[mort.role]}.`
+                    : '',
+            )
+            .join('');
     }
     if (vue.annonce.length === 0) {
         return vue.phase === 'aube'
@@ -282,7 +294,7 @@ export function ManetteVillage({ salle, moi, envoyer }: PropsManette) {
     let corps = (
         <p class="font-semibold">
             {['voyante', 'loups', 'sorciere'].includes(vue.phase)
-                ? 'C’est la nuit. Ferme les yeux et attends.'
+                ? `${annonce(joueurs, vue)} C’est la nuit. Ferme les yeux et attends.`.trim()
                 : annonce(joueurs, vue) || `${RECITS[vue.phase]}.`}
         </p>
     );

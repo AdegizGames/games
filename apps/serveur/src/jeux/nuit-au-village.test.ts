@@ -417,7 +417,7 @@ describe('jour', () => {
             phase: 'voyante',
             nuit: 2,
             votes: {},
-            annonce: [],
+            annonce: ['g'],
         });
         const chasseur = suite(
             { ...verdict, vivants: sans('f', 'e'), annonce: ['e'] },
@@ -427,7 +427,7 @@ describe('jour', () => {
         expect(chasseur).toMatchObject({ phase: 'chasseur', retour: 'nuit' });
         expect(
             suite(chasseur, 'e', { type: 'tirer', cible: 'a' }),
-        ).toMatchObject({ phase: 'voyante', nuit: 2 });
+        ).toMatchObject({ phase: 'voyante', nuit: 2, annonce: ['a'] });
     });
 });
 

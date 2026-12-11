@@ -124,7 +124,6 @@ function commencerNuit(etat: EtatVillage): EtatVillage {
         prets: [],
         votesLoups: {},
         victime: null,
-        annonce: [],
         votes: {},
         tireur: null,
     };
