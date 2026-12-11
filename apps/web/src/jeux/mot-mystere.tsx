@@ -310,7 +310,6 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                             valeur={mot}
                             surSaisie={setMot}
                             autoComplete="off"
-                            minLength={vue.longueur}
                             maxLength={vue.longueur + 2}
                         />
                         <Bouton type="submit">Essayer</Bouton>
