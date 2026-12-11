@@ -128,13 +128,17 @@ export function useTelecommande(actif: boolean, surRetour: () => void): void {
 export function useFavoris(): [string[], (jeu: string) => void] {
     const [favoris, setFavoris] = useState<string[]>([]);
     const enCours = useRef(new Set<string>());
-    const touche = useRef(false);
+    const touches = useRef(new Map<string, boolean>());
     useEffect(() => {
         api.favoris().then(
             (liste) => {
-                if (!touche.current) {
-                    setFavoris(liste);
-                }
+                const locaux = touches.current;
+                setFavoris([
+                    ...liste.filter((jeu) => locaux.get(jeu) !== false),
+                    ...[...locaux.keys()].filter(
+                        (jeu) => locaux.get(jeu) && !liste.includes(jeu),
+                    ),
+                ]);
             },
             () => undefined,
         );
@@ -144,8 +148,8 @@ export function useFavoris(): [string[], (jeu: string) => void] {
             return;
         }
         enCours.current.add(jeu);
-        touche.current = true;
         const ajoute = !favoris.includes(jeu);
+        touches.current.set(jeu, ajoute);
         const appliquer = (present: boolean) => {
             setFavoris((avant) => [
                 ...avant.filter((autre) => autre !== jeu),
@@ -155,6 +159,7 @@ export function useFavoris(): [string[], (jeu: string) => void] {
         appliquer(ajoute);
         api.definirFavori(jeu, ajoute)
             .catch(() => {
+                touches.current.set(jeu, !ajoute);
                 appliquer(!ajoute);
             })
             .finally(() => {
@@ -243,7 +248,13 @@ export function Dialogue({
     children: preact.ComponentChildren;
 }) {
     useEffect(() => {
+        const avant = document.activeElement;
         viser(navigables()[0]);
+        return () => {
+            if (avant instanceof HTMLElement && avant.isConnected) {
+                viser(avant);
+            }
+        };
     }, []);
     return (
         <div
