@@ -1,6 +1,7 @@
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify';
 import type { WebSocket } from 'ws';
 import type { CompteConnecte } from './comptes.ts';
+import type { Alea, Jeu } from './jeux/jeu.ts';
 import { LimiteTentatives } from './limite.ts';
 import {
     type Issue,
@@ -18,17 +19,24 @@ export const FENETRE_ESSAIS_SALLE_MS = 15 * 60 * 1000;
 
 export interface OptionsTempsReel {
     gardes: preHandlerAsyncHookHandler[];
+    jeux: Jeu[];
+    alea: Alea;
     delaiFermetureSalleMs: number;
+    delaiCoupAutomatiqueMs: number;
+    delaiPingMs: number;
     maintenant: () => number;
 }
 
 const MESSAGES_PERMIS = {
-    tele: new Set(['ping', 'creer', 'quitter']),
+    tele: new Set(['ping', 'creer', 'quitter', 'expulser', 'terminer']),
     personnel: new Set([
         'ping',
         'rejoindre',
         'renommer',
         'expulser',
+        'lancer',
+        'coup',
+        'terminer',
         'quitter',
     ]),
 };
@@ -53,6 +61,7 @@ export function brancherTempsReel(
     options: OptionsTempsReel,
 ): void {
     const connexions = new Map<string, WebSocket>();
+    const vivantes = new Map<WebSocket, boolean>();
     const essais = new LimiteTentatives(
         ESSAIS_SALLE_MAX,
         FENETRE_ESSAIS_SALLE_MS,
@@ -68,21 +77,11 @@ export function brancherTempsReel(
         ...salle.joueurs.map((joueur) => joueur.compteId),
     ];
 
-    const salles = new Salles({
-        genererCode: codeAleatoire,
-        genererId: idAleatoire,
-        delaiFermetureMs: options.delaiFermetureSalleMs,
-        planifier: planifierAvecMinuterie,
-        surFermeture: (salle) => {
-            for (const compteId of membres(salle)) {
-                envoyer(compteId, {
-                    type: 'salle',
-                    salle: null,
-                    moi: null,
-                    raison: 'fermee',
-                });
-            }
-        },
+    const sortie = (raison: string) => ({
+        type: 'salle',
+        salle: null,
+        moi: null,
+        raison,
     });
 
     const etat = (compteId: string) => {
@@ -93,10 +92,12 @@ export function brancherTempsReel(
         const joueur = position.salle.joueurs.find(
             (candidat) => candidat.compteId === compteId,
         );
+        const id = joueur?.id ?? null;
         return {
             type: 'salle',
-            salle: vueSalle(position.salle),
-            moi: { role: position.role, id: joueur?.id ?? null },
+            salle: vueSalle(position.salle, id),
+            moi: { role: position.role, id },
+            jeux: salles.catalogue(),
         };
     };
 
@@ -105,6 +106,22 @@ export function brancherTempsReel(
             envoyer(compteId, etat(compteId));
         }
     };
+
+    const salles = new Salles({
+        jeux: options.jeux,
+        alea: options.alea,
+        genererCode: codeAleatoire,
+        genererId: idAleatoire,
+        delaiFermetureMs: options.delaiFermetureSalleMs,
+        delaiCoupAutomatiqueMs: options.delaiCoupAutomatiqueMs,
+        planifier: planifierAvecMinuterie,
+        surChangement: diffuser,
+        surFermeture: (salle) => {
+            for (const compteId of membres(salle)) {
+                envoyer(compteId, sortie('fermee'));
+            }
+        },
+    });
 
     const appliquer = (compteId: string, issue: Issue) => {
         if ('erreur' in issue) {
@@ -115,13 +132,8 @@ export function brancherTempsReel(
         if (issue.quittee) {
             diffuser(issue.quittee);
         }
-        if (issue.parti) {
-            envoyer(issue.parti.compteId, {
-                type: 'salle',
-                salle: null,
-                moi: null,
-                raison: 'expulse',
-            });
+        for (const parti of issue.partis) {
+            envoyer(parti.compteId, sortie('expulse'));
         }
     };
 
@@ -164,6 +176,15 @@ export function brancherTempsReel(
             case 'expulser':
                 appliquer(compteId, salles.expulser(compteId, texte('joueur')));
                 break;
+            case 'lancer':
+                appliquer(compteId, salles.lancer(compteId, texte('jeu')));
+                break;
+            case 'coup':
+                appliquer(compteId, salles.jouer(compteId, message.coup));
+                break;
+            case 'terminer':
+                appliquer(compteId, salles.terminer(compteId));
+                break;
             case 'quitter': {
                 const salle = salles.quitter(compteId);
                 if (salle) {
@@ -180,6 +201,21 @@ export function brancherTempsReel(
         }
     };
 
+    const battement = setInterval(() => {
+        for (const [socket, vivante] of vivantes) {
+            if (vivante) {
+                vivantes.set(socket, false);
+                socket.ping();
+            } else {
+                socket.terminate();
+            }
+        }
+    }, options.delaiPingMs);
+    battement.unref();
+    api.addHook('onClose', async () => {
+        clearInterval(battement);
+    });
+
     api.get(
         '/ws',
         { websocket: true, preHandler: options.gardes },
@@ -193,6 +229,7 @@ export function brancherTempsReel(
                 ancienne.close(CODE_REMPLACE, 'remplace');
             }
             connexions.set(id, socket);
+            vivantes.set(socket, true);
             const reprise = salles.reconnecter(id);
             if (reprise) {
                 diffuser(reprise);
@@ -200,6 +237,9 @@ export function brancherTempsReel(
                 envoyer(id, etat(id));
             }
 
+            socket.on('pong', () => {
+                vivantes.set(socket, true);
+            });
             socket.on('message', (donnees: Buffer) => {
                 traiter(id, permis, donnees.toString('utf8'));
             });
@@ -207,6 +247,7 @@ export function brancherTempsReel(
                 socket.terminate();
             });
             socket.on('close', () => {
+                vivantes.delete(socket);
                 if (connexions.get(id) !== socket) {
                     return;
                 }

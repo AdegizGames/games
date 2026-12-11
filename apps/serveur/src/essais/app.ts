@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
-import { TEMOIN, creerApp } from '../app.ts';
+import { type OptionsApp, TEMOIN, creerApp } from '../app.ts';
 import type { Bd } from '../bd.ts';
 import { type Role, creerInvitation } from '../comptes.ts';
 import { ouvrirBdEssai } from './bd.ts';
@@ -30,7 +30,13 @@ export function creerDossierWeb(): string {
 }
 
 export async function ouvrirAppEssai(
-    options: { delaiFermetureSalleMs?: number } = {},
+    options: Pick<
+        OptionsApp,
+        | 'alea'
+        | 'delaiCoupAutomatiqueMs'
+        | 'delaiFermetureSalleMs'
+        | 'delaiPingMs'
+    > = {},
 ): Promise<AppEssai> {
     const base = await ouvrirBdEssai();
     const dossierWeb = creerDossierWeb();

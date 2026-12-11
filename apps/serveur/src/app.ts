@@ -29,6 +29,8 @@ import {
     supprimerSession,
     trouverCompte,
 } from './comptes.ts';
+import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import {
     approuverJumelage,
     consommerJumelage,
@@ -53,7 +55,12 @@ export interface OptionsApp {
     bd: Bd;
     maintenant?: () => number;
     delaiFermetureSalleMs?: number;
+    delaiCoupAutomatiqueMs?: number;
+    delaiPingMs?: number;
+    alea?: Alea;
 }
+
+export const JEUX: Jeu[] = [serpentsEchelles];
 
 export const PAGES_CLIENT = [
     '/tele',
@@ -69,6 +76,8 @@ export const TENTATIVES_MAX = 5;
 export const FENETRE_TENTATIVES_MS = 15 * 60 * 1000;
 export const JUMELAGES_MAX = 20;
 export const DELAI_FERMETURE_SALLE_MS = 60 * 1000;
+export const DELAI_COUP_AUTOMATIQUE_MS = 15 * 1000;
+export const DELAI_PING_MS = 30 * 1000;
 
 const CSP = [
     "default-src 'self'",
@@ -473,6 +482,11 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
             brancherTempsReel(api, {
                 gardes: [exigerConnexion, exigerOrigine],
                 maintenant: options.maintenant ?? Date.now,
+                jeux: JEUX,
+                alea: options.alea ?? ALEA_REEL,
+                delaiCoupAutomatiqueMs:
+                    options.delaiCoupAutomatiqueMs ?? DELAI_COUP_AUTOMATIQUE_MS,
+                delaiPingMs: options.delaiPingMs ?? DELAI_PING_MS,
                 delaiFermetureSalleMs:
                     options.delaiFermetureSalleMs ?? DELAI_FERMETURE_SALLE_MS,
             });
