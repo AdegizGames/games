@@ -11,6 +11,7 @@ import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { abeceChoc } from './jeux/abece-choc.ts';
 import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
+import { geoFlair } from './jeux/geo-flair.ts';
 import { gribouillis } from './jeux/gribouillis.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
@@ -94,6 +95,7 @@ export const JEUX: Jeu[] = [
     nuancier,
     nuitAuVillage,
     songeCreux,
+    geoFlair,
 ];
 
 export const PAGES_CLIENT = [

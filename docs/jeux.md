@@ -271,6 +271,18 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 - Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
 - Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; le tour suivant commence de lui-même après 20 secondes, ou dès qu'un joueur le demande.
 
+## Géo-Flair
+
+Une photo d'un lieu célèbre au téléviseur, et une carte du monde sur chaque cellulaire : à chacun d'y planter son épingle le plus près possible. 1 à 8 joueurs, cinq manches.
+
+- À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun a 60 secondes pour placer son épingle ; chaque touche sur la carte rapproche la vue.
+- La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
+- Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.
+- **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
+- **Carte** : le contour des terres vient de Natural Earth (domaine public), converti par le même script en un tracé SVG (`apps/web/src/jeux/monde.ts`).
+- Pour refaire ces fichiers : `node outils/geo-flair.mjs photos apps/web/public/geo apps/serveur/src/jeux/lieux.ts docs/credits-photos.md` et `node outils/geo-flair.mjs monde apps/web/src/jeux/monde.ts`. Le script prend, pour chaque lieu, la première photo de la recherche qui a une licence libre, un auteur et un format paysage : regarder chaque photo avant de commiter, et retirer du script les lieux dont la photo ne convient pas.
+- Coup automatique : rien n'est joué à la place d'un joueur absent ; la manche suivante commence d'elle-même après 25 secondes, ou dès qu'un joueur la demande.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

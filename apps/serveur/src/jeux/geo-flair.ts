@@ -1,0 +1,227 @@
+import {
+    ARBITRE,
+    type Alea,
+    type Echeance,
+    type Tour,
+    definirJeu,
+    lireChamp,
+} from './jeu.ts';
+import { LIEUX, type Lieu } from './lieux.ts';
+
+export const MANCHES_GEO = 5;
+export const POINTS_MAX = 5000;
+export const DEMI_PORTEE_KM = 2000;
+export const RAYON_TERRE_KM = 6371;
+export const DELAI_DEVINE_GEO_MS = 60_000;
+export const DELAI_REVELATION_GEO_MS = 25_000;
+
+export interface Position {
+    lat: number;
+    lon: number;
+}
+
+export interface EtatGeo {
+    ordre: string[];
+    phase: 'devine' | 'revelation' | 'fini';
+    manche: number;
+    lieu: number;
+    dejaVus: number[];
+    reponses: Record<string, Position>;
+    points: Record<string, number>;
+    gains: Record<string, number>;
+}
+
+export function distanceKm(a: Position, b: Position): number {
+    const radians = (degres: number) => (degres * Math.PI) / 180;
+    const lat = radians(b.lat - a.lat);
+    const lon = radians(b.lon - a.lon);
+    const cote =
+        Math.sin(lat / 2) ** 2 +
+        Math.cos(radians(a.lat)) *
+            Math.cos(radians(b.lat)) *
+            Math.sin(lon / 2) ** 2;
+    return 2 * RAYON_TERRE_KM * Math.asin(Math.min(1, Math.sqrt(cote)));
+}
+
+export function pointsPour(km: number): number {
+    return Math.round(POINTS_MAX * Math.exp(-km / DEMI_PORTEE_KM));
+}
+
+function lieuDe(etat: EtatGeo): Lieu {
+    return LIEUX[etat.lieu] as Lieu;
+}
+
+function nouvelleManche(etat: EtatGeo, alea: Alea): EtatGeo {
+    const libres = LIEUX.map((_lieu, rang) => rang).filter(
+        (rang) => !etat.dejaVus.includes(rang),
+    );
+    const lieu = libres[alea.entier(libres.length)] as number;
+    return {
+        ...etat,
+        phase: 'devine',
+        manche: etat.manche + 1,
+        lieu,
+        dejaVus: [...etat.dejaVus, lieu],
+        reponses: {},
+        gains: {},
+    };
+}
+
+function reveler(etat: EtatGeo): EtatGeo {
+    const gains = Object.fromEntries(
+        etat.ordre.map((joueur) => {
+            const reponse = etat.reponses[joueur];
+            return [
+                joueur,
+                reponse ? pointsPour(distanceKm(reponse, lieuDe(etat))) : 0,
+            ];
+        }),
+    );
+    return {
+        ...etat,
+        phase: 'revelation',
+        gains,
+        points: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.points[joueur] as number) + (gains[joueur] as number),
+            ]),
+        ),
+    };
+}
+
+function jouer(
+    etat: EtatGeo,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatGeo> {
+    const type = lireChamp(coup, 'type');
+    if (etat.phase === 'fini') {
+        return { erreur: 'partie_terminee' };
+    }
+    const suivante = () =>
+        etat.manche === MANCHES_GEO
+            ? { ...etat, phase: 'fini' as const }
+            : nouvelleManche(etat, alea);
+    if (joueur === ARBITRE) {
+        if (type !== 'temps') {
+            return { erreur: 'coup_invalide' };
+        }
+        return {
+            etat: etat.phase === 'devine' ? reveler(etat) : suivante(),
+        };
+    }
+    if (!attendus(etat).includes(joueur)) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    if (etat.phase === 'revelation') {
+        return type === 'suite'
+            ? { etat: suivante() }
+            : { erreur: 'coup_invalide' };
+    }
+    const lat = lireChamp(coup, 'lat');
+    const lon = lireChamp(coup, 'lon');
+    if (
+        type !== 'deviner' ||
+        typeof lat !== 'number' ||
+        typeof lon !== 'number' ||
+        !(Math.abs(lat) <= 90) ||
+        !(Math.abs(lon) <= 180)
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const reponses = { ...etat.reponses, [joueur]: { lat, lon } };
+    const repondu = { ...etat, reponses };
+    return {
+        etat:
+            Object.keys(reponses).length === etat.ordre.length
+                ? reveler(repondu)
+                : repondu,
+    };
+}
+
+function attendus(etat: EtatGeo): string[] {
+    if (etat.phase === 'devine') {
+        return etat.ordre.filter((joueur) => !(joueur in etat.reponses));
+    }
+    return etat.phase === 'revelation' ? etat.ordre : [];
+}
+
+function echeance(etat: EtatGeo): Echeance | null {
+    if (etat.phase === 'fini') {
+        return null;
+    }
+    return {
+        cle: `${etat.phase}-${String(etat.manche)}`,
+        delaiMs:
+            etat.phase === 'devine'
+                ? DELAI_DEVINE_GEO_MS
+                : DELAI_REVELATION_GEO_MS,
+        joueur: ARBITRE,
+        coup: { type: 'temps' },
+    };
+}
+
+export const geoFlair = definirJeu<EtatGeo>({
+    id: 'geo-flair',
+    nom: 'Géo-Flair',
+    joueursMin: 1,
+    joueursMax: 8,
+    creer: (joueurs, alea) =>
+        nouvelleManche(
+            {
+                ordre: joueurs,
+                phase: 'devine',
+                manche: 0,
+                lieu: 0,
+                dejaVus: [],
+                reponses: {},
+                points: Object.fromEntries(
+                    joueurs.map((joueur) => [joueur, 0]),
+                ),
+                gains: {},
+            },
+            alea,
+        ),
+    jouer,
+    attendus,
+    classement: (etat) =>
+        etat.phase === 'fini'
+            ? [...etat.ordre].sort(
+                  (a, b) =>
+                      (etat.points[b] as number) - (etat.points[a] as number),
+              )
+            : null,
+    vuePublique: (etat) => {
+        const revele = etat.phase !== 'devine';
+        const lieu = lieuDe(etat);
+        return {
+            phase: etat.phase,
+            manche: etat.manche,
+            manches: MANCHES_GEO,
+            photo: etat.lieu,
+            repondu: Object.keys(etat.reponses),
+            lieu: revele ? lieu : null,
+            reponses: revele
+                ? Object.fromEntries(
+                      Object.entries(etat.reponses).map(([joueur, reponse]) => [
+                          joueur,
+                          {
+                              ...reponse,
+                              km: Math.round(distanceKm(reponse, lieu)),
+                          },
+                      ]),
+                  )
+                : null,
+            points: etat.points,
+            gains: etat.gains,
+        };
+    },
+    vuePrivee: (etat, joueur) => ({
+        reponse: etat.reponses[joueur] ?? null,
+    }),
+    coupAutomatique: (etat) =>
+        etat.phase === 'revelation' ? { type: 'suite' } : null,
+    echeance,
+});
