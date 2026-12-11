@@ -331,11 +331,10 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 - À son tour : lancer deux dés. Chaque terrain qui porte ce numéro donne une ressource par colonie voisine, deux par ville. La banque a 19 cartes de chaque ressource : si elle ne peut pas servir tout le monde, personne ne reçoit cette ressource, sauf s'il n'y a qu'un seul preneur.
 - Sur un 7, qui a plus de 7 cartes en défausse la moitié, puis le joueur déplace le goéland : le terrain choisi ne produit plus, et il chipe une carte au hasard à un joueur qui y a un bâtiment.
 - Coûts : route (bois, argile), colonie (bois, argile, laine, blé), ville (2 blé, 3 minerai), carte de progrès (laine, blé, minerai). Chacun a 15 routes, 5 colonies et 4 villes.
-- Commerce : 4 contre 1 avec la banque, 3 contre 1 ou 2 contre 1 depuis un port ; ou une offre faite à tous, que le premier joueur qui accepte conclut.
-- Cartes de progrès (25) : 14 garde-côtes (déplacer le goéland), 5 merveilles (1 point caché), 2 chantiers (2 routes offertes), 2 trouvailles (2 ressources de la banque), 2 monopoles. Une seule carte par tour, jamais celle qu'on vient d'acheter.
+- Commerce : 4 contre 1 avec la banque, 3 contre 1 ou 2 contre 1 depuis un port. Entre joueurs, le joueur du tour fait une offre à tous ; chacun accepte, refuse ou répond par une contre-offre, et peut changer d'avis tant que l'offre est ouverte. Le joueur du tour conclut avec celui qu'il choisit, ou retire son offre. On ne commerce qu'avec le joueur du tour.
+- Cartes de progrès (25) : 14 garde-côtes (déplacer le goéland), 5 merveilles (1 point caché), 2 chantiers (2 routes offertes), 2 trouvailles (2 ressources de la banque), 2 monopoles. Une seule carte par tour, avant ou après les dés, jamais celle qu'on vient d'acheter.
 - Points : 1 par colonie, 2 par ville, 2 pour la plus longue route (5 chemins au moins, coupée par la colonie d'un autre), 2 pour la plus grande garde (3 garde-côtes au moins), 1 par merveille. Il faut les dépasser pour les prendre ; à égalité après une coupure, plus personne ne les a.
-- Écarts assumés : avant de lancer les dés, la seule carte jouable est le garde-côte ; une offre d'échange s'adresse à tous, sans contre-offre.
-- Coup automatique : fonder au premier emplacement libre, lancer les dés, défausser les premières cartes, déplacer le goéland, refuser un échange, finir son tour.
+- Coup automatique : fonder au premier emplacement libre, lancer les dés, défausser les premières cartes, déplacer le goéland, refuser un échange (ou retirer le sien), finir son tour.
 
 ## Dictionnaire
 

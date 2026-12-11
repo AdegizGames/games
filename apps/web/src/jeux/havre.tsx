@@ -9,6 +9,13 @@ type Main = Record<Ressource, number>;
 type Progres = 'chevalier' | 'point' | 'routes' | 'invention' | 'monopole';
 type Genre = 'sommet' | 'arete' | 'hex';
 
+interface Termes {
+    donne: Main;
+    recoit: Main;
+}
+
+type Reponse = 'accepte' | 'refuse' | Termes;
+
 interface Evenement {
     type: string;
     joueur: string;
@@ -55,7 +62,7 @@ interface VuePublique {
     aDefausser: Record<string, number>;
     victimes: string[];
     routesGratuites: number;
-    offre: { donne: Main; recoit: Main; refus: string[] } | null;
+    offre: (Termes & { reponses: Record<string, Reponse> }) | null;
     journal: Evenement[];
     gagnant: string | null;
 }
@@ -573,11 +580,14 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
     const monTour = tour === id;
     const actions = monTour && phase === 'actions';
     const libre = actions && vue.routesGratuites === 0;
+    const avantDes = monTour && phase === 'lancer' && vue.routesGratuites === 0;
+    const cartesPermises = libre || avantDes;
+    const maReponse = vue.offre?.reponses[id];
     const { coups, main } = prive;
     const du = phase === 'defausse' ? (vue.aDefausser[id] ?? 0) : 0;
     const offre = phase === 'echange' ? vue.offre : null;
     const fondation = monTour && phase === 'fondation';
-    const trace = fondation || (actions && vue.routesGratuites > 0);
+    const trace = fondation || (monTour && vue.routesGratuites > 0);
     const sommets = [
         ...(fondation || chantier === 'colonie' ? coups.colonies : []),
         ...(chantier === 'ville' ? coups.villes : []),
@@ -636,7 +646,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
             {monTour && phase === 'voleur' && (
                 <p class="text-sm">Touche le terrain où envoyer le goéland.</p>
             )}
-            {monTour && phase === 'lancer' && (
+            {avantDes && panneau === null && (
                 <Bouton
                     surClic={() => {
                         coup({ type: 'lancer' });
@@ -686,6 +696,50 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                         {enToutesLettres(offre.donne)} contre{' '}
                         {enToutesLettres(offre.recoit)}.
                     </p>
+                    {monTour &&
+                        joueurs
+                            .filter((joueur) => joueur.id !== id)
+                            .map((joueur) => {
+                                const reponse = offre.reponses[joueur.id];
+                                const termes =
+                                    reponse === 'accepte' ? offre : reponse;
+                                return (
+                                    <div
+                                        key={joueur.id}
+                                        class="flex items-center justify-between gap-2"
+                                    >
+                                        <span>
+                                            <span class="font-semibold">
+                                                {joueur.pseudo}
+                                            </span>{' '}
+                                            {reponse === undefined &&
+                                                'réfléchit…'}
+                                            {reponse === 'refuse' && 'refuse.'}
+                                            {reponse === 'accepte' &&
+                                                'accepte.'}
+                                            {typeof reponse === 'object' &&
+                                                `propose plutôt : tu donnes ${enToutesLettres(reponse.donne)} contre ${enToutesLettres(reponse.recoit)}.`}
+                                        </span>
+                                        {typeof termes === 'object' && (
+                                            <Bouton
+                                                desactive={RESSOURCES.some(
+                                                    (ressource) =>
+                                                        main[ressource] <
+                                                        termes.donne[ressource],
+                                                )}
+                                                surClic={() => {
+                                                    coup({
+                                                        type: 'conclure',
+                                                        avec: joueur.id,
+                                                    });
+                                                }}
+                                            >
+                                                Conclure
+                                            </Bouton>
+                                        )}
+                                    </div>
+                                );
+                            })}
                     {monTour && (
                         <Bouton
                             variante="discret"
@@ -696,8 +750,16 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                             Retirer mon offre
                         </Bouton>
                     )}
-                    {!monTour && !offre.refus.includes(id) && (
-                        <div class="flex gap-2">
+                    {!monTour && maReponse !== undefined && (
+                        <p class="font-semibold">
+                            {maReponse === 'accepte' && 'Tu acceptes.'}
+                            {maReponse === 'refuse' && 'Tu refuses.'}
+                            {typeof maReponse === 'object' &&
+                                `Ta contre-offre : tu donnes ${enToutesLettres(maReponse.recoit)} contre ${enToutesLettres(maReponse.donne)}.`}
+                        </p>
+                    )}
+                    {!monTour && panneau !== 'offre' && (
+                        <div class="flex flex-wrap gap-2">
                             <Bouton
                                 variante="discret"
                                 surClic={() => {
@@ -705,6 +767,14 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                                 }}
                             >
                                 Refuser
+                            </Bouton>
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    ouvrir('offre');
+                                }}
+                            >
+                                Contre-offre
                             </Bouton>
                             <Bouton
                                 desactive={RESSOURCES.some(
@@ -720,9 +790,50 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                             </Bouton>
                         </div>
                     )}
+                    {!monTour && panneau === 'offre' && (
+                        <div class="flex flex-col gap-2">
+                            <p class="font-semibold">Tu donnes</p>
+                            <Compteurs
+                                valeurs={donne}
+                                maximums={main}
+                                surChangement={setDonne}
+                            />
+                            <p class="font-semibold">Tu demandes</p>
+                            <Compteurs
+                                valeurs={recoit}
+                                surChangement={setRecoit}
+                            />
+                            <div class="flex gap-2">
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        ouvrir(null);
+                                    }}
+                                >
+                                    Retour
+                                </Bouton>
+                                <Bouton
+                                    desactive={
+                                        total(donne) === 0 ||
+                                        total(recoit) === 0
+                                    }
+                                    surClic={() => {
+                                        coup({
+                                            type: 'contrer',
+                                            donne: recoit,
+                                            recoit: donne,
+                                        });
+                                        ouvrir(null);
+                                    }}
+                                >
+                                    Envoyer
+                                </Bouton>
+                            </div>
+                        </div>
+                    )}
                 </div>
             )}
-            {actions && vue.routesGratuites > 0 && (
+            {monTour && vue.routesGratuites > 0 && (
                 <p class="text-sm">
                     Touche un chemin blanc : encore {vue.routesGratuites} route
                     {vue.routesGratuites > 1 ? 's' : ''} offerte
@@ -797,32 +908,24 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     </div>
                 </div>
             )}
-            {monTour &&
-                (phase === 'lancer' || libre) &&
+            {cartesPermises &&
                 panneau === null &&
                 !prive.carteJouee &&
-                jouables
-                    .filter(
-                        (carte) => phase === 'actions' || carte === 'chevalier',
-                    )
-                    .map((carte) => (
-                        <Bouton
-                            key={carte}
-                            variante="discret"
-                            surClic={() => {
-                                if (
-                                    carte === 'invention' ||
-                                    carte === 'monopole'
-                                ) {
-                                    ouvrir(carte);
-                                } else {
-                                    coup({ type: carte });
-                                }
-                            }}
-                        >
-                            Jouer {PROGRES[carte]}
-                        </Bouton>
-                    ))}
+                jouables.map((carte) => (
+                    <Bouton
+                        key={carte}
+                        variante="discret"
+                        surClic={() => {
+                            if (carte === 'invention' || carte === 'monopole') {
+                                ouvrir(carte);
+                            } else {
+                                coup({ type: carte });
+                            }
+                        }}
+                    >
+                        Jouer {PROGRES[carte]}
+                    </Bouton>
+                ))}
             {(prive.cartes.length > 0 || prive.nouvelles.length > 0) && (
                 <p class="text-xs text-ardoise">
                     Tes cartes :{' '}
@@ -889,7 +992,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     </Bouton>
                 </div>
             )}
-            {libre && panneau === 'invention' && (
+            {cartesPermises && panneau === 'invention' && (
                 <div class="flex flex-col gap-2">
                     <Choix
                         titre="Première ressource"
@@ -915,7 +1018,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     </Bouton>
                 </div>
             )}
-            {libre && panneau === 'monopole' && (
+            {cartesPermises && panneau === 'monopole' && (
                 <Choix
                     titre="Tous les joueurs te donnent leur…"
                     choisie={null}
@@ -925,7 +1028,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     }}
                 />
             )}
-            {libre && panneau !== null && (
+            {cartesPermises && panneau !== null && (
                 <Bouton
                     variante="discret"
                     surClic={() => {

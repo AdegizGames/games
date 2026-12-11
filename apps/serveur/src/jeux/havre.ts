@@ -177,10 +177,15 @@ export interface Evenement {
     montant?: number;
 }
 
-export interface Offre {
+export interface Termes {
     donne: Main;
     recoit: Main;
-    refus: string[];
+}
+
+export type Reponse = 'accepte' | 'refuse' | Termes;
+
+export interface Offre extends Termes {
+    reponses: Record<string, Reponse>;
 }
 
 export interface EtatHavre {
@@ -790,29 +795,69 @@ function commercer(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
     };
 }
 
-function proposer(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
+function lireTermes(coup: unknown): Termes | null {
     const donne = lireMain(lireChamp(coup, 'donne'));
     const recoit = lireMain(lireChamp(coup, 'recoit'));
-    if (
-        donne === null ||
+    return donne === null ||
         recoit === null ||
         total(donne) === 0 ||
         total(recoit) === 0 ||
         RESSOURCES.some(
             (ressource) => donne[ressource] > 0 && recoit[ressource] > 0,
         )
-    ) {
+        ? null
+        : { donne, recoit };
+}
+
+function proposer(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
+    const termes = lireTermes(coup);
+    if (termes === null) {
         return { erreur: 'coup_invalide' };
     }
-    return contient(mainDe(etat, etat.tour), donne)
+    return contient(mainDe(etat, etat.tour), termes.donne)
         ? {
               etat: {
                   ...etat,
                   phase: 'echange',
-                  offre: { donne, recoit, refus: [] },
+                  offre: { ...termes, reponses: {} },
               },
           }
         : { erreur: 'ressources_insuffisantes' };
+}
+
+function termesAvec(etat: EtatHavre, joueur: string): Termes | null {
+    const offre = etat.offre as Offre;
+    const reponse = etat.ordre.includes(joueur)
+        ? offre.reponses[joueur]
+        : undefined;
+    if (reponse === undefined || reponse === 'refuse') {
+        return null;
+    }
+    return reponse === 'accepte' ? offre : reponse;
+}
+
+function conclureEchange(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
+    const joueur = etat.tour;
+    const avec = lireChamp(coup, 'avec') as string;
+    const termes = termesAvec(etat, avec);
+    if (lireChamp(coup, 'type') !== 'conclure' || termes === null) {
+        return { erreur: 'coup_invalide' };
+    }
+    if (
+        !contient(mainDe(etat, joueur), termes.donne) ||
+        !contient(mainDe(etat, avec), termes.recoit)
+    ) {
+        return { erreur: 'ressources_insuffisantes' };
+    }
+    const fermee: EtatHavre = { ...etat, offre: null, phase: 'actions' };
+    const aller = donner(fermee, joueur, avec, termes.donne);
+    return {
+        etat: noter(donner(aller, avec, joueur, termes.recoit), {
+            type: 'echange',
+            joueur,
+            autre: avec,
+        }),
+    };
 }
 
 function repondre(
@@ -826,33 +871,35 @@ function repondre(
     if (joueur === etat.tour) {
         return type === 'annuler'
             ? { etat: fermee }
-            : { erreur: 'coup_invalide' };
+            : conclureEchange(etat, coup);
     }
-    if (offre.refus.includes(joueur) || !etat.ordre.includes(joueur)) {
+    if (!etat.ordre.includes(joueur)) {
         return { erreur: 'pas_ton_tour' };
     }
-    if (type === 'refuser') {
-        const refus = [...offre.refus, joueur];
-        return {
-            etat:
-                refus.length === etat.ordre.length - 1
-                    ? fermee
-                    : { ...etat, offre: { ...offre, refus } },
-        };
+    const contre = lireTermes(coup);
+    const voulus = { accepter: offre.recoit, contrer: contre?.recoit };
+    if (type !== 'refuser') {
+        const demande = voulus[type as 'accepter' | 'contrer'];
+        if (demande === undefined) {
+            return { erreur: 'coup_invalide' };
+        }
+        if (!contient(mainDe(etat, joueur), demande)) {
+            return { erreur: 'ressources_insuffisantes' };
+        }
     }
-    if (type !== 'accepter') {
-        return { erreur: 'coup_invalide' };
-    }
-    if (!contient(mainDe(etat, joueur), offre.recoit)) {
-        return { erreur: 'ressources_insuffisantes' };
-    }
-    const aller = donner(fermee, etat.tour, joueur, offre.donne);
+    const reponses: Record<string, Reponse> = {
+        ...offre.reponses,
+        [joueur]: { refuser: 'refuse', accepter: 'accepte', contrer: contre }[
+            type as 'refuser' | 'accepter' | 'contrer'
+        ] as Reponse,
+    };
+    const tousRefusent = etat.ordre.every(
+        (autre) => autre === etat.tour || reponses[autre] === 'refuse',
+    );
     return {
-        etat: noter(donner(aller, joueur, etat.tour, offre.recoit), {
-            type: 'echange',
-            joueur: etat.tour,
-            autre: joueur,
-        }),
+        etat: tousRefusent
+            ? fermee
+            : { ...etat, offre: { ...offre, reponses } },
     };
 }
 
@@ -958,10 +1005,17 @@ function jouer(
     if (etat.phase === 'actions') {
         return conclure(agir(etat, coup));
     }
+    if (etat.routesGratuites > 0) {
+        return type === 'route'
+            ? conclure(
+                  construire(etat, 'route', lireChamp(coup, 'arete') as number),
+              )
+            : { erreur: 'coup_invalide' };
+    }
     if (type === 'lancer') {
         return conclure({ etat: lancer(etat, alea) });
     }
-    return type === 'chevalier'
+    return JOUABLES.includes(type as CarteProgres)
         ? conclure(jouerCarte(etat, coup))
         : { erreur: 'coup_invalide' };
 }
@@ -973,13 +1027,14 @@ function attendus(etat: EtatHavre): string[] {
     if (etat.phase === 'defausse') {
         return Object.keys(etat.aDefausser);
     }
-    return etat.phase === 'echange'
-        ? etat.ordre.filter(
-              (joueur) =>
-                  joueur !== etat.tour &&
-                  !(etat.offre as Offre).refus.includes(joueur),
-          )
-        : [etat.tour];
+    if (etat.phase !== 'echange') {
+        return [etat.tour];
+    }
+    const { reponses } = etat.offre as Offre;
+    const muets = etat.ordre.filter(
+        (joueur) => joueur !== etat.tour && reponses[joueur] === undefined,
+    );
+    return muets.length > 0 ? muets : [etat.tour];
 }
 
 function coupsPossibles(etat: EtatHavre, joueur: string) {
@@ -992,7 +1047,8 @@ function coupsPossibles(etat: EtatHavre, joueur: string) {
             ? { ...rien, colonies: coloniesPossibles(etat, joueur) }
             : { ...rien, routes: routesPossibles(etat, joueur) };
     }
-    if (etat.phase !== 'actions') {
+    const avantLancer = etat.phase === 'lancer' && etat.routesGratuites > 0;
+    if (etat.phase !== 'actions' && !avantLancer) {
         return rien;
     }
     const cartes = mainDe(etat, joueur);
@@ -1146,7 +1202,7 @@ export const havre = definirJeu<EtatHavre>({
             return { type: 'defausser', cartes };
         }
         if (etat.phase === 'echange') {
-            return { type: 'refuser' };
+            return { type: joueur === etat.tour ? 'annuler' : 'refuser' };
         }
         if (etat.phase === 'fondation') {
             return etat.fondation.colonie === null
@@ -1159,11 +1215,9 @@ export const havre = definirJeu<EtatHavre>({
         if (etat.phase === 'vol') {
             return { type: 'voler', cible: victimes(etat)[0] };
         }
-        if (etat.phase === 'lancer') {
-            return { type: 'lancer' };
+        if (etat.routesGratuites > 0) {
+            return { type: 'route', arete: coups.routes[0] };
         }
-        return etat.routesGratuites > 0
-            ? { type: 'route', arete: coups.routes[0] }
-            : { type: 'finir' };
+        return { type: etat.phase === 'lancer' ? 'lancer' : 'finir' };
     },
 });
