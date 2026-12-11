@@ -1,17 +1,21 @@
 import { relative, sep } from 'node:path';
 import fastifyCookie from '@fastify/cookie';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import Fastify, {
     type FastifyInstance,
     type FastifyReply,
     type FastifyRequest,
 } from 'fastify';
-import { type Bd, transaction } from './bd.ts';
+import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
+    type Appareil,
     type Compte,
+    type CompteConnecte,
     DUREE_SESSION_JOURS,
     type Role,
     compteDeSession,
+    compteParId,
     consommerInvitation,
     creerCompte,
     creerInvitation,
@@ -25,16 +29,22 @@ import {
     supprimerSession,
     trouverCompte,
 } from './comptes.ts';
+import {
+    approuverJumelage,
+    consommerJumelage,
+    creerJumelage,
+} from './jumelage.ts';
 import { LimiteTentatives, cleLimite } from './limite.ts';
 import {
     genererJeton,
     hacherMotDePasse,
     verifierMotDePasse,
 } from './securite.ts';
+import { brancherTempsReel } from './temps-reel.ts';
 
 declare module 'fastify' {
     interface FastifyRequest {
-        compte: Compte | null;
+        compte: CompteConnecte | null;
     }
 }
 
@@ -42,6 +52,7 @@ export interface OptionsApp {
     dossierWeb: string;
     bd: Bd;
     maintenant?: () => number;
+    delaiFermetureSalleMs?: number;
 }
 
 export const PAGES_CLIENT = [
@@ -50,11 +61,14 @@ export const PAGES_CLIENT = [
     '/connexion',
     '/inscription',
     '/admin',
+    '/jumeler',
 ] as const;
 
 export const TEMOIN = 'session';
 export const TENTATIVES_MAX = 5;
 export const FENETRE_TENTATIVES_MS = 15 * 60 * 1000;
+export const JUMELAGES_MAX = 20;
+export const DELAI_FERMETURE_SALLE_MS = 60 * 1000;
 
 const CSP = [
     "default-src 'self'",
@@ -108,6 +122,20 @@ const CORPS_INVITATION = {
     properties: { role: { type: 'string', enum: ['admin', 'joueur'] } },
 } as const;
 
+const CORPS_SECRET = {
+    type: 'object',
+    required: ['secret'],
+    additionalProperties: false,
+    properties: { secret: texte(1, 100) },
+} as const;
+
+const CORPS_CODE = {
+    type: 'object',
+    required: ['code'],
+    additionalProperties: false,
+    properties: { code: texte(1, 20) },
+} as const;
+
 const PARAMETRE_ID = {
     type: 'object',
     required: ['id'],
@@ -131,11 +159,12 @@ function memeOrigine(origine: string, hote: string): boolean {
     }
 }
 
-function profil(compte: Compte) {
+function profil(compte: Compte, appareil: Appareil) {
     return {
         pseudo: compte.pseudo,
         courriel: compte.courriel,
         role: compte.role,
+        appareil,
     };
 }
 
@@ -145,9 +174,21 @@ async function exigerConnexion(requete: FastifyRequest, reponse: FastifyReply) {
     }
 }
 
+async function exigerPersonnel(requete: FastifyRequest, reponse: FastifyReply) {
+    if (requete.compte?.appareil !== 'personnel') {
+        return reponse.code(403).send({ erreur: 'interdit' });
+    }
+}
+
 async function exigerAdmin(requete: FastifyRequest, reponse: FastifyReply) {
     if (requete.compte?.role !== 'admin') {
         return reponse.code(403).send({ erreur: 'interdit' });
+    }
+}
+
+async function exigerOrigine(requete: FastifyRequest, reponse: FastifyReply) {
+    if (!memeOrigine(requete.headers.origin ?? '', requete.host)) {
+        return reponse.code(403).send({ erreur: 'origine' });
     }
 }
 
@@ -159,9 +200,15 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
         FENETRE_TENTATIVES_MS,
         options.maintenant ?? Date.now,
     );
+    const limiteJumelages = new LimiteTentatives(
+        JUMELAGES_MAX,
+        FENETRE_TENTATIVES_MS,
+        options.maintenant ?? Date.now,
+    );
     const leurre = await hacherMotDePasse(genererJeton());
 
     await app.register(fastifyCookie);
+    await app.register(fastifyWebsocket, { options: { maxPayload: 2048 } });
     app.decorateRequest('compte', null);
 
     app.addHook('onRequest', async (requete, reponse) => {
@@ -203,8 +250,10 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
         requete: FastifyRequest,
         reponse: FastifyReply,
         compte: Compte,
+        appareil: Appareil,
+        requeteur: Requeteur = bd,
     ) {
-        const jeton = await creerSession(bd, compte.id);
+        const jeton = await creerSession(requeteur, compte.id, appareil);
         reponse.setCookie(TEMOIN, jeton, {
             path: '/',
             httpOnly: true,
@@ -212,7 +261,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
             secure: requete.protocol === 'https',
             maxAge: DUREE_SESSION_JOURS * 24 * 60 * 60,
         });
-        return profil(compte);
+        return profil(compte, appareil);
     }
 
     await app.register(
@@ -257,7 +306,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     }
                     limite.annuler(cle);
                     await purgerSessions(bd);
-                    return ouvrirSession(requete, reponse, compte);
+                    return ouvrirSession(requete, reponse, compte, 'personnel');
                 },
             );
 
@@ -270,7 +319,10 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
             });
 
             api.get('/moi', { preHandler: exigerConnexion }, async (requete) =>
-                profil(requete.compte as Compte),
+                profil(
+                    requete.compte as CompteConnecte,
+                    (requete.compte as CompteConnecte).appareil,
+                ),
             );
 
             api.post<{ Body: { jeton: string } }>(
@@ -322,14 +374,14 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                         return cree;
                     });
                     reponse.code(201);
-                    return ouvrirSession(requete, reponse, compte);
+                    return ouvrirSession(requete, reponse, compte, 'personnel');
                 },
             );
 
             api.post<{ Body: { role?: Role } }>(
                 '/invitations',
                 {
-                    preHandler: [exigerConnexion, exigerAdmin],
+                    preHandler: [exigerConnexion, exigerPersonnel, exigerAdmin],
                     schema: { body: CORPS_INVITATION },
                 },
                 async (requete, reponse) => {
@@ -344,14 +396,14 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
 
             api.get(
                 '/invitations',
-                { preHandler: [exigerConnexion, exigerAdmin] },
+                { preHandler: [exigerConnexion, exigerPersonnel, exigerAdmin] },
                 async () => listerInvitations(bd),
             );
 
             api.delete<{ Params: { id: string } }>(
                 '/invitations/:id',
                 {
-                    preHandler: [exigerConnexion, exigerAdmin],
+                    preHandler: [exigerConnexion, exigerPersonnel, exigerAdmin],
                     schema: { params: PARAMETRE_ID },
                 },
                 async (requete, reponse) => {
@@ -362,6 +414,68 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     return reponse.code(revoquee ? 204 : 404).send();
                 },
             );
+
+            api.post('/tele/jumelages', async (requete, reponse) => {
+                const cle = cleLimite(requete.ip);
+                if (limiteJumelages.bloque(cle)) {
+                    throw new ErreurMetier(429, 'trop_de_tentatives');
+                }
+                limiteJumelages.echec(cle);
+                return reponse.code(201).send(await creerJumelage(bd));
+            });
+
+            api.post<{ Body: { secret: string } }>(
+                '/tele/jumelages/etat',
+                { schema: { body: CORPS_SECRET } },
+                async (requete, reponse) => {
+                    return transaction(bd, async (tx) => {
+                        const issue = await consommerJumelage(
+                            tx,
+                            requete.body.secret,
+                        );
+                        if (issue.etat !== 'approuve') {
+                            return issue;
+                        }
+                        return {
+                            etat: issue.etat,
+                            profil: await ouvrirSession(
+                                requete,
+                                reponse,
+                                await compteParId(tx, issue.compteId),
+                                'tele',
+                                tx,
+                            ),
+                        };
+                    });
+                },
+            );
+
+            api.post<{ Body: { code: string } }>(
+                '/tele/jumelages/approuver',
+                {
+                    preHandler: [exigerConnexion, exigerPersonnel],
+                    schema: { body: CORPS_CODE },
+                },
+                async (requete, reponse) => {
+                    const { id } = requete.compte as CompteConnecte;
+                    const cle = `jumelage:${id}`;
+                    if (limite.bloque(cle)) {
+                        throw new ErreurMetier(429, 'trop_de_tentatives');
+                    }
+                    if (!(await approuverJumelage(bd, requete.body.code, id))) {
+                        limite.echec(cle);
+                        throw new ErreurMetier(404, 'code_inconnu');
+                    }
+                    return reponse.code(204).send();
+                },
+            );
+
+            brancherTempsReel(api, {
+                gardes: [exigerConnexion, exigerOrigine],
+                maintenant: options.maintenant ?? Date.now,
+                delaiFermetureSalleMs:
+                    options.delaiFermetureSalleMs ?? DELAI_FERMETURE_SALLE_MS,
+            });
         },
         { prefix: '/api' },
     );

@@ -4,11 +4,12 @@ import { Accueil } from './pages/accueil';
 import { Admin } from './pages/admin';
 import { Connexion } from './pages/connexion';
 import { Inscription } from './pages/inscription';
+import { Jumeler } from './pages/jumeler';
 import { Manette } from './pages/manette';
 import { Tele } from './pages/tele';
 import { Page } from './ui';
 
-const SUITES_PERMISES = new Set(['/', '/tele', '/manette', '/admin']);
+const SUITES_PERMISES = new Set(['/', '/manette', '/admin', '/jumeler']);
 
 type Session =
     | { statut: 'chargement' }
@@ -22,7 +23,7 @@ function suiteDemandee(): string {
 
 export function App({ chemin }: { chemin: string }) {
     const [session, setSession] = useState<Session>({ statut: 'chargement' });
-    const publique = chemin === '/inscription';
+    const publique = chemin === '/inscription' || chemin === '/tele';
 
     useEffect(() => {
         if (publique) {
@@ -38,6 +39,9 @@ export function App({ chemin }: { chemin: string }) {
         );
     }, [publique]);
 
+    if (chemin === '/tele') {
+        return <Tele />;
+    }
     if (publique) {
         return <Inscription jeton={window.location.hash.slice(1)} />;
     }
@@ -54,24 +58,28 @@ export function App({ chemin }: { chemin: string }) {
         if (chemin !== '/connexion') {
             const suite = SUITES_PERMISES.has(chemin) ? chemin : '/';
             window.location.replace(
-                `/connexion?suite=${encodeURIComponent(suite)}`,
+                `/connexion?suite=${encodeURIComponent(suite)}${window.location.hash}`,
             );
             return null;
         }
-        return <Connexion suite={suiteDemandee()} />;
+        return <Connexion suite={suiteDemandee() + window.location.hash} />;
     }
 
     if (chemin === '/connexion') {
-        window.location.replace(suiteDemandee());
+        window.location.replace(suiteDemandee() + window.location.hash);
         return null;
     }
-    if (chemin === '/tele') {
-        return <Tele />;
-    }
     if (chemin === '/manette') {
-        return <Manette />;
+        return <Manette profil={session.profil} />;
     }
-    if (chemin === '/admin' && session.profil.role === 'admin') {
+    if (chemin === '/jumeler' && session.profil.appareil === 'personnel') {
+        return <Jumeler />;
+    }
+    if (
+        chemin === '/admin' &&
+        session.profil.role === 'admin' &&
+        session.profil.appareil === 'personnel'
+    ) {
         return <Admin />;
     }
     return <Accueil profil={session.profil} />;

@@ -11,6 +11,13 @@ export interface Compte {
     role: Role;
 }
 
+export type Appareil = 'personnel' | 'tele';
+
+export interface CompteConnecte extends Compte {
+    appareil: Appareil;
+    sessionId: string;
+}
+
 export interface Invitation {
     id: string;
     role: Role;
@@ -66,14 +73,23 @@ export async function creerCompte(
     return rows[0] as Compte;
 }
 
+export async function compteParId(bd: Requeteur, id: string): Promise<Compte> {
+    const { rows } = await bd.query<Compte>(
+        `SELECT ${COLONNES_COMPTE} FROM comptes WHERE id = $1`,
+        [id],
+    );
+    return rows[0] as Compte;
+}
+
 export async function creerSession(
     bd: Requeteur,
     compteId: string,
+    appareil: Appareil,
 ): Promise<string> {
     const jeton = genererJeton();
     await bd.query(
-        `INSERT INTO sessions (jeton_hache, compte_id, expire_le) VALUES ($1, $2, now() + make_interval(days => $3))`,
-        [hacherJeton(jeton), compteId, DUREE_SESSION_JOURS],
+        `INSERT INTO sessions (jeton_hache, compte_id, appareil, expire_le) VALUES ($1, $2, $3, now() + make_interval(days => $4))`,
+        [hacherJeton(jeton), compteId, appareil, DUREE_SESSION_JOURS],
     );
     return jeton;
 }
@@ -81,9 +97,9 @@ export async function creerSession(
 export async function compteDeSession(
     bd: Requeteur,
     jeton: string,
-): Promise<Compte | null> {
-    const { rows } = await bd.query<Compte>(
-        `SELECT c.id, c.pseudo, c.courriel, c.mot_de_passe AS "motDePasse", c.role FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.jeton_hache = $1 AND s.expire_le > now()`,
+): Promise<CompteConnecte | null> {
+    const { rows } = await bd.query<CompteConnecte>(
+        `SELECT c.id, c.pseudo, c.courriel, c.mot_de_passe AS "motDePasse", c.role, s.appareil, s.jeton_hache AS "sessionId" FROM sessions s JOIN comptes c ON c.id = s.compte_id WHERE s.jeton_hache = $1 AND s.expire_le > now()`,
         [hacherJeton(jeton)],
     );
     return rows[0] ?? null;

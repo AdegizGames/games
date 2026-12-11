@@ -15,6 +15,9 @@ export interface AppEssai {
     dossierWeb: string;
     avancer: (ms: number) => void;
     inscrire: (pseudo: string, role?: Role) => Promise<Record<string, string>>;
+    jumeler: (
+        cookies: Record<string, string>,
+    ) => Promise<Record<string, string>>;
     fermer: () => Promise<void>;
 }
 
@@ -26,7 +29,9 @@ export function creerDossierWeb(): string {
     return dossier;
 }
 
-export async function ouvrirAppEssai(): Promise<AppEssai> {
+export async function ouvrirAppEssai(
+    options: { delaiFermetureSalleMs?: number } = {},
+): Promise<AppEssai> {
     const base = await ouvrirBdEssai();
     const dossierWeb = creerDossierWeb();
     let instant = 1_000_000;
@@ -34,6 +39,7 @@ export async function ouvrirAppEssai(): Promise<AppEssai> {
         dossierWeb,
         bd: base.bd,
         maintenant: () => instant,
+        ...options,
     });
     return {
         app,
@@ -58,6 +64,29 @@ export async function ouvrirAppEssai(): Promise<AppEssai> {
                 throw new Error(`Inscription refusée : ${reponse.body}`);
             }
             return { [TEMOIN]: reponse.cookies[0]?.value ?? '' };
+        },
+        jumeler: async (cookies) => {
+            const demande = await app.inject({
+                method: 'POST',
+                url: '/api/tele/jumelages',
+                payload: {},
+            });
+            const { code, secret } = demande.json<{
+                code: string;
+                secret: string;
+            }>();
+            await app.inject({
+                method: 'POST',
+                url: '/api/tele/jumelages/approuver',
+                payload: { code },
+                cookies,
+            });
+            const etat = await app.inject({
+                method: 'POST',
+                url: '/api/tele/jumelages/etat',
+                payload: { secret },
+            });
+            return { [TEMOIN]: etat.cookies[0]?.value ?? '' };
         },
         fermer: async () => {
             await app.close();
