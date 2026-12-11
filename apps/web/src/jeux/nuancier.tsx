@@ -101,7 +101,7 @@ export function EcranNuancier({ salle }: PropsEcran) {
                     return (
                         <span
                             key={nuance}
-                            class={`flex h-7 items-center justify-center ${nuance === vue.cible ? 'z-10 outline-4 outline-white' : ''} ${proche ? 'brightness-110' : ''}`}
+                            class={`flex h-7 items-center justify-center ${nuance === vue.cible ? 'z-10 outline-[0.25rem] outline-white' : ''} ${proche ? 'brightness-110' : ''}`}
                             style={{ backgroundColor: couleurDe(nuance) }}
                         >
                             {occupant !== undefined && (

@@ -243,7 +243,20 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - Le donneur précise alors en deux mots au plus, ou passe. S'il précise, chacun pose un second pion.
 - La nuance est révélée. Un pion pile dessus rapporte 3 points, un pion sur une case voisine (diagonales comprises) 2 points, un pion à deux cases 1 point. Le donneur marque 1 point par pion posé sur la nuance ou à côté.
 - Le plus de points à la fin gagne.
-- Coup automatique : un donneur absent ne donne pas de second indice ; rien n'est joué à la place d'un joueur absent, le temps s'en charge ; le tour suivant commence de lui-même après 15 secondes.
+- Coup automatique : un donneur absent ne donne pas de second indice ; rien n'est joué à la place d'un joueur absent, le temps s'en charge ; le tour suivant commence de lui-même après 15 secondes, ou dès qu'un joueur le demande.
+
+## Nuit au Village
+
+Des loups-garous se cachent parmi les villageois : ils dévorent un joueur chaque nuit, et le village en élimine un chaque jour. 5 à 12 joueurs. Le téléviseur fait le narrateur ; chacun garde son rôle secret sur son cellulaire.
+
+- Rôles : 1 loup-garou jusqu'à 5 joueurs, 2 de 6 à 8, 3 à partir de 9 ; une voyante ; une sorcière à partir de 6 joueurs ; un chasseur à partir de 7 ; les autres sont villageois.
+- **Nuit.** La voyante découvre le rôle d'un joueur. Les loups désignent chacun une proie : la plus désignée est attaquée (à égalité, la première dans l'ordre de la table). La sorcière apprend qui est attaqué ; elle peut le sauver avec sa potion de vie et tuer un joueur avec sa potion de mort, une seule fois chacune dans la partie.
+- Quand un rôle est mort, son moment de la nuit dure quand même quelques secondes, pour ne rien trahir.
+- **Jour.** Le téléviseur annonce les morts de la nuit et leur rôle. Le village débat (3 minutes, ou moins si la majorité des vivants demande le vote), puis chaque vivant vote contre un autre joueur. Le plus désigné est éliminé et son rôle révélé ; à égalité, personne ne l'est.
+- **Chasseur.** S'il meurt, de nuit comme de jour, il désigne un joueur qui meurt avec lui (30 secondes).
+- Le village gagne quand tous les loups-garous sont morts. Les loups gagnent dès qu'ils sont au moins aussi nombreux que les autres vivants.
+- Les morts ne parlent plus et ne votent plus.
+- Coup automatique : un joueur absent est tenu pour prêt au début et laisse passer les annonces ; aucun choix n'est fait à sa place, et chaque moment a sa limite de temps, après laquelle la partie avance sans lui.
 
 ## Dictionnaire
 
