@@ -155,6 +155,17 @@ Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire.
 - Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
 - Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes, ou dès qu'un joueur la demande.
 
+## Secoue-Lettres
+
+Seize dés à lettres secoués dans une grille de quatre sur quatre : chacun cherche des mots en suivant des lettres voisines. 1 à 8 joueurs, trois manches.
+
+- Un mot se trace de case en case, dans les huit directions, sans repasser par la même case. Il compte au moins 3 lettres et figure au dictionnaire ; accents ignorés.
+- 3 minutes par manche. Chacun écrit ses mots sur son cellulaire ; le serveur dit tout de suite si le mot est accepté. La manche s'arrête plus tôt si tout le monde a fini.
+- À la fin de la manche, un mot trouvé par plusieurs joueurs ne rapporte rien. Les autres valent 1 point pour 3 ou 4 lettres, 2 pour 5, 3 pour 6, 5 pour 7 et 11 pour 8 lettres ou plus.
+- Le téléviseur montre la grille et le nombre de mots de chacun, puis tous les mots à la fin de la manche.
+- Le plus de points après trois manches gagne.
+- Coup automatique : un joueur absent a fini sa recherche ; la manche suivante commence d'elle-même après 45 secondes, ou dès qu'un joueur la demande.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

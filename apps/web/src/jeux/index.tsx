@@ -5,6 +5,7 @@ import { EcranMot, ManetteMot } from './mot-mystere';
 import { EcranPoker, ManettePoker } from './poker-de-cuisine';
 import { EcranRami, ManetteRami } from './rami-des-fous';
 import { EcranSansPitie, ManetteSansPitie } from './sans-pitie';
+import { EcranSecoue, ManetteSecoue } from './secoue-lettres';
 import { EcranSerpents, ManetteSerpents } from './serpents-echelles';
 import { EcranTrou, ManetteTrou } from './trou-de-cul';
 
@@ -19,4 +20,5 @@ export const ECRANS_DE_JEU: Record<
     'poker-de-cuisine': { Ecran: EcranPoker, Manette: ManettePoker },
     'abece-choc': { Ecran: EcranAbece, Manette: ManetteAbece },
     'mot-mystere': { Ecran: EcranMot, Manette: ManetteMot },
+    'secoue-lettres': { Ecran: EcranSecoue, Manette: ManetteSecoue },
 };

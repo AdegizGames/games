@@ -98,6 +98,9 @@ const ERREURS: Record<string, string> = {
     longueur_invalide: "Ce mot n'a pas le bon nombre de lettres.",
     mot_inconnu: "Ce mot n'est pas dans le dictionnaire.",
     deja_essaye: 'Tu as déjà essayé ce mot.',
+    mot_trop_court: 'Il faut au moins 3 lettres.',
+    deja_trouve: 'Tu as déjà trouvé ce mot.',
+    pas_sur_la_grille: 'Ce mot ne se trace pas sur la grille.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
