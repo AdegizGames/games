@@ -9,6 +9,7 @@ import { EcranGribouillis, ManetteGribouillis } from './gribouillis';
 import { EcranMot, ManetteMot } from './mot-mystere';
 import { EcranNuancier, ManetteNuancier } from './nuancier';
 import { EcranVillage, ManetteVillage } from './nuit-au-village';
+import { EcranChalet, ManetteChalet } from './panique-au-chalet';
 import { EcranPoker, ManettePoker } from './poker-de-cuisine';
 import { EcranBac, ManetteBac } from './ptit-bac';
 import { EcranRami, ManetteRami } from './rami-des-fous';
@@ -40,5 +41,6 @@ export const ECRANS_DE_JEU: Record<
     'songe-creux': { Ecran: EcranSonge, Manette: ManetteSonge },
     'geo-flair': { Ecran: EcranGeo, Manette: ManetteGeo },
     courtepointe: { Ecran: EcranCourtepointe, Manette: ManetteCourtepointe },
+    'panique-au-chalet': { Ecran: EcranChalet, Manette: ManetteChalet },
     'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };
