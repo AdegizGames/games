@@ -78,6 +78,15 @@ describe('client web', () => {
         }
     });
 
+    it('sert le fichier qui relie le site à l’application Android', async () => {
+        const reponse = await essai.app.inject({
+            url: '/.well-known/assetlinks.json',
+        });
+        expect(reponse.statusCode).toBe(200);
+        expect(reponse.headers['content-type']).toContain('application/json');
+        expect(reponse.json()).toEqual([]);
+    });
+
     it('répond 404 pour un chemin inconnu', async () => {
         const reponse = await essai.app.inject({ url: '/inconnu' });
         expect(reponse.statusCode).toBe(404);

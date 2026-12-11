@@ -497,6 +497,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
     await app.register(fastifyStatic, {
         root: options.dossierWeb,
         cacheControl: false,
+        dotfiles: 'allow',
         setHeaders: (reponse, chemin) => {
             reponse.header(
                 'Cache-Control',

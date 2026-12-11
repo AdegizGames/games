@@ -16,6 +16,7 @@ Les fichiers utilisés sur le VPS sont dans [`deploy/`](../deploy) :
 | [`docker-compose.yml`](../deploy/docker-compose.yml)         | Conteneurs de production : application par digest, PostgreSQL et son volume |
 | [`env.production.example`](../deploy/env.production.example) | Modèle du `.env` de production, sans secret                                 |
 | [`cd-ssh.sh`](../deploy/cd-ssh.sh)                           | Commande forcée de la clé du CD, installée sous le nom `games-cd`           |
+| [`sauvegarder.sh`](../deploy/sauvegarder.sh)                 | Copie quotidienne de la base, installée sous le nom `games-sauvegarde`      |
 
 Les commandes se lancent dans WSL sur le poste (`poste$`) ou sur le VPS (`vps$`). Remplacer `<IP>` par l'adresse IPv4 du VPS.
 
@@ -168,13 +169,28 @@ Ouvrir le lien affiché, créer le compte, puis inviter les autres depuis `/admi
 
 ## 6. Sauvegarde de la base
 
-Les comptes vivent dans le volume Docker `games_bd`. Une copie à la demande :
+Les comptes vivent dans le volume Docker `games_bd`. [`deploy/sauvegarder.sh`](../deploy/sauvegarder.sh) en fait une copie compressée dans `/srv/games/sauvegardes/`, vérifie l'archive, refuse une copie anormalement petite et supprime les copies de plus de 14 jours. Il s'installe à la main, comme `games-cd`, avec une tâche quotidienne :
 
 ```bash
-vps$ cd /srv/games && docker compose exec -T bd pg_dump -U games games | gzip > ~/games-$(date +%F).sql.gz
+poste$ scp deploy/sauvegarder.sh ubuntu@<IP>:/tmp/sauvegarder.sh
+vps$ sudo install -o root -g root -m 0755 /tmp/sauvegarder.sh /usr/local/bin/games-sauvegarde && rm /tmp/sauvegarder.sh
+vps$ echo '17 4 * * * ubuntu /usr/local/bin/games-sauvegarde >> /srv/games/sauvegardes/journal.log 2>&1' | sudo tee /etc/cron.d/games-sauvegarde
+vps$ /usr/local/bin/games-sauvegarde
 ```
 
-Aucune sauvegarde automatique n'est en place pour l'instant.
+La dernière commande fait une première copie et crée le dossier. Chaque nuit à 4 h 17 (heure du VPS), `journal.log` reçoit une ligne par copie.
+
+Restaurer une copie : vérifier l'archive, copier d'abord l'état actuel, puis restaurer dans une seule transaction, application arrêtée. Si l'archive est abîmée ou si une instruction échoue, rien n'est modifié.
+
+```bash
+vps$ cd /srv/games && gzip -t sauvegardes/games-<date>.sql.gz
+vps$ /usr/local/bin/games-sauvegarde
+vps$ docker compose stop app
+vps$ gunzip -c sauvegardes/games-<date>.sql.gz | docker compose exec -T bd psql -U games -d games -v ON_ERROR_STOP=1 --single-transaction -c 'DROP SCHEMA public CASCADE; CREATE SCHEMA public;' -f -
+vps$ docker compose start app
+```
+
+Les copies restent sur le VPS : elles protègent d'une erreur de manipulation ou d'une migration ratée, pas de la perte du serveur. Une copie hors du VPS reste à mettre en place.
 
 ## Points de contrôle
 

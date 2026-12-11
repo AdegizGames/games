@@ -10,6 +10,7 @@ Plateforme de jeux privée d'Ariane De Guise, publiée sur [games.adegiz.com](ht
 Monorepo TypeScript (Node 22, npm workspaces) :
 
 - `apps/serveur` : serveur Fastify et PostgreSQL. Il gère les comptes, fait autorité sur l'état des parties et sert le client web.
+- `apps/android` : coquilles Android (cellulaire et Fire TV), de simples WebView sur le site. Voir `docs/android.md`.
 - `apps/web` : client Preact construit avec Vite et Tailwind. Une seule application, deux écrans : `/tele` et `/manette`, reliés au serveur par WebSocket.
 
 Les jeux reprennent les règles de jeux connus, mais jamais leurs noms, leurs illustrations, leurs textes ni leur identité visuelle.
@@ -78,6 +79,8 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 - **Téléviseur, salles et WebSocket** : tout est décrit dans `docs/salles.md`. Les salles sont en mémoire ; le téléviseur est un participant distinct du compte qui l'a jumelé ; une session de téléviseur n'a aucun droit d'administration ; l'origine du WebSocket est contrôlée. Chaque joueur choisit un pseudo de partie, celui du compte par défaut, à la demande d'Ariane.
 - **Tests du WebSocket sur un serveur réellement à l'écoute** (`temps-reel.test.ts`), avec le client `ws` : `injectWS` ne transmet pas la fermeture du client au serveur.
 - **Jeux** : contrat, déroulement d'une partie et règles de chaque jeu dans `docs/jeux.md`. Les règles vivent dans `apps/serveur/src/jeux/`, en fonctions pures, et le hasard passe par `alea`. Les écrans d'un jeu sont dans `apps/web/src/jeux/`. Pas de paquet partagé entre le serveur et le client : le client ne reçoit que des vues en JSON, qu'il type de son côté.
+- **Coquilles Android sans logique** (`docs/android.md`) : une WebView limitée à `games.adegiz.com`, deux variantes d'un même code, pas de Capacitor ni de wrapper Gradle. Le job `android` n'est pas un check obligatoire. La clé de signature vit hors du dépôt et dans l'environnement GitHub `signature`, réservé aux tags `v*`.
+- **`dotfiles: 'allow'` pour les fichiers statiques** : Android lit `/.well-known/assetlinks.json` ; le build du client ne contient aucun autre fichier caché.
 - **Aucun courriel envoyé** : le courriel n'est donc pas vérifié, et il n'y a pas de « mot de passe oublié ». Une administratrice règle ces cas à la main.
 - **Tests sur un vrai PostgreSQL, un schéma par fichier de tests** (`src/essais/bd.ts`) : les fichiers tournent en parallèle sans se gêner, et le schéma est supprimé à la fin.
 - **Migrations SQL maison** (`src/bd.ts`) : quelques lignes suffisent pour un seul processus ; pas d'ORM ni d'outil de migration.
@@ -122,5 +125,6 @@ Déploiement (voir `docs/deploiement.md`) :
 
 ## Pas encore en place
 
-- **Sauvegarde automatique de la base** : seule la commande manuelle de `docs/deploiement.md` existe.
-- **Les 20 autres jeux**, les coquilles Android et Fire TV : étapes suivantes.
+- **Sauvegarde hors du VPS** : les copies quotidiennes de la base (`deploy/sauvegarder.sh`) restent sur le serveur.
+- **Les 20 autres jeux** : étapes suivantes.
+- **Essai des coquilles Android sur de vrais appareils** : la CI vérifie seulement qu'elles se construisent.

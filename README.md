@@ -32,6 +32,10 @@ Pour développer, lancer `npm run dev:serveur` et `npm run dev:web` dans deux te
 - Chaque PR reçoit une revue automatique de Claude (voir [`docs/revues-github.md`](docs/revues-github.md)).
 - `develop` et `main` sont protégées : aucun push direct, la CI doit passer avant la fusion. Les tags `v*` ne peuvent être ni déplacés ni supprimés.
 
+## Applications Android et Fire TV
+
+Deux coquilles (cellulaire et téléviseur) ouvrent le site en plein écran. Elles sont construites par la CI et jointes à chaque release. Installation et signature : [`docs/android.md`](docs/android.md).
+
 ## Image Docker
 
 L'image de production (Node, port 8080) est construite et analysée par Trivy à chaque PR. Elle est publiée sur `ghcr.io/adegizgames/games` à chaque push sur `main` (tag `sha-<commit>`) et à chaque tag de version.
