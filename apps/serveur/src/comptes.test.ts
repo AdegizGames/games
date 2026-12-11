@@ -203,6 +203,22 @@ describe('connexion', () => {
         expect((await connexion('Ines')).statusCode).toBe(200);
     });
 
+    it('tient la limite face à une rafale de requêtes simultanées', async () => {
+        const reponses = await Promise.all(
+            Array.from({ length: TENTATIVES_MAX * 2 }, () =>
+                connexion('Ines', 'mauvais'),
+            ),
+        );
+        const codes = reponses.map((reponse) => reponse.statusCode);
+        expect(codes.filter((code) => code === 401)).toHaveLength(
+            TENTATIVES_MAX,
+        );
+        expect(codes.filter((code) => code === 429)).toHaveLength(
+            TENTATIVES_MAX,
+        );
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
+    });
+
     it('remet le compteur à zéro après une réussite', async () => {
         for (let tour = 0; tour < 2; tour++) {
             for (let n = 0; n < TENTATIVES_MAX - 1; n++) {

@@ -242,6 +242,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     if (limite.bloque(requete.ip)) {
                         throw new ErreurMetier(429, 'trop_de_tentatives');
                     }
+                    limite.echec(requete.ip);
                     const compte = await trouverCompte(
                         bd,
                         requete.body.identifiant,
@@ -251,7 +252,6 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                         requete.body.motDePasse,
                     );
                     if (!compte || !bon) {
-                        limite.echec(requete.ip);
                         throw new ErreurMetier(401, 'identifiants');
                     }
                     limite.reussite(requete.ip);
@@ -296,9 +296,6 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 { schema: { body: CORPS_INSCRIPTION } },
                 async (requete, reponse) => {
                     const { jeton, pseudo, courriel } = requete.body;
-                    const motDePasse = await hacherMotDePasse(
-                        requete.body.motDePasse,
-                    );
                     const compte = await transaction(bd, async (tx) => {
                         const invitation = await consommerInvitation(tx, jeton);
                         if (!invitation) {
@@ -315,7 +312,9 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                         const cree = await creerCompte(tx, {
                             pseudo,
                             courriel,
-                            motDePasse,
+                            motDePasse: await hacherMotDePasse(
+                                requete.body.motDePasse,
+                            ),
                             role: invitation.role,
                         });
                         await lierInvitation(tx, invitation.id, cree.id);

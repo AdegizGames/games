@@ -39,9 +39,11 @@ La commande affiche un lien d'inscription à usage unique, valide 7 jours. En lo
 
 ## Protections
 
-- **Tentatives de connexion** : 5 échecs par adresse IP en 15 minutes, puis refus (429) jusqu'à la fin de la fenêtre. Une réussite remet le compteur à zéro. Le compteur est en mémoire : il repart de zéro au redémarrage, ce qui suffit pour un seul processus.
+- **Tentatives de connexion** : 5 échecs par adresse IP en 15 minutes, puis refus (429) jusqu'à la fin de la fenêtre. Une réussite remet le compteur à zéro. Chaque tentative est comptée avant la vérification du mot de passe, pour qu'une rafale de requêtes simultanées ne passe pas sous la limite. Le compteur est en mémoire : il repart de zéro au redémarrage, ce qui suffit pour un seul processus.
 - **Énumération des comptes** : un mauvais mot de passe et un compte inconnu donnent la même réponse, et le serveur vérifie un mot de passe leurre quand le compte n'existe pas, pour que le temps de réponse ne les distingue pas.
 - **Requêtes venues d'un autre site** : pour toute méthode autre que `GET`, `HEAD` et `OPTIONS`, une requête dont l'en-tête `Origin` ne correspond pas à l'hôte est refusée (403). S'y ajoutent `SameSite=Lax` et le fait que l'API n'accepte que du JSON.
+- **Coût du hachage** : à l'inscription, le mot de passe n'est haché qu'après la validation du lien, pour qu'un visiteur sans lien ne puisse pas faire travailler argon2.
+- **Inscriptions simultanées** : deux inscriptions au même instant avec le même pseudo ou le même courriel se heurtent à l'index unique ; la seconde reçoit une erreur 500 et son lien n'est pas consommé. Cas accepté.
 - **Validation** : chaque route décrit son corps par un schéma JSON. Les champs inconnus sont retirés avant le traitement.
 
 ## Routes
