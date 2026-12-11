@@ -22,7 +22,13 @@ function normaliser(mot) {
 
 const [entete, ...lignes] = readFileSync(source, 'utf8').trim().split('\n');
 const colonnes = entete.split('\t');
-const rang = (nom) => colonnes.indexOf(nom);
+const rang = (nom) => {
+    const position = colonnes.indexOf(nom);
+    if (position < 0) {
+        throw new Error(`Colonne absente de la source : ${nom}`);
+    }
+    return position;
+};
 const [ortho, cgram, films, livres, lemme] = [
     'ortho',
     'cgram',

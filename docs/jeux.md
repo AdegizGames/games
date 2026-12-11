@@ -153,7 +153,7 @@ Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire.
 - Le téléviseur montre la grille de couleurs de chacun, sans les lettres. Le mot n'est révélé qu'à la fin de la manche.
 - La manche se termine quand chacun a trouvé, épuisé ses six essais ou abandonné, ou après 3 minutes.
 - Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
-- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes.
+- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes, ou dès qu'un joueur la demande.
 
 ## Dictionnaire
 
