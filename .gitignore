@@ -1,0 +1,10 @@
+*.log
+.DS_Store
+.env
+.env.production
+/.idea
+/.vscode
+node_modules
+dist
+coverage
+/deploy/.env
