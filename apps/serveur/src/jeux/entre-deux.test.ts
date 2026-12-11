@@ -1,0 +1,307 @@
+import { describe, expect, it } from 'vitest';
+import {
+    DELAI_INDICE_ED_MS,
+    DELAI_PARI_MS,
+    DELAI_REGLAGE_MS,
+    DELAI_REVELATION_ED_MS,
+    type EtatEntreDeux,
+    entreDeux as jeu,
+    pointsDeLEcart,
+} from './entre-deux.ts';
+import { ARBITRE, type Alea } from './jeu.ts';
+import { SPECTRES } from './spectres.ts';
+
+const ALEA_FIXE: Alea = { entier: () => 0 };
+
+function etatDe(surcharge: Partial<EtatEntreDeux> = {}): EtatEntreDeux {
+    return {
+        ordre: ['a', 'b', 'c', 'd'],
+        phase: 'indice',
+        equipes: { a: 0, b: 1, c: 0, d: 1 },
+        scores: [0, 0],
+        tour: 0,
+        manche: 1,
+        mediums: [1, 0],
+        medium: 'a',
+        spectre: ['Froid', 'Chaud'],
+        dejaVus: ['Froid'],
+        cible: 70,
+        indice: '',
+        position: 50,
+        pari: null,
+        gains: [0, 0],
+        ...surcharge,
+    };
+}
+
+function suite(
+    etat: EtatEntreDeux,
+    joueur: string,
+    coup: unknown,
+): EtatEntreDeux {
+    const tour = jeu.jouer(etat, joueur, coup, ALEA_FIXE);
+    if ('erreur' in tour) {
+        throw new Error(`Refus inattendu : ${tour.erreur}`);
+    }
+    return tour.etat as EtatEntreDeux;
+}
+
+function refus(
+    etat: EtatEntreDeux,
+    joueur: string,
+    coup: unknown,
+): string | null {
+    const tour = jeu.jouer(etat, joueur, coup, ALEA_FIXE);
+    return 'erreur' in tour ? tour.erreur : null;
+}
+
+const TEMPS = { type: 'temps' };
+const enPari = (surcharge: Partial<EtatEntreDeux> = {}) =>
+    etatDe({ phase: 'pari', indice: 'un café', position: 60, ...surcharge });
+const parier = (cote: unknown) => ({ type: 'parier', cote });
+
+describe('barème', () => {
+    it('récompense la proximité de la cible', () => {
+        expect([0, 2, 3, 7, 8, 12, 13, 60].map(pointsDeLEcart)).toEqual([
+            4, 4, 3, 3, 2, 2, 0, 0,
+        ]);
+    });
+});
+
+describe('équipes', () => {
+    it("répartit les joueurs et laisse l'hôte lancer la partie", () => {
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'],
+            ALEA_FIXE,
+        ) as EtatEntreDeux;
+        expect(etat.phase).toBe('equipes');
+        expect(
+            Object.values(etat.equipes).filter((equipe) => equipe === 0),
+        ).toHaveLength(3);
+        expect(jeu.attendus(etat)).toEqual(['a']);
+        expect(jeu.echeance?.(etat)).toBeNull();
+        expect(jeu.classement(etat)).toBeNull();
+        expect(jeu.vuePrivee(etat, 'a')).toEqual({ cible: null });
+        expect(refus(etat, 'b', { type: 'commencer' })).toBe(
+            'reserve_a_l_hote',
+        );
+        expect(refus(etat, 'a', { type: 'danser' })).toBe('coup_invalide');
+        expect(suite(etat, 'a', { type: 'melanger' }).phase).toBe('equipes');
+
+        const lance = suite(
+            etatDe({ phase: 'equipes', manche: 0, mediums: [0, 0] }),
+            'a',
+            {
+                type: 'commencer',
+            },
+        );
+        expect(lance).toMatchObject({
+            phase: 'indice',
+            tour: 0,
+            manche: 1,
+            medium: 'a',
+            mediums: [1, 0],
+            spectre: SPECTRES[1],
+            cible: 0,
+            position: 50,
+        });
+        expect(jeu.attendus(lance)).toEqual(['a']);
+        expect(jeu.echeance?.(lance)).toEqual({
+            cle: 'indice-1',
+            delaiMs: DELAI_INDICE_ED_MS,
+            joueur: ARBITRE,
+            coup: TEMPS,
+        });
+    });
+});
+
+describe('indice', () => {
+    it('est réservé au médium, qui seul voit la cible', () => {
+        const etat = etatDe();
+        expect(jeu.vuePrivee(etat, 'a')).toEqual({ cible: 70 });
+        expect(jeu.vuePrivee(etat, 'c')).toEqual({ cible: null });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            phase: 'indice',
+            hote: 'a',
+            medium: 'a',
+            spectre: ['Froid', 'Chaud'],
+            cible: null,
+            objectif: 10,
+        });
+        const indice = (texte: unknown, type = 'indice') =>
+            refus(etat, 'a', { type, texte });
+        expect(refus(etat, 'c', { type: 'indice', texte: 'x' })).toBe(
+            'pas_ton_tour',
+        );
+        expect(indice('un café', 'crier')).toBe('coup_invalide');
+        expect(indice(undefined)).toBe('coup_invalide');
+        expect(indice('   ')).toBe('coup_invalide');
+        expect(indice('a'.repeat(61))).toBe('coup_invalide');
+        expect(refus(etat, ARBITRE, { type: 'suite' })).toBe('coup_invalide');
+
+        const donne = suite(etat, 'a', {
+            type: 'indice',
+            texte: '  un   café ',
+        });
+        expect(donne).toMatchObject({ phase: 'reglage', indice: 'un café' });
+        expect(jeu.attendus(donne)).toEqual(['c']);
+        expect(jeu.echeance?.(donne)?.delaiMs).toBe(DELAI_REGLAGE_MS);
+    });
+
+    it('passe la main si le médium renonce ou tarde', () => {
+        const passe = suite(etatDe(), 'a', { type: 'passer' });
+        expect(passe).toMatchObject({
+            phase: 'indice',
+            tour: 1,
+            manche: 2,
+            medium: 'b',
+            mediums: [1, 1],
+        });
+        expect(suite(etatDe(), ARBITRE, TEMPS).tour).toBe(1);
+    });
+
+    it('reprend les spectres au début quand ils sont tous passés', () => {
+        const etat = suite(
+            etatDe({ dejaVus: SPECTRES.map(([gauche]) => gauche) }),
+            'a',
+            { type: 'passer' },
+        );
+        expect(etat.spectre).toEqual(SPECTRES[0]);
+        expect(etat.dejaVus).toEqual(['Froid']);
+    });
+});
+
+describe('réglage', () => {
+    const depart = () => etatDe({ phase: 'reglage', indice: 'un café' });
+
+    it('laisse les coéquipiers du médium placer le curseur', () => {
+        const etat = depart();
+        expect(refus(etat, 'a', { type: 'valider' })).toBe('pas_ton_tour');
+        expect(refus(etat, 'b', { type: 'valider' })).toBe('pas_ton_tour');
+        const regler = (position: unknown, type = 'regler') =>
+            refus(etat, 'c', { type, position });
+        expect(regler(60, 'pousser')).toBe('coup_invalide');
+        expect(regler('60')).toBe('coup_invalide');
+        expect(regler(-1)).toBe('coup_invalide');
+        expect(regler(101)).toBe('coup_invalide');
+        expect(regler(60.5)).toBe('coup_invalide');
+        const regle = suite(etat, 'c', { type: 'regler', position: 68 });
+        expect(regle).toMatchObject({ phase: 'reglage', position: 68 });
+        const valide = suite(regle, 'c', { type: 'valider' });
+        expect(valide.phase).toBe('pari');
+        expect(jeu.attendus(valide)).toEqual(['b', 'd']);
+        expect(jeu.echeance?.(valide)?.delaiMs).toBe(DELAI_PARI_MS);
+        expect(suite(etat, ARBITRE, TEMPS).phase).toBe('pari');
+    });
+});
+
+describe('pari et révélation', () => {
+    it('réserve le pari à l’équipe adverse', () => {
+        const etat = enPari();
+        expect(refus(etat, 'c', parier('gauche'))).toBe('pas_ton_tour');
+        expect(refus(etat, 'b', parier('haut'))).toBe('coup_invalide');
+        expect(refus(etat, 'b', { type: 'miser', cote: 'gauche' })).toBe(
+            'coup_invalide',
+        );
+    });
+
+    it('donne un point à l’adversaire qui devine le bon côté', () => {
+        const bon = suite(enPari(), 'b', parier('droite'));
+        expect(bon).toMatchObject({
+            phase: 'revelation',
+            pari: 'droite',
+            gains: [2, 1],
+            scores: [2, 1],
+        });
+        expect(jeu.vuePublique(bon)).toMatchObject({ cible: 70 });
+        expect(suite(enPari(), 'd', parier('gauche')).gains).toEqual([2, 0]);
+        expect(
+            suite(enPari({ position: 80 }), 'd', parier('gauche')).gains,
+        ).toEqual([2, 1]);
+        expect(suite(enPari(), ARBITRE, TEMPS).gains).toEqual([2, 0]);
+    });
+
+    it('ne donne rien à l’adversaire quand la cible est touchée en plein', () => {
+        expect(
+            suite(enPari({ position: 69 }), 'b', parier('droite')).gains,
+        ).toEqual([4, 0]);
+        expect(
+            suite(enPari({ position: 70 }), 'b', parier('droite')).gains,
+        ).toEqual([4, 0]);
+        expect(
+            suite(
+                enPari({ tour: 1, medium: 'b', position: 20, scores: [3, 3] }),
+                'a',
+                parier('droite'),
+            ),
+        ).toMatchObject({ gains: [1, 0], scores: [4, 3] });
+    });
+});
+
+describe('suite et fin', () => {
+    const revelation = (surcharge: Partial<EtatEntreDeux> = {}) =>
+        etatDe({
+            phase: 'revelation',
+            gains: [2, 0],
+            scores: [2, 0],
+            ...surcharge,
+        });
+
+    it('passe à l’autre équipe et change de médium', () => {
+        const etat = revelation();
+        expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c', 'd']);
+        expect(jeu.echeance?.(etat)?.delaiMs).toBe(DELAI_REVELATION_ED_MS);
+        expect(refus(etat, 'intrus', { type: 'suite' })).toBe('pas_ton_tour');
+        expect(refus(etat, 'a', parier('gauche'))).toBe('coup_invalide');
+        const suivante = suite(etat, 'd', { type: 'suite' });
+        expect(suivante).toMatchObject({
+            phase: 'indice',
+            tour: 1,
+            manche: 2,
+            medium: 'b',
+            pari: null,
+            gains: [0, 0],
+            scores: [2, 0],
+        });
+        expect(suite(etat, ARBITRE, TEMPS).tour).toBe(1);
+    });
+
+    it('fait rejouer l’équipe menée qui vient de marquer quatre points', () => {
+        const etat = suite(revelation({ gains: [4, 0], scores: [4, 6] }), 'a', {
+            type: 'suite',
+        });
+        expect(etat).toMatchObject({ tour: 0, medium: 'c', mediums: [2, 0] });
+    });
+
+    it('s’arrête dès qu’une équipe mène avec dix points', () => {
+        const etat = suite(revelation({ scores: [10, 3] }), 'a', {
+            type: 'suite',
+        });
+        expect(etat.phase).toBe('fini');
+        expect(jeu.classement(etat)).toEqual(['a', 'c', 'b', 'd']);
+        expect(jeu.attendus(etat)).toEqual([]);
+        expect(jeu.echeance?.(etat)).toBeNull();
+        expect(refus(etat, 'a', { type: 'suite' })).toBe('partie_terminee');
+        expect(jeu.vuePublique(etat)).toMatchObject({ cible: 70 });
+        const autre = suite(revelation({ scores: [3, 11] }), 'a', {
+            type: 'suite',
+        });
+        expect(jeu.classement(autre)).toEqual(['b', 'd', 'a', 'c']);
+        expect(
+            suite(revelation({ scores: [10, 10] }), 'a', { type: 'suite' })
+                .phase,
+        ).toBe('indice');
+    });
+});
+
+describe('coup automatique', () => {
+    it('ne joue jamais à la place d’une équipe qui délibère', () => {
+        const auto = (phase: EtatEntreDeux['phase']) =>
+            jeu.coupAutomatique?.(etatDe({ phase }), 'a');
+        expect(auto('equipes')).toEqual({ type: 'commencer' });
+        expect(auto('indice')).toEqual({ type: 'passer' });
+        expect(auto('reglage')).toBeNull();
+        expect(auto('pari')).toBeNull();
+        expect(auto('revelation')).toEqual({ type: 'suite' });
+    });
+});

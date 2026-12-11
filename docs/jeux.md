@@ -219,6 +219,19 @@ Deux équipes, vingt-cinq mots, et pour chaque équipe un guide qui seul sait qu
 - La première équipe dont tous les mots sont trouvés gagne, même si c'est l'adversaire qui a désigné le dernier.
 - Coup automatique : l'hôte absent lance la partie ; un guide absent passe ; rien n'est joué à la place d'un coéquipier absent, ses partenaires décident.
 
+## Entre Deux
+
+Deux équipes et une échelle entre deux extrêmes : le médium sait où se cache la cible et donne un indice pour que son équipe y amène le curseur. 4 à 12 joueurs. Les échelles (`apps/serveur/src/jeux/spectres.ts`) sont les nôtres.
+
+- Les joueurs sont répartis au hasard en deux équipes, Corail et Azur ; l'hôte peut remélanger. Dans chaque équipe, le rôle de médium tourne.
+- À chaque manche, une échelle est tirée (« Froid — Chaud ») et une cible est placée au hasard, visible du seul médium. Il donne un indice libre (60 caractères au plus) qui évoque cet endroit de l'échelle.
+- Ses coéquipiers déplacent un curseur commun, puis valident. L'autre équipe parie ensuite : la cible est-elle plus à gauche ou plus à droite du curseur ?
+- La cible est révélée. À 2 crans ou moins : 4 points ; à 7 ou moins : 3 points ; à 12 ou moins : 2 points ; rien au-delà. L'autre équipe marque 1 point si son pari est bon, sauf quand la cible est touchée en plein.
+- La main passe à l'autre équipe. Rattrapage : une équipe qui marque 4 points et reste menée rejoue aussitôt.
+- La première équipe à 10 points gagne, à condition de mener.
+- 2 minutes pour l'indice (sinon la main passe), 2 minutes pour le curseur (sinon il reste où il est), 30 secondes pour le pari (sinon pas de pari).
+- Coup automatique : l'hôte absent lance la partie ; un médium absent passe ; rien n'est joué à la place d'un coéquipier absent.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
