@@ -225,7 +225,7 @@ async function choisir(recherche) {
     return null;
 }
 
-async function photos(dossierImages, fichierLieux) {
+async function photos(dossierImages, fichierLieux, fichierCredits) {
     mkdirSync(dossierImages, { recursive: true });
     const lieux = [];
     for (const [id, nom, lat, lon, recherche] of LIEUX) {
@@ -249,7 +249,7 @@ async function photos(dossierImages, fichierLieux) {
         await attendre(2500);
     }
     writeFileSync(
-        `${dossierImages}/CREDITS.md`,
+        fichierCredits,
         `# Crédits des photos\n\nPhotos tirées de Wikimedia Commons, redimensionnées. Chacune garde sa licence d'origine.\n\n${lieux
             .map(
                 (lieu, rang) =>
@@ -287,12 +287,12 @@ async function monde(fichier) {
 }
 
 const [, , commande, ...parametres] = argv;
-if (commande === 'photos' && parametres.length === 2) {
-    await photos(parametres[0], parametres[1]);
+if (commande === 'photos' && parametres.length === 3) {
+    await photos(parametres[0], parametres[1], parametres[2]);
 } else if (commande === 'monde' && parametres.length === 1) {
     await monde(parametres[0]);
 } else {
     throw new Error(
-        'Usage : node outils/geo-flair.mjs photos <dossier> <lieux.ts> | monde <monde.ts>',
+        'Usage : node outils/geo-flair.mjs photos <dossier> <lieux.ts> <credits.md> | monde <monde.ts>',
     );
 }
