@@ -1,5 +1,6 @@
 import type { ComponentType } from 'preact';
 import type { PropsEcran, PropsManette } from '../temps-reel';
+import { EcranRami, ManetteRami } from './rami-des-fous';
 import { EcranSansPitie, ManetteSansPitie } from './sans-pitie';
 import { EcranSerpents, ManetteSerpents } from './serpents-echelles';
 import { EcranTrou, ManetteTrou } from './trou-de-cul';
@@ -11,4 +12,5 @@ export const ECRANS_DE_JEU: Record<
     'serpents-echelles': { Ecran: EcranSerpents, Manette: ManetteSerpents },
     'trou-de-cul': { Ecran: EcranTrou, Manette: ManetteTrou },
     'sans-pitie': { Ecran: EcranSansPitie, Manette: ManetteSansPitie },
+    'rami-des-fous': { Ecran: EcranRami, Manette: ManetteRami },
 };

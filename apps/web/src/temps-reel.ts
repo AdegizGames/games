@@ -86,6 +86,9 @@ const ERREURS: Record<string, string> = {
     nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
     pas_ton_tour: "Ce n'est pas ton tour.",
     coup_invalide: "Ce coup n'est pas permis.",
+    ouverture_insuffisante: 'Il faut au moins 51 points pour ouvrir.',
+    pas_ouvert: "Ouvre d'abord en étalant au moins 51 points.",
+    pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
 
