@@ -152,11 +152,11 @@ function chercher(
     if (trouves.includes(mot)) {
         return { erreur: 'deja_trouve' };
     }
-    if (!estSurLaGrille(etat.grille, mot)) {
-        return { erreur: 'pas_sur_la_grille' };
-    }
     if (!estUnMot(mot)) {
         return { erreur: 'mot_inconnu' };
+    }
+    if (!estSurLaGrille(etat.grille, mot)) {
+        return { erreur: 'pas_sur_la_grille' };
     }
     return {
         etat: {

@@ -105,6 +105,7 @@ describe('recherche', () => {
         expect(refus(etat, 'a', proposer('AN'))).toBe('mot_trop_court');
         expect(refus(etat, 'a', proposer('TABLE'))).toBe('pas_sur_la_grille');
         expect(refus(etat, 'a', proposer('HCE'))).toBe('mot_inconnu');
+        expect(refus(etat, 'a', proposer('E'.repeat(400)))).toBe('mot_inconnu');
         expect(refus(etat, ARBITRE, { type: 'suite' })).toBe('coup_invalide');
     });
 
