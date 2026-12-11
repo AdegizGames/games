@@ -25,7 +25,7 @@ Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait
 | `classement(etat)`                | `null` tant que la partie dure, puis les joueurs du premier au dernier                                     |
 | `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
 | `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
-| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent                                                            |
+| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent, ou `null` s'il vaut mieux attendre les autres             |
 | `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)               |
 | `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                      |
 
@@ -205,6 +205,19 @@ Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait
 - Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
 - Le plus de points à la fin gagne.
 - Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; le tour suivant commence de lui-même après 12 secondes.
+
+## Fil Rouge
+
+Deux équipes, vingt-cinq mots, et pour chaque équipe un guide qui seul sait quels mots sont les siens : il les fait deviner par des indices d'un seul mot. 4 à 10 joueurs. Les mots (`apps/serveur/src/jeux/mots-du-fil.ts`) sont les nôtres.
+
+- Les joueurs sont répartis au hasard en deux équipes, Corail et Azur, avec un guide chacune. L'hôte peut remélanger avant de commencer.
+- La clé secrète, visible des deux guides : 9 mots pour l'équipe qui commence, 8 pour l'autre, 7 mots neutres et 1 piège.
+- À son tour, le guide donne un indice : un seul mot, et le nombre de mots de la grille qu'il relie (0 à 9). L'indice ne peut ni contenir un mot encore caché de la grille, ni y être contenu.
+- Ses coéquipiers désignent des mots un à un. Un mot de leur équipe : ils peuvent continuer, jusqu'à un essai de plus que le nombre annoncé. Un mot neutre ou de l'autre équipe : la main passe (le mot adverse compte pour l'adversaire). Le piège : leur équipe perd sur-le-champ.
+- Après au moins un essai, l'équipe peut s'arrêter d'elle-même.
+- 3 minutes pour l'indice, 3 minutes pour deviner ; passé ce temps, la main passe.
+- La première équipe dont tous les mots sont trouvés gagne, même si c'est l'adversaire qui a désigné le dernier.
+- Coup automatique : l'hôte absent lance la partie ; un guide absent passe ; rien n'est joué à la place d'un coéquipier absent, ses partenaires décident.
 
 ## Dictionnaire
 
