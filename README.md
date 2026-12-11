@@ -43,4 +43,4 @@ docker run --rm --read-only -p 8080:8080 -e DATABASE_URL=postgres://... games
 
 ## Production
 
-Le déploiement sur le VPS n'est pas encore en place. `deploy/` contient déjà le Compose de production et la configuration Nginx de `games.adegiz.com`, validés par la CI.
+Le site tourne sur le même VPS que le portfolio, derrière Cloudflare, Nginx et Let's Encrypt, avec PostgreSQL dans le même Compose. Chaque fusion dans `main` est déployée automatiquement par digest, avec vérification HTTPS et retour arrière en cas d'échec. Installation, CD et fichiers utilisés : [`docs/deploiement.md`](docs/deploiement.md).

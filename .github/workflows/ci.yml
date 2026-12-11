@@ -53,6 +53,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: shellcheck deploy/*.sh
       - name: Valider le Compose de production
         run: |
           cp deploy/env.production.example deploy/.env
@@ -175,3 +176,23 @@ jobs:
             [[ "$digest_pousse" == "$digest" ]] || { echo "::error::$GITHUB_REF_NAME ne désigne pas le digest de sha-$GITHUB_SHA ($digest)"; exit 1; }
           fi
           echo "### Image publiée : \`$image@$digest\`" >> "$GITHUB_STEP_SUMMARY"
+
+  declencher-cd:
+    needs: [lint-test, deploiement, image]
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Lancer le déploiement de ce commit s'il est toujours la tête de main
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tete=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$tete" != "$GITHUB_SHA" ]]; then
+            echo "::notice::$GITHUB_SHA n'est plus la tête de main ($tete) : pas de déploiement, la CI de $tete s'en charge"
+            exit 0
+          fi
+          gh workflow run deploiement.yml --repo "$GITHUB_REPOSITORY" --ref main -f commit="$GITHUB_SHA"
