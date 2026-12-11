@@ -1,5 +1,6 @@
 import type { FastifyInstance, preHandlerAsyncHookHandler } from 'fastify';
 import type { WebSocket } from 'ws';
+import type { Arbitre } from './arbitre.ts';
 import type { CompteConnecte } from './comptes.ts';
 import type { Alea, Jeu } from './jeux/jeu.ts';
 import { LimiteTentatives } from './limite.ts';
@@ -25,6 +26,7 @@ export interface OptionsTempsReel {
     delaiCoupAutomatiqueMs: number;
     delaiPingMs: number;
     maintenant: () => number;
+    arbitre: Arbitre;
 }
 
 const MESSAGES_PERMIS = {
@@ -95,7 +97,7 @@ export function brancherTempsReel(
         const id = joueur?.id ?? null;
         return {
             type: 'salle',
-            salle: vueSalle(position.salle, id),
+            salle: vueSalle(position.salle, id, options.maintenant()),
             moi: { role: position.role, id },
             jeux: salles.catalogue(),
         };
@@ -114,6 +116,8 @@ export function brancherTempsReel(
         genererId: idAleatoire,
         delaiFermetureMs: options.delaiFermetureSalleMs,
         delaiCoupAutomatiqueMs: options.delaiCoupAutomatiqueMs,
+        arbitre: options.arbitre,
+        maintenant: options.maintenant,
         planifier: planifierAvecMinuterie,
         surChangement: diffuser,
         surFermeture: (salle) => {

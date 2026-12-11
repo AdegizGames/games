@@ -35,6 +35,7 @@ export async function ouvrirAppEssai(
     options: Pick<
         OptionsApp,
         | 'alea'
+        | 'arbitre'
         | 'delaiCoupAutomatiqueMs'
         | 'delaiFermetureSalleMs'
         | 'delaiPingMs'

@@ -17,6 +17,7 @@ beforeAll(async () => {
         dossierWeb: creerDossierWeb(),
         urlBd: base.url,
         urlPublique: 'http://localhost',
+        cleArbitre: undefined,
     };
 });
 

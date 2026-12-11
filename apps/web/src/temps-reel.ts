@@ -20,6 +20,7 @@ export interface PartieVue {
     privee: unknown;
     attendus: string[];
     classement: string[] | null;
+    resteMs: number | null;
 }
 
 export interface SalleVue {

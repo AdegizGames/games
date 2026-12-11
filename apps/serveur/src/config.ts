@@ -6,6 +6,7 @@ export interface Config {
     dossierWeb: string;
     urlBd: string;
     urlPublique: string;
+    cleArbitre: string | undefined;
 }
 
 const DOSSIER_WEB_PAR_DEFAUT = fileURLToPath(
@@ -26,5 +27,6 @@ export function lireConfig(env: Record<string, string | undefined>): Config {
         dossierWeb: env.DOSSIER_WEB ?? DOSSIER_WEB_PAR_DEFAUT,
         urlBd: env.DATABASE_URL,
         urlPublique: env.URL_PUBLIQUE ?? `http://localhost:${String(port)}`,
+        cleArbitre: env.ANTHROPIC_API_KEY || undefined,
     };
 }
