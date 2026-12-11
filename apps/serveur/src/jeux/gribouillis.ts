@@ -1,0 +1,345 @@
+import { cleDeMot } from './abece-choc.ts';
+import { melanger } from './cartes.ts';
+import {
+    ARBITRE,
+    type Alea,
+    type Echeance,
+    type Tour,
+    definirJeu,
+    lireChamp,
+} from './jeu.ts';
+import { MOTS_A_DESSINER } from './mots-a-dessiner.ts';
+
+export const DELAI_CHOIX_MS = 20_000;
+export const DELAI_DESSIN_MS = 80_000;
+export const DELAI_BILAN_MS = 12_000;
+export const TAILLE_TOILE = 1000;
+export const POINTS_PAR_TRAIT = 200;
+export const TRAITS_MAX = 400;
+export const COULEURS = 8;
+export const EPAISSEURS = 3;
+export const POINTS_DU_DESSINATEUR = 30;
+export const ESSAIS_AFFICHES = 6;
+
+export interface Trait {
+    points: number[];
+    couleur: number;
+    epaisseur: number;
+}
+
+export interface EtatGribouillis {
+    ordre: string[];
+    phase: 'choix' | 'dessin' | 'bilan' | 'fini';
+    tour: number;
+    tours: number;
+    dessinateur: string;
+    propositions: string[];
+    dejaVus: string[];
+    mot: string;
+    traits: Trait[];
+    trouves: string[];
+    abandons: string[];
+    essais: { joueur: string; mot: string }[];
+    points: Record<string, number>;
+    gains: Record<string, number>;
+}
+
+export function pointsDuRang(rang: number): number {
+    return Math.max(40, 100 - rang * 20);
+}
+
+export function masquer(mot: string): string {
+    return mot.replace(/[\p{L}\p{N}]/gu, '_');
+}
+
+function devineurs(etat: EtatGribouillis): string[] {
+    return etat.ordre.filter((joueur) => joueur !== etat.dessinateur);
+}
+
+function proposer(etat: EtatGribouillis, alea: Alea): EtatGribouillis {
+    const neufs = MOTS_A_DESSINER.filter((mot) => !etat.dejaVus.includes(mot));
+    const propositions = melanger(neufs, alea).slice(0, 3);
+    return {
+        ...etat,
+        phase: 'choix',
+        tour: etat.tour + 1,
+        dessinateur: etat.ordre[etat.tour % etat.ordre.length] as string,
+        propositions,
+        dejaVus: [...etat.dejaVus, ...propositions],
+        mot: '',
+        traits: [],
+        trouves: [],
+        abandons: [],
+        essais: [],
+        gains: {},
+    };
+}
+
+function conclure(etat: EtatGribouillis): EtatGribouillis {
+    const gains = Object.fromEntries(etat.ordre.map((joueur) => [joueur, 0]));
+    etat.trouves.forEach((joueur, rang) => {
+        gains[joueur] = pointsDuRang(rang);
+    });
+    gains[etat.dessinateur] = etat.trouves.length * POINTS_DU_DESSINATEUR;
+    return {
+        ...etat,
+        phase: 'bilan',
+        gains,
+        points: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.points[joueur] as number) + (gains[joueur] as number),
+            ]),
+        ),
+    };
+}
+
+function siToutEstTrouve(etat: EtatGribouillis): EtatGribouillis {
+    return devineurs(etat).every(
+        (joueur) =>
+            etat.trouves.includes(joueur) || etat.abandons.includes(joueur),
+    )
+        ? conclure(etat)
+        : etat;
+}
+
+function lireTrait(coup: unknown): Trait | null {
+    const points = lireChamp(coup, 'points');
+    const couleur = lireChamp(coup, 'couleur');
+    const epaisseur = lireChamp(coup, 'epaisseur');
+    const entier = (valeur: unknown, max: number) =>
+        Number.isInteger(valeur) &&
+        (valeur as number) >= 0 &&
+        (valeur as number) <= max;
+    if (
+        !Array.isArray(points) ||
+        points.length < 2 ||
+        points.length > POINTS_PAR_TRAIT ||
+        points.length % 2 !== 0 ||
+        !points.every((point) => entier(point, TAILLE_TOILE)) ||
+        !entier(couleur, COULEURS - 1) ||
+        !entier(epaisseur, EPAISSEURS - 1)
+    ) {
+        return null;
+    }
+    return {
+        points: points as number[],
+        couleur: couleur as number,
+        epaisseur: epaisseur as number,
+    };
+}
+
+function dessiner(etat: EtatGribouillis, coup: unknown): Tour<EtatGribouillis> {
+    const type = lireChamp(coup, 'type');
+    if (type === 'effacer') {
+        return { etat: { ...etat, traits: [] } };
+    }
+    if (type === 'annuler') {
+        return { etat: { ...etat, traits: etat.traits.slice(0, -1) } };
+    }
+    const trait = lireTrait(coup);
+    if (type !== 'trait' || !trait) {
+        return { erreur: 'coup_invalide' };
+    }
+    if (etat.traits.length === TRAITS_MAX) {
+        return { erreur: 'dessin_plein' };
+    }
+    return { etat: { ...etat, traits: [...etat.traits, trait] } };
+}
+
+function deviner(
+    etat: EtatGribouillis,
+    joueur: string,
+    coup: unknown,
+): Tour<EtatGribouillis> {
+    const type = lireChamp(coup, 'type');
+    if (etat.trouves.includes(joueur) || etat.abandons.includes(joueur)) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    if (type === 'abandonner') {
+        return {
+            etat: siToutEstTrouve({
+                ...etat,
+                abandons: [...etat.abandons, joueur],
+            }),
+        };
+    }
+    const saisie = lireChamp(coup, 'mot');
+    if (type !== 'deviner' || typeof saisie !== 'string') {
+        return { erreur: 'coup_invalide' };
+    }
+    const mot = saisie.replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (mot === '') {
+        return { erreur: 'coup_invalide' };
+    }
+    if (cleDeMot(mot) !== cleDeMot(etat.mot)) {
+        return {
+            etat: {
+                ...etat,
+                essais: [...etat.essais, { joueur, mot }].slice(
+                    -ESSAIS_AFFICHES,
+                ),
+            },
+        };
+    }
+    return {
+        etat: siToutEstTrouve({
+            ...etat,
+            trouves: [...etat.trouves, joueur],
+        }),
+    };
+}
+
+function jouer(
+    etat: EtatGribouillis,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatGribouillis> {
+    const type = lireChamp(coup, 'type');
+    if (etat.phase === 'fini') {
+        return { erreur: 'partie_terminee' };
+    }
+    if (joueur !== ARBITRE && !etat.ordre.includes(joueur)) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    if (etat.phase === 'bilan') {
+        if (type !== 'suite') {
+            return { erreur: 'coup_invalide' };
+        }
+        return {
+            etat:
+                etat.tour === etat.tours
+                    ? { ...etat, phase: 'fini' }
+                    : proposer(etat, alea),
+        };
+    }
+    if (etat.phase === 'choix') {
+        const rang = lireChamp(coup, 'mot');
+        const mot =
+            typeof rang === 'number' ? etat.propositions[rang] : undefined;
+        if (joueur !== etat.dessinateur) {
+            return { erreur: 'pas_ton_tour' };
+        }
+        if (type !== 'choisir' || mot === undefined) {
+            return { erreur: 'coup_invalide' };
+        }
+        return { etat: { ...etat, phase: 'dessin', mot } };
+    }
+    if (joueur === ARBITRE) {
+        return type === 'temps'
+            ? { etat: conclure(etat) }
+            : { erreur: 'coup_invalide' };
+    }
+    return joueur === etat.dessinateur
+        ? dessiner(etat, coup)
+        : deviner(etat, joueur, coup);
+}
+
+function attendus(etat: EtatGribouillis): string[] {
+    if (etat.phase === 'choix') {
+        return [etat.dessinateur];
+    }
+    if (etat.phase === 'dessin') {
+        return devineurs(etat).filter(
+            (joueur) =>
+                !etat.trouves.includes(joueur) &&
+                !etat.abandons.includes(joueur),
+        );
+    }
+    return etat.phase === 'bilan' ? etat.ordre : [];
+}
+
+function echeance(etat: EtatGribouillis): Echeance | null {
+    const cle = `${etat.phase}-${String(etat.tour)}`;
+    if (etat.phase === 'choix') {
+        return {
+            cle,
+            delaiMs: DELAI_CHOIX_MS,
+            joueur: etat.dessinateur,
+            coup: { type: 'choisir', mot: 0 },
+        };
+    }
+    if (etat.phase === 'dessin') {
+        return {
+            cle,
+            delaiMs: DELAI_DESSIN_MS,
+            joueur: ARBITRE,
+            coup: { type: 'temps' },
+        };
+    }
+    if (etat.phase === 'bilan') {
+        return {
+            cle,
+            delaiMs: DELAI_BILAN_MS,
+            joueur: ARBITRE,
+            coup: { type: 'suite' },
+        };
+    }
+    return null;
+}
+
+export const gribouillis = definirJeu<EtatGribouillis>({
+    id: 'gribouillis',
+    nom: 'Gribouillis',
+    joueursMin: 3,
+    joueursMax: 8,
+    creer: (joueurs, alea) =>
+        proposer(
+            {
+                ordre: joueurs,
+                phase: 'choix',
+                tour: 0,
+                tours: joueurs.length * (joueurs.length > 4 ? 1 : 2),
+                dessinateur: '',
+                propositions: [],
+                dejaVus: [],
+                mot: '',
+                traits: [],
+                trouves: [],
+                abandons: [],
+                essais: [],
+                points: Object.fromEntries(
+                    joueurs.map((joueur) => [joueur, 0]),
+                ),
+                gains: {},
+            },
+            alea,
+        ),
+    jouer,
+    attendus,
+    classement: (etat) =>
+        etat.phase === 'fini'
+            ? [...etat.ordre].sort(
+                  (a, b) =>
+                      (etat.points[b] as number) - (etat.points[a] as number),
+              )
+            : null,
+    vuePublique: (etat) => {
+        const revele = etat.phase === 'bilan' || etat.phase === 'fini';
+        return {
+            phase: etat.phase,
+            tour: etat.tour,
+            tours: etat.tours,
+            dessinateur: etat.dessinateur,
+            indice: masquer(etat.mot),
+            mot: revele ? etat.mot : null,
+            traits: etat.traits,
+            trouves: etat.trouves,
+            essais: etat.essais,
+            points: etat.points,
+            gains: etat.gains,
+        };
+    },
+    vuePrivee: (etat, joueur) =>
+        joueur === etat.dessinateur
+            ? { mot: etat.mot, propositions: etat.propositions }
+            : { mot: null, propositions: [] },
+    coupAutomatique: (etat) => {
+        if (etat.phase === 'choix') {
+            return { type: 'choisir', mot: 0 };
+        }
+        return { type: etat.phase === 'dessin' ? 'abandonner' : 'suite' };
+    },
+    echeance,
+});

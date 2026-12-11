@@ -193,6 +193,19 @@ Mots croisés à points sur un plateau de quinze cases sur quinze. 2 à 4 joueur
 - La partie s'arrête quand un joueur vide son chevalet alors que le sac est vide : il reçoit la valeur des tuiles des autres, qui la perdent. Elle s'arrête aussi quand chaque joueur a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.
 - Coup automatique : passer.
 
+## Gribouillis
+
+Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait au téléviseur, et les autres écrivent ce qu'ils croient reconnaître. 3 à 8 joueurs.
+
+- Chacun dessine à son tour : deux fois par partie jusqu'à quatre joueurs, une fois au-delà.
+- Le dessinateur choisit son mot parmi trois (20 secondes), tirés de notre liste (`apps/serveur/src/jeux/mots-a-dessiner.ts`), puis dessine pendant 80 secondes : huit couleurs dont une gomme, trois épaisseurs, annuler, tout effacer. Ni lettres ni chiffres.
+- Le téléviseur montre la forme du mot : un tiret par lettre, espaces et traits d'union visibles.
+- Les autres devinent par écrit, autant de fois qu'ils veulent ; accents, majuscules, article et ponctuation ignorés. Les mauvaises réponses s'affichent pour tout le monde.
+- Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.
+- Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
+- Le plus de points à la fin gagne.
+- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; le tour suivant commence de lui-même après 12 secondes.
+
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.

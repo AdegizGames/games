@@ -104,6 +104,7 @@ const ERREURS: Record<string, string> = {
     placement_invalide:
         'Les tuiles doivent former une seule ligne, sans trou, reliée aux mots déjà posés.',
     sac_trop_vide: 'Il reste moins de 7 tuiles dans le sac : plus d’échange.',
+    dessin_plein: 'Le dessin est plein : efface ou annule des traits.',
     pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
