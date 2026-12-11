@@ -11,8 +11,8 @@ const DOSSIER_WEB_PAR_DEFAUT = fileURLToPath(
 );
 
 export function lireConfig(env: Record<string, string | undefined>): Config {
-    const port = Number(env.PORT ?? 8080);
-    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+    const port = Number(env.PORT || 8080);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
         throw new Error(`PORT invalide : ${String(env.PORT)}`);
     }
     return {

@@ -19,6 +19,7 @@ Un nouveau commit sur la même PR annule la revue en cours et en lance une nouve
 
 - Claude n'a accès qu'à `Read`, `Grep` et `Glob` ; `Bash`, l'écriture de fichiers et le web lui sont refusés. Il lit le dépôt pour le contexte, mais ne peut rien exécuter.
 - Le jeton GitHub n'est présent que dans l'étape de publication, jamais dans l'environnement de Claude. Le checkout ne conserve pas d'identifiants (`persist-credentials: false`).
+- Le jeton `CLAUDE_CODE_OAUTH_TOKEN` est, lui, dans l’environnement de Claude : il en a besoin pour fonctionner. Une PR qui pousserait Claude à le lire et à le recopier dans sa revue doit venir d’une branche du dépôt, donc de quelqu’un qui a déjà le droit d’écriture. Limite connue, la même que dans le portfolio ; si le dépôt accueille d’autres contributeurs, restreindre `Read` ou filtrer la sortie avant publication.
 - Le prompt traite le diff et le contenu du dépôt comme des données, jamais comme des instructions. Cette consigne ne remplace pas l'isolation ci-dessus.
 
 Un dépôt public reçoit des PR dont le contenu n’est pas fiable : ces restrictions ne se relâchent pas.

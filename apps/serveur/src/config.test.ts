@@ -21,7 +21,14 @@ describe('lireConfig', () => {
         ).toEqual({ hote: '127.0.0.1', port: 9000, dossierWeb: '/web' });
     });
 
-    it.each(['abc', '-1', '70000', '80.5'])('refuse le port %s', (port) => {
-        expect(() => lireConfig({ PORT: port })).toThrow('PORT invalide');
+    it('traite un PORT vide comme absent', () => {
+        expect(lireConfig({ PORT: '' }).port).toBe(8080);
     });
+
+    it.each(['abc', '-1', '0', '70000', '80.5'])(
+        'refuse le port %s',
+        (port) => {
+            expect(() => lireConfig({ PORT: port })).toThrow('PORT invalide');
+        },
+    );
 });

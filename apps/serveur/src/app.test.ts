@@ -52,6 +52,21 @@ describe('client web', () => {
         );
     });
 
+    it('ne confond pas un dossier parent nommé assets', async () => {
+        const parent = mkdtempSync(join(tmpdir(), 'games-web-'));
+        const dossier = join(parent, 'assets', 'web');
+        mkdirSync(dossier, { recursive: true });
+        writeFileSync(join(dossier, 'index.html'), '<h1>accueil</h1>');
+        const autre = await creerApp({ dossierWeb: dossier });
+        try {
+            const reponse = await autre.inject({ url: '/' });
+            expect(reponse.headers['cache-control']).toBe('no-cache');
+        } finally {
+            await autre.close();
+            rmSync(parent, { recursive: true });
+        }
+    });
+
     it('répond 404 pour un chemin inconnu', async () => {
         const reponse = await app.inject({ url: '/inconnu' });
         expect(reponse.statusCode).toBe(404);

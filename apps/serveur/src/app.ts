@@ -1,4 +1,4 @@
-import { sep } from 'node:path';
+import { relative, sep } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance } from 'fastify';
 
@@ -14,7 +14,7 @@ const CSP = [
     "connect-src 'self'",
 ].join('; ');
 
-const DOSSIER_EMPREINTES = `${sep}assets${sep}`;
+const DOSSIER_EMPREINTES = `assets${sep}`;
 
 export async function creerApp(options: {
     dossierWeb: string;
@@ -47,7 +47,9 @@ export async function creerApp(options: {
         setHeaders: (reponse, chemin) => {
             reponse.header(
                 'Cache-Control',
-                chemin.includes(DOSSIER_EMPREINTES)
+                relative(options.dossierWeb, chemin).startsWith(
+                    DOSSIER_EMPREINTES,
+                )
                     ? 'public, max-age=31536000, immutable'
                     : 'no-cache',
             );
