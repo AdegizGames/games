@@ -5,6 +5,11 @@ services:
         image: ${GAMES_IMAGE:?Définir GAMES_IMAGE dans .env (ghcr.io/adegizgames/games@sha256:...)}
         restart: unless-stopped
         env_file: .env
+        environment:
+            DATABASE_URL: postgres://games:${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}@bd:5432/games
+        depends_on:
+            bd:
+                condition: service_healthy
         ports:
             - 127.0.0.1:8081:8080
         read_only: true
@@ -12,3 +17,23 @@ services:
             - ALL
         security_opt:
             - no-new-privileges:true
+
+    bd:
+        image: postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: games
+            POSTGRES_DB: games
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Définir POSTGRES_PASSWORD dans .env}
+        volumes:
+            - bd:/var/lib/postgresql
+        healthcheck:
+            test: [CMD-SHELL, pg_isready -U games -d games]
+            interval: 10s
+            timeout: 5s
+            retries: 5
+        security_opt:
+            - no-new-privileges:true
+
+volumes:
+    bd:

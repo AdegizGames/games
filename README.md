@@ -2,19 +2,24 @@
 
 Plateforme de jeux privée : le téléviseur affiche l'écran partagé, chaque cellulaire sert de manette et d'écran privé. Accès sur invitation.
 
-Monorepo TypeScript : un serveur Fastify (`apps/serveur`) et un client Preact (`apps/web`). Le site sera hébergé sur le même VPS que [adegiz.com](https://adegiz.com).
+Monorepo TypeScript : un serveur Fastify avec PostgreSQL (`apps/serveur`) et un client Preact (`apps/web`). Le site sera hébergé sur le même VPS que [adegiz.com](https://adegiz.com).
 
 ## Démarrer en local
 
-Prérequis : Node.js 22 ou plus.
+Prérequis : Node.js 22 ou plus, et Docker pour PostgreSQL.
 
 ```bash
 npm install
+docker run -d --name games-bd-essais -e POSTGRES_USER=games -e POSTGRES_PASSWORD=games -e POSTGRES_DB=games -p 127.0.0.1:54329:5432 postgres:18-alpine
+export DATABASE_URL=postgres://games:games@127.0.0.1:54329/games
 npm run build
+npm run cli --workspace @adegiz-games/serveur -- inviter-admin
 npm start
 ```
 
-Le site est ensuite sur http://localhost:8080 : l'accueil, `/tele` pour le téléviseur et `/manette` pour le cellulaire.
+La commande `inviter-admin` affiche le lien qui crée le premier compte. Le site est ensuite sur http://localhost:8080 : l'accueil, `/tele` pour le téléviseur, `/manette` pour le cellulaire et `/admin` pour les invitations.
+
+Comptes, sessions et invitations sont décrits dans [`docs/comptes.md`](docs/comptes.md).
 
 Pour développer, lancer `npm run dev:serveur` et `npm run dev:web` dans deux terminaux.
 
@@ -33,7 +38,7 @@ L'image de production (Node, port 8080) est construite et analysée par Trivy à
 
 ```bash
 docker build -t games .
-docker run --rm --read-only -p 8080:8080 games
+docker run --rm --read-only -p 8080:8080 -e DATABASE_URL=postgres://... games
 ```
 
 ## Production

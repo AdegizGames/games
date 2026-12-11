@@ -17,6 +17,20 @@ jobs:
   lint-test:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+        env:
+          POSTGRES_USER: games
+          POSTGRES_PASSWORD: games
+          POSTGRES_DB: games
+        ports:
+          - 127.0.0.1:54329:5432
+        options: >-
+          --health-cmd "pg_isready -U games -d games"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +57,7 @@ jobs:
         run: |
           cp deploy/env.production.example deploy/.env
           sed -i 's#^GAMES_IMAGE=$#GAMES_IMAGE=ghcr.io/adegizgames/games@sha256:0000000000000000000000000000000000000000000000000000000000000000#' deploy/.env
+          sed -i 's#^POSTGRES_PASSWORD=$#POSTGRES_PASSWORD=validation#' deploy/.env
           docker compose -f deploy/docker-compose.yml config -q
           rm deploy/.env
       - name: Valider la configuration Nginx
@@ -82,13 +97,20 @@ jobs:
           docker build --pull --label "org.opencontainers.image.revision=$GITHUB_SHA" --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --tag "$image_locale" .
       - name: Vérifier que l'image répond
         run: |
-          docker run -d --name essai --read-only -p 127.0.0.1:8080:8080 "$IMAGE_LOCALE"
+          docker network create essai
+          docker run -d --name essai-bd --network essai -e POSTGRES_USER=games -e POSTGRES_PASSWORD=essai -e POSTGRES_DB=games postgres:18.7-alpine@sha256:160c9d77c84f677c94b26bd4756374f9e5a482a2d225b727776e4d8ad864bf58
+          for _ in $(seq 1 30); do
+            docker exec essai-bd pg_isready -q -U games -d games && break
+            sleep 1
+          done
+          docker run -d --name essai --network essai --read-only -p 127.0.0.1:8080:8080 -e DATABASE_URL=postgres://games:essai@essai-bd:5432/games "$IMAGE_LOCALE"
           for _ in $(seq 1 30); do
             if curl -fsS -o /dev/null http://127.0.0.1:8080/up; then
               curl -fsS -o /dev/null http://127.0.0.1:8080/
               curl -fsS -o /dev/null http://127.0.0.1:8080/tele
               curl -fsS -o /dev/null http://127.0.0.1:8080/manette
-              docker rm -f essai > /dev/null
+              docker exec essai node apps/serveur/dist/cli.js inviter-admin | grep -q '/inscription#'
+              docker rm -f essai essai-bd > /dev/null
               exit 0
             fi
             sleep 1

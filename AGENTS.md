@@ -9,7 +9,7 @@ Plateforme de jeux privée d'Ariane De Guise, publiée sur [games.adegiz.com](ht
 
 Monorepo TypeScript (Node 22, npm workspaces) :
 
-- `apps/serveur` : serveur Fastify. Il fait autorité sur l'état des parties et sert le client web.
+- `apps/serveur` : serveur Fastify et PostgreSQL. Il gère les comptes, fait autorité sur l'état des parties et sert le client web.
 - `apps/web` : client Preact construit avec Vite et Tailwind. Une seule application, deux écrans : `/tele` et `/manette`.
 
 Les jeux reprennent les règles de jeux connus, mais jamais leurs noms, leurs illustrations, leurs textes ni leur identité visuelle.
@@ -19,11 +19,13 @@ Les jeux reprennent les règles de jeux connus, mais jamais leurs noms, leurs il
 ```bash
 nvm use
 npm install
+docker run -d --name games-bd-essais -e POSTGRES_USER=games -e POSTGRES_PASSWORD=games -e POSTGRES_DB=games -p 127.0.0.1:54329:5432 postgres:18-alpine
+export DATABASE_URL=postgres://games:games@127.0.0.1:54329/games
 npm run build
 npm start
 ```
 
-Pour développer : `npm run dev:serveur` (port 8080) et `npm run dev:web` (Vite) dans deux terminaux.
+Pour développer : `npm run dev:serveur` (port 8080) et `npm run dev:web` (Vite) dans deux terminaux. Le premier compte se crée avec le lien que donne `npm run cli --workspace @adegiz-games/serveur -- inviter-admin` (voir `docs/comptes.md`).
 
 ## Branches et livraison
 
@@ -58,7 +60,7 @@ npm run build
 npm test
 ```
 
-Le CI (`.github/workflows/ci.yml`) exécute les mêmes étapes. `npm test` mesure la couverture et échoue sous 100 %. Correctif automatique du formatage : `npm run format`.
+Le CI (`.github/workflows/ci.yml`) exécute les mêmes étapes. `npm test` mesure la couverture et échoue sous 100 %. Les tests ont besoin d'un PostgreSQL : par défaut celui de la section Commandes (port 54329), sinon celui de `DATABASE_URL_ESSAIS`. Correctif automatique du formatage : `npm run format`.
 
 Ne jamais déclarer la PR prête si une commande requise échoue.
 
@@ -71,7 +73,13 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 
 - **Mêmes procédures que le portfolio** (`ariane-de-guise/Portfolio`) : branches, règles de dépôt, CI, image, revue de Claude et Dependabot en sont repris tels quels, adaptés à Node.
 - **Un seul client web pour le téléviseur et le cellulaire** : le serveur renvoie `index.html` pour les chemins de `PAGES_CLIENT` (`apps/serveur/src/app.ts`), et le client choisit l'écran d'après le chemin. Ajouter un écran, c'est l'ajouter à `PAGES_CLIENT` et à `apps/web/src/app.tsx`.
-- **`main.ts` exclu de la couverture** : ce point d'entrée ne fait que lire l'environnement, démarrer le serveur et brancher les signaux d'arrêt. Sa logique est dans `config.ts` et `demarrer.ts`, couverts à 100 % ; le démarrage réel est vérifié par le job `image`, qui lance le conteneur et interroge `/up`.
+- **`main.ts` et `cli.ts` exclus de la couverture** : ces points d'entrée ne font que lire l'environnement et appeler `demarrer.ts` ou `commande.ts`, couverts à 100 %. Le job `image` lance le conteneur, interroge `/up` et exécute `cli.js inviter-admin`. `src/essais/` contient les aides des tests, exclues elles aussi.
+- **Comptes, sessions et invitations** : tout est décrit dans `docs/comptes.md` (aucune inscription publique, jetons gardés sous forme d'empreinte, limite de tentatives en mémoire, contrôle de l'en-tête `Origin`). Ne pas ajouter de champ au compte : pseudo, courriel et mot de passe, à la demande d'Ariane.
+- **Aucun courriel envoyé** : le courriel n'est donc pas vérifié, et il n'y a pas de « mot de passe oublié ». Une administratrice règle ces cas à la main.
+- **Tests sur un vrai PostgreSQL, un schéma par fichier de tests** (`src/essais/bd.ts`) : les fichiers tournent en parallèle sans se gêner, et le schéma est supprimé à la fin.
+- **Migrations SQL maison** (`src/bd.ts`) : quelques lignes suffisent pour un seul processus ; pas d'ORM ni d'outil de migration.
+- **Pas de paramètres de classe ni d'`enum` TypeScript côté serveur** : Node exécute le code en retirant seulement les types, et ces deux syntaxes demandent une vraie compilation.
+- **`/up` interroge la base** : un conteneur dont la base ne répond pas est déclaré malade.
 - **Pas de tests ni de couverture sur `apps/web` pour l'instant** : le client est validé par ESLint, TypeScript et le build. Les règles des jeux vivront côté serveur et dans des paquets partagés, soumis aux 100 %.
 - **Imports relatifs en `.ts` côté serveur** (`rewriteRelativeImportExtensions`) : le même code tourne tel quel avec Node en développement et se compile en `.js` pour l'image.
 - **Pas de `@preact/preset-vite`** : sa chaîne de dépendances portait des avis de sécurité. Le JSX est compilé par Vite lui-même (`oxc.jsx` dans `apps/web/vite.config.ts`).
@@ -93,6 +101,7 @@ Image Docker :
 - **Utilisateur `adegiz` (UID 10001), jamais root.** Le nom `games` est déjà pris par un compte système d'Alpine.
 - **npm, npx et corepack retirés de l'image finale** : ils ne servent qu'à la construction et ajouteraient leurs propres vulnérabilités à l'analyse.
 - **Système de fichiers en lecture seule** (`read_only` dans le Compose, `--read-only` dans la CI) : le serveur n'écrit rien sur disque.
+- **PostgreSQL dans le même Compose, sans port publié** : seul le conteneur `app` le joint, par le réseau du Compose. `POSTGRES_PASSWORD` entre dans une URL : le générer avec `openssl rand -hex 32`, sans caractères spéciaux.
 - **Trivy bloque les vulnérabilités critiques seulement**, comme le portfolio.
 - **Sortie du scan de secrets jamais affichée** : elle contiendrait le secret trouvé ; seul le nombre est publié.
 - **Publication sur GHCR seulement depuis `main` et les tags `v*`** : `sha-<commit>` à chaque push sur `main`, plus `v<x.y.z>` sur un tag. Les PR et `develop` construisent et analysent l'image sans la publier.
@@ -102,4 +111,4 @@ Image Docker :
 ## Pas encore en place
 
 - **Déploiement continu** : le job `declencher-cd`, le workflow `deploiement.yml` et les scripts du VPS arriveront avec leur propre PR. D'ici là, le job `deploiement` valide seulement le Compose et la configuration Nginx.
-- **Comptes, invitations, salles et jeux** : étapes suivantes des fondations.
+- **Salles, connexion du téléviseur par code et jeux** : étapes suivantes des fondations.

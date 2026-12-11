@@ -22,6 +22,7 @@ RUN adduser -D -u 10001 adegiz \
 COPY --from=dependances /app/node_modules ./node_modules
 COPY --from=dependances /app/apps/serveur/package.json ./apps/serveur/package.json
 COPY --from=build /app/apps/serveur/dist ./apps/serveur/dist
+COPY apps/serveur/migrations ./apps/serveur/migrations
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 USER adegiz
 EXPOSE 8080
