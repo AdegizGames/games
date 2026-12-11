@@ -3,7 +3,16 @@ import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
 import { useSalle } from '../temps-reel';
-import { Alerte, Bouton, Carte, Champ, Page, Titre } from '../ui';
+import {
+    Alerte,
+    Bouton,
+    Carte,
+    Champ,
+    Page,
+    PleinEcran,
+    Titre,
+    useEcranAllume,
+} from '../ui';
 
 const MOTIF_PSEUDO = '[\\p{L}\\p{N}_\\-]{3,20}';
 
@@ -13,6 +22,7 @@ export function Manette({ profil }: { profil: Profil }) {
         window.location.hash.slice(1).toUpperCase(),
     );
     const [pseudo, setPseudo] = useState(profil.pseudo);
+    useEcranAllume(salle !== null);
 
     const moiJoueur = salle?.joueurs.find((joueur) => joueur.id === moi?.id);
     const pseudoServeur = moiJoueur?.pseudo;
@@ -26,6 +36,7 @@ export function Manette({ profil }: { profil: Profil }) {
     if (lien === 'remplace') {
         return (
             <Page>
+                <PleinEcran />
                 <Titre>Adegiz Games</Titre>
                 <Carte>
                     <p>
@@ -47,6 +58,7 @@ export function Manette({ profil }: { profil: Profil }) {
     if (!salle || moi?.role !== 'joueur') {
         return (
             <Page>
+                <PleinEcran />
                 <Titre>Rejoins une salle</Titre>
                 <Carte>
                     <form
@@ -105,6 +117,7 @@ export function Manette({ profil }: { profil: Profil }) {
         const { classement } = salle.partie;
         return (
             <Page>
+                <PleinEcran />
                 <header class="flex items-baseline justify-between gap-4">
                     <Titre>
                         {jeux.find((offert) => offert.id === salle.partie?.jeu)
@@ -157,6 +170,7 @@ export function Manette({ profil }: { profil: Profil }) {
 
     return (
         <Page>
+            <PleinEcran />
             <header class="flex items-baseline justify-between gap-4">
                 <Titre>Salle {salle.code}</Titre>
                 <span class="text-sm text-ardoise">

@@ -15,7 +15,8 @@ Un seul projet Gradle, `apps/android`, avec deux variantes (`cellulaire` et `tel
 - Elle garde la session d'une ouverture à l'autre (témoins du WebView).
 - Sans réseau, elle affiche un message et réessaie toutes les 5 secondes.
 - Le bouton Retour revient à la page précédente avant de quitter (par un rappel de retour enregistré auprès du système sur Android 13 et plus, par `onBackPressed` avant).
-- Le contenu reste à l'intérieur des barres du système et de l'encoche.
+- Le contenu reste à l'intérieur de l'encoche.
+- **Cellulaire** : plein écran immersif. Les barres du système sont masquées dès que la fenêtre a le focus (`masquerLesBarres`) ; un balayage depuis le bord les fait réapparaître un instant.
 - **Cellulaire** : un lien `https://games.adegiz.com/manette#<code>` (le code QR du téléviseur) ouvre l'application plutôt que le navigateur. Android vérifie pour cela `https://games.adegiz.com/.well-known/assetlinks.json`, servi par le site (`apps/web/public/.well-known/assetlinks.json`), qui porte l'empreinte publique de la clé de signature.
 
 ## Construction

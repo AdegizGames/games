@@ -9,6 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebResourceError;
@@ -75,6 +77,32 @@ public class MainActivity extends Activity {
         }
         String demandee = adresseDe(getIntent());
         vue.loadUrl(demandee != null ? demandee : derniereAdresse);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean aLeFocus) {
+        super.onWindowFocusChanged(aLeFocus);
+        if (aLeFocus && !BuildConfig.TELE) {
+            masquerLesBarres();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void masquerLesBarres() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            WindowInsetsController barres = getWindow().getInsetsController();
+            if (barres != null) {
+                barres.hide(WindowInsets.Type.systemBars());
+                barres.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            }
+            return;
+        }
+        getWindow()
+                .getDecorView()
+                .setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                        | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
     }
 
     @Override
