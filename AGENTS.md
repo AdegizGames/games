@@ -90,7 +90,7 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 - **Imports relatifs en `.ts` côté serveur** (`rewriteRelativeImportExtensions`) : le même code tourne tel quel avec Node en développement et se compile en `.js` pour l'image.
 - **Pas de `@preact/preset-vite`** : sa chaîne de dépendances portait des avis de sécurité. Le JSX est compilé par Vite lui-même (`oxc.jsx` dans `apps/web/vite.config.ts`).
 - **Polices servies par le site** : Inter, Bricolage Grotesque et Caveat viennent des paquets `@fontsource-variable/*` et sont copiées dans le build. Aucune requête vers un service de polices.
-- **Mêmes couleurs et mêmes ombres que le portfolio** (`apps/web/src/style.css`), avec `peche` en plus pour une quatrième catégorie de jeux. Mode sombre par variables : `.dark` sur `<html>` redéfinit les couleurs ; utiliser `bg-surface`, jamais `bg-white`. L'écran `/tele` est toujours sombre.
+- **Mêmes couleurs et mêmes ombres que le portfolio** (`apps/web/src/style.css`), avec `peche` en plus pour une quatrième catégorie de jeux. Mode sombre par variables : `.dark` sur `<html>` redéfinit les couleurs ; utiliser `bg-surface`, jamais `bg-white`. L'écran `/tele` est toujours sombre, et sa taille de police suit la largeur de l'écran (`.tele` dans `style.css`) : tout ce qui est en `rem` y garde les mêmes proportions sur un téléviseur 720p, 1080p ou 4K. Sur `/tele`, ne pas utiliser de tailles en pixels.
 - **En-têtes de sécurité dans le serveur, pas dans Nginx** : ils sont livrés avec l'image et testés. CSP stricte, sans `unsafe-inline` : ni script ni style en ligne dans `index.html`. `assetsInlineLimit: 0` empêche Vite de produire des URL `data:`. HSTS seulement en HTTPS.
 - **Site non indexé** : `X-Robots-Tag`, balise `robots` et `robots.txt` refusent l'indexation ; la plateforme est privée.
 - **`trustProxy: true`** : le conteneur ne publie son port que sur `127.0.0.1` du VPS, donc seul Nginx peut le joindre. Ne jamais publier le port sur toutes les interfaces.
@@ -126,5 +126,5 @@ Déploiement (voir `docs/deploiement.md`) :
 ## Pas encore en place
 
 - **Sauvegarde hors du VPS** : les copies quotidiennes de la base (`deploy/sauvegarder.sh`) restent sur le serveur.
-- **Les 20 autres jeux** : étapes suivantes.
+- **Les 19 autres jeux** : étapes suivantes.
 - **Essai des coquilles Android sur de vrais appareils** : la CI vérifie seulement qu'elles se construisent.

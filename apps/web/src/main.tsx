@@ -9,6 +9,7 @@ const chemin = window.location.pathname;
 const racine = document.getElementById('app');
 
 document.documentElement.classList.toggle('dark', chemin === '/tele');
+document.documentElement.classList.toggle('tele', chemin === '/tele');
 
 if (racine) {
     render(<App chemin={chemin} />, racine);
