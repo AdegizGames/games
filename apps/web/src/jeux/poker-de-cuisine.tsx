@@ -240,7 +240,8 @@ export function ManettePoker({ salle, moi, envoyer }: PropsManette) {
         <Cadre>
             <p class="text-sm text-ardoise">
                 Main {vue.main} · blindes {vue.blindes.petite}/
-                {vue.blindes.grosse} · pot : {vue.pot}
+                {vue.blindes.grosse}
+                {vue.phase === 'encheres' && ` · pot : ${String(vue.pot)}`}
             </p>
             <p class="font-semibold">{consigne}</p>
             <div class="flex items-center gap-3">
