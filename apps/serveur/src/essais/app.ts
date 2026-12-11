@@ -26,6 +26,8 @@ export function creerDossierWeb(): string {
     writeFileSync(join(dossier, 'index.html'), '<h1>accueil</h1>');
     mkdirSync(join(dossier, 'assets'));
     writeFileSync(join(dossier, 'assets', 'app-abc123.js'), 'export {};');
+    mkdirSync(join(dossier, '.well-known'));
+    writeFileSync(join(dossier, '.well-known', 'assetlinks.json'), '[]');
     return dossier;
 }
 

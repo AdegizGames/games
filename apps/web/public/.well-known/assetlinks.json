@@ -1,0 +1,12 @@
+[
+    {
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "com.adegiz.games.cellulaire",
+            "sha256_cert_fingerprints": [
+                "87:B7:10:69:6D:3B:0A:0B:A6:60:F1:D7:97:66:39:CB:2F:94:CC:52:6D:75:BE:0A:92:47:0D:3D:59:2E:06:A1"
+            ]
+        }
+    }
+]
