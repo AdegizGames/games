@@ -583,6 +583,12 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
     const avantDes = monTour && phase === 'lancer' && vue.routesGratuites === 0;
     const cartesPermises = libre || avantDes;
     const maReponse = vue.offre?.reponses[id];
+    const termesValides =
+        total(donne) > 0 &&
+        total(recoit) > 0 &&
+        !RESSOURCES.some(
+            (ressource) => donne[ressource] > 0 && recoit[ressource] > 0,
+        );
     const { coups, main } = prive;
     const du = phase === 'defausse' ? (vue.aDefausser[id] ?? 0) : 0;
     const offre = phase === 'echange' ? vue.offre : null;
@@ -813,10 +819,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                                     Retour
                                 </Bouton>
                                 <Bouton
-                                    desactive={
-                                        total(donne) === 0 ||
-                                        total(recoit) === 0
-                                    }
+                                    desactive={!termesValides}
                                     surClic={() => {
                                         coup({
                                             type: 'contrer',
@@ -983,7 +986,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     <p class="text-sm font-semibold">Tu demandes</p>
                     <Compteurs valeurs={recoit} surChangement={setRecoit} />
                     <Bouton
-                        desactive={total(donne) === 0 || total(recoit) === 0}
+                        desactive={!termesValides}
                         surClic={() => {
                             coup({ type: 'proposer', donne, recoit });
                         }}
