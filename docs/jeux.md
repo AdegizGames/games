@@ -78,3 +78,19 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 jo
 - Le premier à poser sa dernière carte gagne, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
 - Coup automatique : poser la première carte jouable (couleur la plus fréquente de la main pour un joker), sinon piocher ; sous une pénalité, piocher.
+
+## Rami des Fous
+
+Rami à combinaisons étalées, avec des fous qui remplacent n'importe quelle carte. 2 à 6 joueurs, trois manches.
+
+- Deux jeux de 52 cartes et 4 fous, soit 108 cartes. Chacun en reçoit 13 ; une carte est retournée pour former la défausse.
+- Un tour : piocher une carte (dans la pioche, ou celle du dessus de la défausse), étaler ou compléter si on le veut, puis jeter une carte.
+- **Groupe** : 3 ou 4 cartes de même valeur, de couleurs toutes différentes. **Suite** : au moins 3 cartes qui se suivent dans une même couleur. L'as se place avant le 2 ou après le roi, jamais les deux à la fois.
+- Un **fou** remplace n'importe quelle carte ; une combinaison contient au moins deux cartes qui ne sont pas des fous.
+- **Ouverture** : la première fois qu'on étale, les combinaisons posées d'un coup valent au moins 51 points. Chiffres à leur valeur, figures 10, as 11 (1 au début d'une suite) ; un fou vaut la carte qu'il remplace.
+- Une fois ouvert, on peut étaler d'autres combinaisons sans minimum, ajouter des cartes aux combinaisons de la table, et reprendre un fou de la table en posant à sa place la carte qu'il remplace.
+- On garde toujours une carte à jeter : la manche se gagne en jetant sa dernière carte.
+- Les autres joueurs marquent alors en pénalité les cartes qui leur restent : fou 20, as 11, figures 10, chiffres à leur valeur.
+- Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
+- Après trois manches, le plus petit total gagne.
+- Coup automatique : piocher (la défausse si la pioche est vide), puis jeter sa carte la plus coûteuse.
