@@ -19,7 +19,7 @@ npm start
 
 La commande `inviter-admin` affiche le lien qui crée le premier compte. Le site est ensuite sur http://localhost:8080 : l'accueil, `/tele` pour le téléviseur, `/manette` pour le cellulaire et `/admin` pour les invitations.
 
-Comptes, sessions et invitations sont décrits dans [`docs/comptes.md`](docs/comptes.md).
+Comptes, sessions et invitations sont décrits dans [`docs/comptes.md`](docs/comptes.md). Le jumelage du téléviseur, les salles et le WebSocket sont dans [`docs/salles.md`](docs/salles.md), les jeux et leurs règles dans [`docs/jeux.md`](docs/jeux.md).
 
 Pour développer, lancer `npm run dev:serveur` et `npm run dev:web` dans deux terminaux.
 

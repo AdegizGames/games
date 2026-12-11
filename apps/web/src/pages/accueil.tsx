@@ -44,7 +44,10 @@ export function Accueil({ profil }: { profil: Profil }) {
             </header>
             <nav class="grid gap-6 sm:grid-cols-2" aria-label="Écrans">
                 {ECRANS.filter(
-                    (ecran) => !ecran.admin || profil.role === 'admin',
+                    (ecran) =>
+                        !ecran.admin ||
+                        (profil.role === 'admin' &&
+                            profil.appareil === 'personnel'),
                 ).map((ecran) => (
                     <a
                         key={ecran.href}

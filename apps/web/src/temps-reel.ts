@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+
+export interface JoueurVu {
+    id: string;
+    pseudo: string;
+    connecte: boolean;
+    hote: boolean;
+}
+
+export interface Participant {
+    id: string;
+    pseudo: string;
+    connecte: boolean;
+}
+
+export interface PartieVue {
+    jeu: string;
+    joueurs: Participant[];
+    publique: unknown;
+    privee: unknown;
+    attendus: string[];
+    classement: string[] | null;
+}
+
+export interface SalleVue {
+    code: string;
+    phase: string;
+    ecranConnecte: boolean;
+    joueurs: JoueurVu[];
+    partie: PartieVue | null;
+}
+
+export interface JeuOffert {
+    id: string;
+    nom: string;
+    joueursMin: number;
+    joueursMax: number;
+}
+
+export type SalleEnPartie = SalleVue & { partie: PartieVue };
+
+export interface PropsEcran {
+    salle: SalleEnPartie;
+}
+
+export interface PropsManette {
+    salle: SalleEnPartie;
+    moi: Moi;
+    envoyer: (message: object) => void;
+}
+
+export interface Moi {
+    role: 'ecran' | 'joueur';
+    id: string | null;
+}
+
+export type Lien = 'connexion' | 'ouvert' | 'remplace';
+
+export interface EtatSalle {
+    lien: Lien;
+    salle: SalleVue | null;
+    moi: Moi | null;
+    jeux: JeuOffert[];
+    erreur: string;
+    raison: string;
+}
+
+interface MessageServeur {
+    type: string;
+    salle?: SalleVue | null;
+    moi?: Moi | null;
+    jeux?: JeuOffert[];
+    erreur?: string;
+    raison?: string;
+}
+
+const ERREURS: Record<string, string> = {
+    salle_introuvable: 'Aucune salle ne porte ce code.',
+    salle_pleine: 'Cette salle est pleine.',
+    pseudo_invalide: 'Pseudo : 3 à 20 lettres, chiffres, tirets ou soulignés.',
+    pseudo_pris: 'Ce pseudo est déjà pris dans cette salle.',
+    deja_en_salle: 'Tu es déjà dans une salle.',
+    reserve_a_l_hote: "Seul l'hôte peut faire cela.",
+    joueur_introuvable: "Ce joueur n'est plus dans la salle.",
+    partie_en_cours: 'Une partie est en cours dans cette salle.',
+    nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
+    pas_ton_tour: "Ce n'est pas ton tour.",
+    trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
+};
+
+const RAISONS: Record<string, string> = {
+    fermee: 'La salle a été fermée.',
+    expulse: "L'hôte t'a retiré de la salle.",
+};
+
+const DELAI_PING_MS = 30_000;
+const DELAI_RETOUR_MS = 1500;
+const CODE_REMPLACE = 4000;
+
+const DEPART: EtatSalle = {
+    lien: 'connexion',
+    salle: null,
+    moi: null,
+    jeux: [],
+    erreur: '',
+    raison: '',
+};
+
+export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
+    const [etat, setEtat] = useState<EtatSalle>(DEPART);
+    const socket = useRef<WebSocket | null>(null);
+
+    useEffect(() => {
+        let actif = true;
+        let retour = 0;
+        let ping = 0;
+
+        const ouvrir = () => {
+            const protocole =
+                window.location.protocol === 'https:' ? 'wss' : 'ws';
+            const nouvelle = new WebSocket(
+                `${protocole}://${window.location.host}/api/ws`,
+            );
+            let ouverte = false;
+            socket.current = nouvelle;
+
+            nouvelle.addEventListener('open', () => {
+                ouverte = true;
+                setEtat((avant) => ({ ...avant, lien: 'ouvert' }));
+                ping = window.setInterval(() => {
+                    nouvelle.send(JSON.stringify({ type: 'ping' }));
+                }, DELAI_PING_MS);
+            });
+
+            nouvelle.addEventListener('message', (evenement) => {
+                const message = JSON.parse(
+                    String(evenement.data),
+                ) as MessageServeur;
+                if (message.type === 'salle') {
+                    setEtat((avant) => ({
+                        ...avant,
+                        salle: message.salle ?? null,
+                        moi: message.moi ?? null,
+                        jeux: message.jeux ?? avant.jeux,
+                        erreur: '',
+                        raison: RAISONS[message.raison ?? ''] ?? '',
+                    }));
+                } else if (message.type === 'erreur') {
+                    setEtat((avant) => ({
+                        ...avant,
+                        erreur:
+                            ERREURS[message.erreur ?? ''] ??
+                            'Action refusée. Réessaie.',
+                    }));
+                }
+            });
+
+            nouvelle.addEventListener('close', (evenement) => {
+                window.clearInterval(ping);
+                if (!actif) {
+                    return;
+                }
+                if (evenement.code === CODE_REMPLACE) {
+                    setEtat((avant) => ({ ...avant, lien: 'remplace' }));
+                    return;
+                }
+                setEtat((avant) => ({ ...avant, lien: 'connexion' }));
+                if (!ouverte) {
+                    void fetch('/api/moi', { credentials: 'same-origin' }).then(
+                        (reponse) => {
+                            if (reponse.status === 401) {
+                                window.location.reload();
+                            }
+                        },
+                        () => undefined,
+                    );
+                }
+                retour = window.setTimeout(ouvrir, DELAI_RETOUR_MS);
+            });
+        };
+
+        ouvrir();
+        return () => {
+            actif = false;
+            window.clearTimeout(retour);
+            window.clearInterval(ping);
+            socket.current?.close();
+        };
+    }, []);
+
+    const envoyer = useCallback((message: object) => {
+        if (socket.current?.readyState === WebSocket.OPEN) {
+            socket.current.send(JSON.stringify(message));
+        }
+    }, []);
+
+    return { ...etat, envoyer };
+}

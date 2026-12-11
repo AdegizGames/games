@@ -1,0 +1,49 @@
+# Jeux
+
+Chaque jeu reprend les règles d'un jeu connu, jamais son nom, ses illustrations, ses textes ni son identité visuelle. Le serveur fait autorité : il applique les règles, garde l'état, et n'envoie à chaque écran que ce qu'il a le droit de voir.
+
+## Déroulement d'une partie
+
+1. Au salon, chaque joueur choisit son pseudo de partie. L'hôte choisit le jeu sur son cellulaire. Le nombre de joueurs connectés doit convenir au jeu.
+2. Au lancement, les joueurs déconnectés sont retirés de la salle. Le salon est figé : plus de nouveau joueur ni de changement de pseudo. La liste des participants et leurs pseudos sont figés avec la partie : un joueur qui quitte la salle ou en est retiré en cours de route reste à l'écran comme absent, et le serveur joue pour lui.
+3. Les joueurs jouent leurs coups ; le téléviseur montre l'état public, chaque cellulaire son état privé.
+4. Quand le jeu donne un classement, la partie est finie. L'hôte (ou le téléviseur) ramène tout le monde au salon, où l'on peut changer de pseudo et relancer. L'hôte peut aussi arrêter une partie en cours.
+
+Un joueur qui se déconnecte garde sa place et la retrouve en revenant. Si c'est à lui de jouer et que le jeu le prévoit, le serveur joue un coup automatique à sa place après 15 secondes, pour ne pas bloquer la table.
+
+## Contrat d'un jeu
+
+Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait de fonctions pures : elles ne modifient jamais l'état reçu, elles en rendent un nouveau.
+
+| Champ                             | Rôle                                                                                                       |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `id`, `nom`                       | Identifiant technique et nom affiché                                                                       |
+| `joueursMin`, `joueursMax`        | Nombre de joueurs accepté                                                                                  |
+| `creer(joueurs, alea)`            | État de départ, pour les identifiants de joueurs dans l'ordre d'arrivée                                    |
+| `jouer(etat, joueur, coup, alea)` | Nouvel état, ou `{ erreur }` si le coup est refusé. Le coup vient du client : ne jamais se fier à sa forme |
+| `attendus(etat)`                  | Joueurs dont on attend un coup                                                                             |
+| `classement(etat)`                | `null` tant que la partie dure, puis les joueurs du premier au dernier                                     |
+| `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
+| `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
+| `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent                                                            |
+
+Le hasard passe toujours par `alea`, jamais par `Math.random` : les tests fournissent un hasard écrit d'avance et vérifient chaque règle.
+
+## Ajouter un jeu
+
+1. Écrire `apps/serveur/src/jeux/<jeu>.ts` et ses tests, couverts à 100 %.
+2. L'ajouter à `JEUX` dans `apps/serveur/src/app.ts`.
+3. Écrire ses deux écrans dans `apps/web/src/jeux/<jeu>.tsx` (téléviseur et cellulaire) et les déclarer dans `apps/web/src/jeux/index.tsx`.
+4. Décrire ses règles ici.
+
+## Serpents et Échelles
+
+Jeu du domaine public : il garde son nom. 2 à 6 joueurs.
+
+- Plateau de 100 cases, parcouru en serpentin depuis le coin inférieur gauche. Tous les pions partent de la case 1.
+- À son tour, le joueur lance un dé et avance d'autant. Au pied d'une échelle, il grimpe ; sur la tête d'un serpent, il glisse.
+- Un 6 fait rejouer.
+- Il faut le compte exact pour atteindre la case 100 : sinon le pion ne bouge pas.
+- Le premier arrivé gagne ; les autres sont classés selon leur avancement.
+- Le plateau est tiré au sort parmi quatre, de 8 échelles et 8 serpents chacun. Aucune échelle ni aucun serpent ne commence là où un autre finit.
+- Coup automatique : le serveur lance le dé pour un joueur absent.

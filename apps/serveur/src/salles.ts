@@ -1,0 +1,456 @@
+import { randomBytes, randomInt } from 'node:crypto';
+import type { Alea, Jeu } from './jeux/jeu.ts';
+
+export const PSEUDO = /^[\p{L}\p{N}_-]{3,20}$/u;
+export const JOUEURS_MAX = 16;
+export const LONGUEUR_CODE_SALLE = 4;
+
+const ALPHABET = 'BCDFGHJKLMNPQRSTVWXZ';
+
+export interface Joueur {
+    id: string;
+    compteId: string;
+    pseudo: string;
+    connecte: boolean;
+}
+
+export interface Participant {
+    id: string;
+    pseudo: string;
+}
+
+export interface Partie {
+    jeu: Jeu;
+    etat: unknown;
+    participants: Participant[];
+}
+
+export interface Salle {
+    code: string;
+    ecran: string;
+    ecranConnecte: boolean;
+    joueurs: Joueur[];
+    partie: Partie | null;
+}
+
+export type Issue =
+    | { salle: Salle; partis: Joueur[]; quittee: Salle | null }
+    | { erreur: string };
+
+export interface Position {
+    salle: Salle;
+    role: 'ecran' | 'joueur';
+}
+
+export interface OptionsSalles {
+    jeux: Jeu[];
+    alea: Alea;
+    genererCode: () => string;
+    genererId: () => string;
+    delaiFermetureMs: number;
+    delaiCoupAutomatiqueMs: number;
+    planifier: (action: () => void, delaiMs: number) => () => void;
+    surFermeture: (salle: Salle) => void;
+    surChangement: (salle: Salle) => void;
+}
+
+export function codeAleatoire(): string {
+    return Array.from(
+        { length: LONGUEUR_CODE_SALLE },
+        () => ALPHABET[randomInt(ALPHABET.length)],
+    ).join('');
+}
+
+export function idAleatoire(): string {
+    return randomBytes(9).toString('base64url');
+}
+
+export function planifierAvecMinuterie(
+    action: () => void,
+    delaiMs: number,
+): () => void {
+    const minuterie = setTimeout(action, delaiMs);
+    minuterie.unref();
+    return () => {
+        clearTimeout(minuterie);
+    };
+}
+
+export function hoteDe(salle: Salle): Joueur | null {
+    return (
+        salle.joueurs.find((joueur) => joueur.connecte) ??
+        salle.joueurs[0] ??
+        null
+    );
+}
+
+export function vueSalle(salle: Salle, joueurId: string | null) {
+    const hote = hoteDe(salle);
+    const { partie } = salle;
+    const presents = new Set(
+        salle.joueurs
+            .filter((joueur) => joueur.connecte)
+            .map((joueur) => joueur.id),
+    );
+    return {
+        code: salle.code,
+        phase: partie ? 'partie' : 'salon',
+        ecranConnecte: salle.ecranConnecte,
+        joueurs: salle.joueurs.map((joueur) => ({
+            id: joueur.id,
+            pseudo: joueur.pseudo,
+            connecte: joueur.connecte,
+            hote: joueur === hote,
+        })),
+        partie: partie && {
+            jeu: partie.jeu.id,
+            joueurs: partie.participants.map((participant) => ({
+                ...participant,
+                connecte: presents.has(participant.id),
+            })),
+            publique: partie.jeu.vuePublique(partie.etat),
+            privee:
+                joueurId === null
+                    ? null
+                    : partie.jeu.vuePrivee(partie.etat, joueurId),
+            attendus: partie.jeu.attendus(partie.etat),
+            classement: partie.jeu.classement(partie.etat),
+        },
+    };
+}
+
+export class Salles {
+    private readonly salles = new Map<string, Salle>();
+    private readonly positions = new Map<string, string>();
+    private readonly fermetures = new Map<string, () => void>();
+    private readonly automatiques = new Map<string, () => void>();
+    private readonly options: OptionsSalles;
+
+    constructor(options: OptionsSalles) {
+        this.options = options;
+    }
+
+    catalogue() {
+        return this.options.jeux.map((jeu) => ({
+            id: jeu.id,
+            nom: jeu.nom,
+            joueursMin: jeu.joueursMin,
+            joueursMax: jeu.joueursMax,
+        }));
+    }
+
+    position(compteId: string): Position | null {
+        const salle = this.salles.get(this.positions.get(compteId) ?? '');
+        if (!salle) {
+            return null;
+        }
+        return { salle, role: salle.ecran === compteId ? 'ecran' : 'joueur' };
+    }
+
+    creer(compteId: string): Issue {
+        if (this.position(compteId)) {
+            return { erreur: 'deja_en_salle' };
+        }
+        let code = this.options.genererCode();
+        while (this.salles.has(code)) {
+            code = this.options.genererCode();
+        }
+        const salle: Salle = {
+            code,
+            ecran: compteId,
+            ecranConnecte: true,
+            joueurs: [],
+            partie: null,
+        };
+        this.salles.set(code, salle);
+        this.positions.set(compteId, code);
+        return { salle, partis: [], quittee: null };
+    }
+
+    rejoindre(compteId: string, code: string, pseudo: string): Issue {
+        const salle = this.salles.get(code.trim().toUpperCase());
+        if (!salle) {
+            return { erreur: 'salle_introuvable' };
+        }
+        const actuelle = this.position(compteId);
+        if (actuelle?.role === 'ecran') {
+            return { erreur: 'deja_en_salle' };
+        }
+        if (salle.partie) {
+            const revenu = actuelle?.salle === salle;
+            if (revenu) {
+                this.reconnecter(compteId);
+            }
+            return revenu
+                ? { salle, partis: [], quittee: null }
+                : { erreur: 'partie_en_cours' };
+        }
+        if (actuelle?.salle === salle) {
+            return this.renommer(compteId, pseudo);
+        }
+        const refus = this.refusPseudo(salle, compteId, pseudo);
+        if (refus) {
+            return { erreur: refus };
+        }
+        if (salle.joueurs.length >= JOUEURS_MAX) {
+            return { erreur: 'salle_pleine' };
+        }
+        const quittee = this.quitter(compteId);
+        salle.joueurs.push({
+            id: this.options.genererId(),
+            compteId,
+            pseudo,
+            connecte: true,
+        });
+        this.positions.set(compteId, salle.code);
+        return { salle, partis: [], quittee };
+    }
+
+    renommer(compteId: string, pseudo: string): Issue {
+        const trouve = this.joueur(compteId);
+        if (!trouve) {
+            return { erreur: 'pas_en_salle' };
+        }
+        const { salle, joueur } = trouve;
+        if (salle.partie) {
+            return { erreur: 'partie_en_cours' };
+        }
+        const refus = this.refusPseudo(salle, compteId, pseudo);
+        if (refus) {
+            return { erreur: refus };
+        }
+        joueur.pseudo = pseudo;
+        joueur.connecte = true;
+        return { salle, partis: [], quittee: null };
+    }
+
+    expulser(compteId: string, joueurId: string): Issue {
+        const actuelle = this.position(compteId);
+        if (!actuelle) {
+            return { erreur: 'pas_en_salle' };
+        }
+        const { salle, role } = actuelle;
+        if (role !== 'ecran' && hoteDe(salle)?.compteId !== compteId) {
+            return { erreur: 'reserve_a_l_hote' };
+        }
+        const parti = salle.joueurs.find(
+            (joueur) => joueur.id === joueurId && joueur.compteId !== compteId,
+        );
+        if (!parti) {
+            return { erreur: 'joueur_introuvable' };
+        }
+        this.retirer(salle, parti);
+        return { salle, partis: [parti], quittee: null };
+    }
+
+    lancer(compteId: string, jeuId: string): Issue {
+        const trouve = this.joueur(compteId);
+        if (!trouve) {
+            return { erreur: 'pas_en_salle' };
+        }
+        const { salle } = trouve;
+        if (hoteDe(salle)?.compteId !== compteId) {
+            return { erreur: 'reserve_a_l_hote' };
+        }
+        if (salle.partie) {
+            return { erreur: 'partie_en_cours' };
+        }
+        const jeu = this.options.jeux.find((candidat) => candidat.id === jeuId);
+        if (!jeu) {
+            return { erreur: 'jeu_inconnu' };
+        }
+        const presents = salle.joueurs.filter((joueur) => joueur.connecte);
+        if (
+            presents.length < jeu.joueursMin ||
+            presents.length > jeu.joueursMax
+        ) {
+            return { erreur: 'nombre_de_joueurs' };
+        }
+        const partis = salle.joueurs.filter((joueur) => !joueur.connecte);
+        for (const absent of partis) {
+            this.retirer(salle, absent);
+        }
+        salle.partie = {
+            jeu,
+            participants: presents.map(({ id, pseudo }) => ({ id, pseudo })),
+            etat: jeu.creer(
+                presents.map((joueur) => joueur.id),
+                this.options.alea,
+            ),
+        };
+        this.surveiller(salle);
+        return { salle, partis, quittee: null };
+    }
+
+    jouer(compteId: string, coup: unknown): Issue {
+        const trouve = this.joueur(compteId);
+        if (!trouve?.salle.partie) {
+            return { erreur: 'pas_de_partie' };
+        }
+        const { salle, joueur } = trouve;
+        const refus = this.appliquer(salle, joueur.id, coup);
+        return refus ? { erreur: refus } : { salle, partis: [], quittee: null };
+    }
+
+    terminer(compteId: string): Issue {
+        const actuelle = this.position(compteId);
+        if (!actuelle?.salle.partie) {
+            return { erreur: 'pas_de_partie' };
+        }
+        const { salle, role } = actuelle;
+        if (role !== 'ecran' && hoteDe(salle)?.compteId !== compteId) {
+            return { erreur: 'reserve_a_l_hote' };
+        }
+        salle.partie = null;
+        this.surveiller(salle);
+        return { salle, partis: [], quittee: null };
+    }
+
+    quitter(compteId: string): Salle | null {
+        const actuelle = this.position(compteId);
+        if (!actuelle) {
+            return null;
+        }
+        const { salle, role } = actuelle;
+        if (role === 'ecran') {
+            this.fermer(salle);
+            return null;
+        }
+        this.retirer(
+            salle,
+            salle.joueurs.find(
+                (joueur) => joueur.compteId === compteId,
+            ) as Joueur,
+        );
+        return salle;
+    }
+
+    deconnecter(compteId: string): Salle | null {
+        return this.marquer(compteId, false);
+    }
+
+    reconnecter(compteId: string): Salle | null {
+        return this.marquer(compteId, true);
+    }
+
+    private joueur(compteId: string): { salle: Salle; joueur: Joueur } | null {
+        const salle = this.position(compteId)?.salle;
+        const joueur = salle?.joueurs.find(
+            (candidat) => candidat.compteId === compteId,
+        );
+        return salle && joueur ? { salle, joueur } : null;
+    }
+
+    private retirer(salle: Salle, joueur: Joueur): void {
+        salle.joueurs = salle.joueurs.filter((autre) => autre !== joueur);
+        this.positions.delete(joueur.compteId);
+        this.surveiller(salle);
+    }
+
+    private appliquer(
+        salle: Salle,
+        joueurId: string,
+        coup: unknown,
+    ): string | null {
+        const partie = salle.partie as Partie;
+        const tour = partie.jeu.jouer(
+            partie.etat,
+            joueurId,
+            coup,
+            this.options.alea,
+        );
+        if ('erreur' in tour) {
+            return tour.erreur;
+        }
+        partie.etat = tour.etat;
+        this.surveiller(salle);
+        return null;
+    }
+
+    private surveiller(salle: Salle): void {
+        this.automatiques.get(salle.code)?.();
+        this.automatiques.delete(salle.code);
+        const { partie } = salle;
+        const automatique = partie?.jeu.coupAutomatique;
+        if (!partie || !automatique) {
+            return;
+        }
+        const presents = new Set(
+            salle.joueurs
+                .filter((joueur) => joueur.connecte)
+                .map((joueur) => joueur.id),
+        );
+        const absent = partie.jeu
+            .attendus(partie.etat)
+            .find((joueurId) => !presents.has(joueurId));
+        if (absent === undefined) {
+            return;
+        }
+        this.automatiques.set(
+            salle.code,
+            this.options.planifier(() => {
+                this.automatiques.delete(salle.code);
+                this.appliquer(salle, absent, automatique(partie.etat, absent));
+                this.options.surChangement(salle);
+            }, this.options.delaiCoupAutomatiqueMs),
+        );
+    }
+
+    private marquer(compteId: string, connecte: boolean): Salle | null {
+        const actuelle = this.position(compteId);
+        if (!actuelle) {
+            return null;
+        }
+        const { salle, role } = actuelle;
+        if (role === 'joueur') {
+            for (const joueur of salle.joueurs) {
+                if (joueur.compteId === compteId) {
+                    joueur.connecte = connecte;
+                }
+            }
+            this.surveiller(salle);
+            return salle;
+        }
+        salle.ecranConnecte = connecte;
+        this.fermetures.get(salle.code)?.();
+        this.fermetures.delete(salle.code);
+        if (!connecte) {
+            this.fermetures.set(
+                salle.code,
+                this.options.planifier(() => {
+                    this.fermer(salle);
+                }, this.options.delaiFermetureMs),
+            );
+        }
+        return salle;
+    }
+
+    private refusPseudo(
+        salle: Salle,
+        compteId: string,
+        pseudo: string,
+    ): string | null {
+        if (!PSEUDO.test(pseudo)) {
+            return 'pseudo_invalide';
+        }
+        const pris = salle.joueurs.some(
+            (joueur) =>
+                joueur.compteId !== compteId &&
+                joueur.pseudo.toLowerCase() === pseudo.toLowerCase(),
+        );
+        return pris ? 'pseudo_pris' : null;
+    }
+
+    private fermer(salle: Salle): void {
+        this.fermetures.get(salle.code)?.();
+        this.fermetures.delete(salle.code);
+        this.automatiques.get(salle.code)?.();
+        this.automatiques.delete(salle.code);
+        this.salles.delete(salle.code);
+        this.positions.delete(salle.ecran);
+        for (const joueur of salle.joueurs) {
+            this.positions.delete(joueur.compteId);
+        }
+        this.options.surFermeture(salle);
+    }
+}

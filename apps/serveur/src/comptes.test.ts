@@ -53,6 +53,7 @@ describe('inscription', () => {
             pseudo: 'Camille',
             courriel: 'Camille@exemple.test',
             role: 'joueur',
+            appareil: 'personnel',
         });
         expect(reponse.headers['cache-control']).toBe('no-store');
         const temoin = reponse.cookies[0];
@@ -262,6 +263,7 @@ describe('session', () => {
             pseudo: 'Leo',
             courriel: 'Leo@exemple.test',
             role: 'joueur',
+            appareil: 'personnel',
         });
 
         const anonyme = await essai.app.inject({ url: '/api/moi' });

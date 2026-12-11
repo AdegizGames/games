@@ -17,7 +17,9 @@ afterAll(async () => {
 
 describe('migrer', () => {
     it('applique chaque migration une seule fois', async () => {
-        expect(await migrer(base.bd)).toEqual(['001_comptes.sql']);
+        const appliquees = await migrer(base.bd);
+        expect(appliquees[0]).toBe('001_comptes.sql');
+        expect(appliquees).toEqual([...appliquees].sort());
         expect(await migrer(base.bd)).toEqual([]);
         const { rowCount } = await base.bd.query('SELECT 1 FROM comptes');
         expect(rowCount).toBe(0);
