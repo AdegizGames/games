@@ -1,4 +1,4 @@
-import type { JoueurVu, PropsEcran, PropsManette } from '../temps-reel';
+import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
 
@@ -29,7 +29,7 @@ function centre(numero: number): { x: number; y: number } {
     };
 }
 
-function recit(joueurs: JoueurVu[], lancer: Lancer | null): string {
+function recit(joueurs: Participant[], lancer: Lancer | null): string {
     if (!lancer) {
         return 'La partie commence sur la case 1.';
     }
@@ -46,7 +46,13 @@ function recit(joueurs: JoueurVu[], lancer: Lancer | null): string {
     return `${qui} fait ${String(lancer.de)} et avance à la case ${String(lancer.arrivee)}.`;
 }
 
-function Plateau({ vue, joueurs }: { vue: VuePublique; joueurs: JoueurVu[] }) {
+function Plateau({
+    vue,
+    joueurs,
+}: {
+    vue: VuePublique;
+    joueurs: Participant[];
+}) {
     const cases = Array.from({ length: COTE * COTE }, (_, rang) => rang + 1);
     const sauts = Object.entries(vue.sauts).map(([depart, arrivee]) => ({
         de: centre(Number(depart)),
@@ -154,13 +160,13 @@ export function EcranSerpents({ salle }: PropsEcran) {
     return (
         <div class="flex min-h-0 flex-1 gap-10">
             <div class="aspect-square h-full shrink-0">
-                <Plateau vue={vue} joueurs={salle.joueurs} />
+                <Plateau vue={vue} joueurs={salle.partie.joueurs} />
             </div>
             <div class="flex min-w-0 flex-1 flex-col gap-6">
                 <p class="font-main text-5xl text-lien">
                     {attendu === undefined
                         ? 'partie terminée'
-                        : `au tour de ${pseudoDe(salle.joueurs, attendu)}`}
+                        : `au tour de ${pseudoDe(salle.partie.joueurs, attendu)}`}
                 </p>
                 {vue.dernier && (
                     <div class="flex items-center gap-6">
@@ -169,9 +175,11 @@ export function EcranSerpents({ salle }: PropsEcran) {
                         </span>
                     </div>
                 )}
-                <p class="text-3xl">{recit(salle.joueurs, vue.dernier)}</p>
+                <p class="text-3xl">
+                    {recit(salle.partie.joueurs, vue.dernier)}
+                </p>
                 <ul class="mt-auto flex flex-col gap-3 text-2xl font-semibold">
-                    {salle.joueurs.map((joueur, rang) => (
+                    {salle.partie.joueurs.map((joueur, rang) => (
                         <li key={joueur.id} class="flex items-center gap-4">
                             <svg
                                 aria-hidden="true"
@@ -211,7 +219,7 @@ export function ManetteSerpents({ salle, moi, envoyer }: PropsManette) {
             <p class="font-titre text-2xl font-extrabold">
                 {monTour
                     ? 'À toi!'
-                    : `Au tour de ${pseudoDe(salle.joueurs, attendu ?? '')}`}
+                    : `Au tour de ${pseudoDe(salle.partie.joueurs, attendu ?? '')}`}
             </p>
             <p class="text-ardoise">
                 Tu es sur la case {vue.positions[moi.id ?? ''] ?? '?'}.
@@ -225,7 +233,7 @@ export function ManetteSerpents({ salle, moi, envoyer }: PropsManette) {
                 Lancer le dé
             </Bouton>
             <p class="text-sm text-ardoise">
-                {recit(salle.joueurs, vue.dernier)}
+                {recit(salle.partie.joueurs, vue.dernier)}
             </p>
         </Carte>
     );

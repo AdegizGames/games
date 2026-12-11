@@ -14,9 +14,15 @@ export interface Joueur {
     connecte: boolean;
 }
 
+export interface Participant {
+    id: string;
+    pseudo: string;
+}
+
 export interface Partie {
     jeu: Jeu;
     etat: unknown;
+    participants: Participant[];
 }
 
 export interface Salle {
@@ -81,6 +87,11 @@ export function hoteDe(salle: Salle): Joueur | null {
 export function vueSalle(salle: Salle, joueurId: string | null) {
     const hote = hoteDe(salle);
     const { partie } = salle;
+    const presents = new Set(
+        salle.joueurs
+            .filter((joueur) => joueur.connecte)
+            .map((joueur) => joueur.id),
+    );
     return {
         code: salle.code,
         phase: partie ? 'partie' : 'salon',
@@ -93,6 +104,10 @@ export function vueSalle(salle: Salle, joueurId: string | null) {
         })),
         partie: partie && {
             jeu: partie.jeu.id,
+            joueurs: partie.participants.map((participant) => ({
+                ...participant,
+                connecte: presents.has(participant.id),
+            })),
             publique: partie.jeu.vuePublique(partie.etat),
             privee:
                 joueurId === null
@@ -257,6 +272,7 @@ export class Salles {
         }
         salle.partie = {
             jeu,
+            participants: presents.map(({ id, pseudo }) => ({ id, pseudo })),
             etat: jeu.creer(
                 presents.map((joueur) => joueur.id),
                 this.options.alea,

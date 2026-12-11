@@ -1,4 +1,4 @@
-import type { JoueurVu } from '../temps-reel';
+import type { Participant } from '../temps-reel';
 
 export const COULEURS_JOUEURS = [
     '#9ed8ff',
@@ -9,6 +9,6 @@ export const COULEURS_JOUEURS = [
     '#f2e08a',
 ];
 
-export function pseudoDe(joueurs: JoueurVu[], id: string): string {
+export function pseudoDe(joueurs: Participant[], id: string): string {
     return joueurs.find((joueur) => joueur.id === id)?.pseudo ?? 'un joueur';
 }

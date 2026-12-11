@@ -134,7 +134,7 @@ function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
                         la partie est finie
                     </p>
                     <Classement
-                        joueurs={salle.joueurs}
+                        joueurs={salle.partie.joueurs}
                         classement={classement}
                         grand
                     />

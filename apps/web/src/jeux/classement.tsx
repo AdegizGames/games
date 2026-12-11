@@ -1,4 +1,4 @@
-import type { JoueurVu } from '../temps-reel';
+import type { Participant } from '../temps-reel';
 import { pseudoDe } from './commun';
 
 export function Classement({
@@ -6,7 +6,7 @@ export function Classement({
     classement,
     grand,
 }: {
-    joueurs: JoueurVu[];
+    joueurs: Participant[];
     classement: string[];
     grand: boolean;
 }) {

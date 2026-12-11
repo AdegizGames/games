@@ -5,7 +5,7 @@ Chaque jeu reprend les règles d'un jeu connu, jamais son nom, ses illustrations
 ## Déroulement d'une partie
 
 1. Au salon, chaque joueur choisit son pseudo de partie. L'hôte choisit le jeu sur son cellulaire. Le nombre de joueurs connectés doit convenir au jeu.
-2. Au lancement, les joueurs déconnectés sont retirés de la salle. Le salon est figé : plus de nouveau joueur ni de changement de pseudo.
+2. Au lancement, les joueurs déconnectés sont retirés de la salle. Le salon est figé : plus de nouveau joueur ni de changement de pseudo. La liste des participants et leurs pseudos sont figés avec la partie : un joueur qui quitte la salle ou en est retiré en cours de route reste à l'écran comme absent, et le serveur joue pour lui.
 3. Les joueurs jouent leurs coups ; le téléviseur montre l'état public, chaque cellulaire son état privé.
 4. Quand le jeu donne un classement, la partie est finie. L'hôte (ou le téléviseur) ramène tout le monde au salon, où l'on peut changer de pseudo et relancer. L'hôte peut aussi arrêter une partie en cours.
 

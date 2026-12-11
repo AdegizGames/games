@@ -116,7 +116,7 @@ export function Manette({ profil }: { profil: Profil }) {
                 </header>
                 {classement ? (
                     <Classement
-                        joueurs={salle.joueurs}
+                        joueurs={salle.partie.joueurs}
                         classement={classement}
                         grand={false}
                     />

@@ -428,6 +428,10 @@ describe('lancer une partie', () => {
             phase: 'partie',
             partie: {
                 jeu: 'factice',
+                joueurs: [
+                    { id: 'j1', pseudo: 'P-ines', connecte: true },
+                    { id: 'j2', pseudo: 'P-leo', connecte: true },
+                ],
                 publique: { tour: 0 },
                 privee: { moi: 'j2' },
                 attendus: ['j1'],
@@ -545,9 +549,13 @@ describe('coup automatique', () => {
     });
 
     it("joue pour un joueur qui a quitté la salle, et s'arrête à la fermeture", () => {
-        const { salles, minuteries, fermees } = partieLancee();
+        const { salles, minuteries, fermees, salle } = partieLancee();
         salles.quitter('ines');
         expect(minuteries).toHaveLength(1);
+        expect(vueSalle(salle, null).partie?.joueurs).toEqual([
+            { id: 'j1', pseudo: 'P-ines', connecte: false },
+            { id: 'j2', pseudo: 'P-leo', connecte: true },
+        ]);
         salles.quitter('tele');
         expect(minuteries[0]?.annulee).toBe(true);
         expect(fermees).toHaveLength(1);

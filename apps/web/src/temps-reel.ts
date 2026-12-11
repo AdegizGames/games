@@ -7,8 +7,15 @@ export interface JoueurVu {
     hote: boolean;
 }
 
+export interface Participant {
+    id: string;
+    pseudo: string;
+    connecte: boolean;
+}
+
 export interface PartieVue {
     jeu: string;
+    joueurs: Participant[];
     publique: unknown;
     privee: unknown;
     attendus: string[];
