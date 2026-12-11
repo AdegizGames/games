@@ -10,6 +10,10 @@ describe('lireConfig', () => {
         expect(config.port).toBe(8080);
         expect(config.urlBd).toBe(DATABASE_URL);
         expect(config.urlPublique).toBe('http://localhost:8080');
+        expect(config.cleArbitre).toBeUndefined();
+        expect(
+            lireConfig({ DATABASE_URL, ANTHROPIC_API_KEY: '' }).cleArbitre,
+        ).toBeUndefined();
         expect(config.dossierWeb.replaceAll('\\', '/')).toMatch(
             /apps\/web\/dist$/,
         );
@@ -23,6 +27,7 @@ describe('lireConfig', () => {
                 PORT: '9000',
                 DOSSIER_WEB: '/web',
                 URL_PUBLIQUE: 'https://games.exemple.test',
+                ANTHROPIC_API_KEY: 'cle-d-essai',
             }),
         ).toEqual({
             hote: '127.0.0.1',
@@ -30,6 +35,7 @@ describe('lireConfig', () => {
             dossierWeb: '/web',
             urlBd: DATABASE_URL,
             urlPublique: 'https://games.exemple.test',
+            cleArbitre: 'cle-d-essai',
         });
     });
 

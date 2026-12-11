@@ -15,6 +15,7 @@ beforeAll(async () => {
         dossierWeb: '/web',
         urlBd: base.url,
         urlPublique: 'https://games.exemple.test',
+        cleArbitre: undefined,
     };
 });
 

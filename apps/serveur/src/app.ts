@@ -7,6 +7,8 @@ import Fastify, {
     type FastifyReply,
     type FastifyRequest,
 } from 'fastify';
+import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
+import { abeceChoc } from './jeux/abece-choc.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
     type Appareil,
@@ -30,6 +32,8 @@ import {
     trouverCompte,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
+import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
+import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { sansPitie } from './jeux/sans-pitie.ts';
 import { serpentsEchelles } from './jeux/serpents-echelles.ts';
 import { trouDeCul } from './jeux/trou-de-cul.ts';
@@ -60,9 +64,17 @@ export interface OptionsApp {
     delaiCoupAutomatiqueMs?: number;
     delaiPingMs?: number;
     alea?: Alea;
+    arbitre?: Arbitre;
 }
 
-export const JEUX: Jeu[] = [serpentsEchelles, trouDeCul, sansPitie];
+export const JEUX: Jeu[] = [
+    serpentsEchelles,
+    trouDeCul,
+    sansPitie,
+    ramiDesFous,
+    pokerDeCuisine,
+    abeceChoc,
+];
 
 export const PAGES_CLIENT = [
     '/tele',
@@ -485,6 +497,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 gardes: [exigerConnexion, exigerOrigine],
                 maintenant: options.maintenant ?? Date.now,
                 jeux: JEUX,
+                arbitre: options.arbitre ?? SANS_ARBITRE,
                 alea: options.alea ?? ALEA_REEL,
                 delaiCoupAutomatiqueMs:
                     options.delaiCoupAutomatiqueMs ?? DELAI_COUP_AUTOMATIQUE_MS,

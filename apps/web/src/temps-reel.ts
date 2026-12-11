@@ -20,6 +20,7 @@ export interface PartieVue {
     privee: unknown;
     attendus: string[];
     classement: string[] | null;
+    resteMs: number | null;
 }
 
 export interface SalleVue {
@@ -86,6 +87,15 @@ const ERREURS: Record<string, string> = {
     nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',
     pas_ton_tour: "Ce n'est pas ton tour.",
     coup_invalide: "Ce coup n'est pas permis.",
+    ouverture_insuffisante: 'Il faut au moins 51 points pour ouvrir.',
+    pas_ouvert: "Ouvre d'abord en étalant au moins 51 points.",
+    relance_invalide: "Ce montant de relance n'est pas permis.",
+    mot_invalide: 'Écris un mot de 40 caractères au plus.',
+    mauvaise_lettre: 'Ce mot ne commence pas par la lettre de ta carte.',
+    derniere_carte_action:
+        'On ne finit pas sur une carte Action : pioche une carte.',
+    cible_invalide: 'Choisis un autre joueur.',
+    pioche_vide: 'La pioche est vide : prends la carte de la défausse.',
     trop_de_tentatives: 'Trop de codes essayés. Réessaie dans 15 minutes.',
 };
 

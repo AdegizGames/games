@@ -1,7 +1,7 @@
 export interface Carte {
     id: string;
     valeur: number;
-    couleur: 'P' | 'C' | 'K' | 'T';
+    couleur: 'P' | 'C' | 'K' | 'T' | null;
 }
 
 const FIGURES: Record<number, string> = { 1: 'A', 11: 'V', 12: 'D', 13: 'R' };
@@ -15,6 +15,9 @@ const NOMS_FIGURES: Record<number, string> = {
 };
 
 export function nomDeCarte(carte: Carte): string {
+    if (carte.couleur === null) {
+        return 'Fou';
+    }
     return `${NOMS_FIGURES[carte.valeur] ?? String(carte.valeur)} de ${NOMS[carte.couleur]}`;
 }
 
@@ -41,11 +44,22 @@ export function CarteVue({
     surClic?: () => void;
 }) {
     const rouge = carte.couleur === 'C' || carte.couleur === 'K';
-    const classes = `${TAILLES[taille]} flex shrink-0 flex-col items-center justify-center border-2 border-[#0f2240] font-titre leading-none font-extrabold ${rouge ? 'text-[#b3261e]' : 'text-[#0f2240]'} ${choisie ? '-translate-y-3 bg-[#6ee7c5]' : 'bg-white'}`;
+    const fond = choisie
+        ? '-translate-y-3 bg-[#6ee7c5]'
+        : carte.couleur === null
+          ? 'bg-[#c4b5fd]'
+          : 'bg-white';
+    const classes = `${TAILLES[taille]} flex shrink-0 flex-col items-center justify-center border-2 border-[#0f2240] font-titre leading-none font-extrabold ${rouge ? 'text-[#b3261e]' : 'text-[#0f2240]'} ${fond}`;
     const contenu = (
         <>
-            <span>{FIGURES[carte.valeur] ?? carte.valeur}</span>
-            <span aria-hidden="true">{SYMBOLES[carte.couleur]}</span>
+            <span>
+                {carte.couleur === null
+                    ? 'F'
+                    : (FIGURES[carte.valeur] ?? carte.valeur)}
+            </span>
+            <span aria-hidden="true">
+                {carte.couleur === null ? '★' : SYMBOLES[carte.couleur]}
+            </span>
         </>
     );
     if (!surClic) {

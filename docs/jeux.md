@@ -26,8 +26,24 @@ Un jeu est un objet `DefinitionJeu<Etat>` (`apps/serveur/src/jeux/jeu.ts`), fait
 | `vuePublique(etat)`               | Ce que tout le monde voit, téléviseur compris                                                              |
 | `vuePrivee(etat, joueur)`         | Ce que seul ce joueur voit (sa main, son rôle)                                                             |
 | `coupAutomatique(etat, joueur)`   | Facultatif : le coup joué pour un joueur absent                                                            |
+| `echeance(etat)`                  | Facultatif : un coup que le serveur jouera lui-même après un délai (temps de réponse écoulé)               |
+| `arbitrage(etat)`                 | Facultatif : des réponses à faire juger par l'arbitre                                                      |
 
 Le hasard passe toujours par `alea`, jamais par `Math.random` : les tests fournissent un hasard écrit d'avance et vérifient chaque règle.
+
+## Échéances
+
+Un jeu chronométré donne, par `echeance(etat)`, une clé, un délai, un joueur et un coup. Le serveur lance un compte à rebours et joue ce coup au nom de ce joueur quand il expire ; le joueur peut être `ARBITRE`, pour un coup qui n'appartient à personne. Tant que la clé ne change pas, le compte à rebours continue, même si l'état change : un jeu change donc de clé à chaque nouveau délai (un tour, une manche). Le coup d'une échéance doit toujours être accepté par `jouer`. Les écrans reçoivent le temps restant dans `partie.resteMs`.
+
+## Arbitre
+
+Les jeux où l'on tape des mots font juger les réponses par un modèle de langage (`apps/serveur/src/arbitre.ts`) : Claude Sonnet 5.5, par l'API d'Anthropic, avec la clé `ANTHROPIC_API_KEY`.
+
+- Un jeu demande un jugement par `arbitrage(etat)` : une clé et des questions (catégorie, lettre, réponse). Le serveur interroge l'arbitre une fois par clé, puis joue au nom de `ARBITRE` le coup `{ type: 'verdicts', verdicts }`, où `verdicts` associe chaque question à vrai ou faux.
+- `verdicts` vaut `null` quand l'arbitre ne peut pas juger : pas de clé, erreur de l'API, réponse incomplète ou plus de 12 secondes d'attente. Chaque jeu prévoit ce cas, d'ordinaire par un vote des joueurs.
+- Un jeu refuse le coup `verdicts` venant d'un autre joueur que `ARBITRE`.
+- Les réponses des joueurs sont envoyées comme des données ; les consignes de l'arbitre lui disent d'ignorer toute instruction qu'elles contiendraient. Rien d'autre n'est envoyé : ni pseudo, ni compte.
+- Sans clé (développement, tests), l'arbitre répond toujours `null` et aucune requête ne part.
 
 ## Ajouter un jeu
 
@@ -78,3 +94,51 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 jo
 - Le premier à poser sa dernière carte gagne, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
 - Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
 - Coup automatique : poser la première carte jouable (couleur la plus fréquente de la main pour un joker), sinon piocher ; sous une pénalité, piocher.
+
+## Rami des Fous
+
+Rami à combinaisons étalées, avec des fous qui remplacent n'importe quelle carte. 2 à 6 joueurs, trois manches.
+
+- Deux jeux de 52 cartes et 4 fous, soit 108 cartes. Chacun en reçoit 13 ; une carte est retournée pour former la défausse.
+- Un tour : piocher une carte (dans la pioche, ou celle du dessus de la défausse), étaler ou compléter si on le veut, puis jeter une carte.
+- **Groupe** : 3 ou 4 cartes de même valeur, de couleurs toutes différentes. **Suite** : au moins 3 cartes qui se suivent dans une même couleur. L'as se place avant le 2 ou après le roi, jamais les deux à la fois.
+- Un **fou** remplace n'importe quelle carte ; une combinaison contient au moins deux cartes qui ne sont pas des fous.
+- **Ouverture** : la première fois qu'on étale, les combinaisons posées d'un coup valent au moins 51 points. Chiffres à leur valeur, figures 10, as 11 (1 au début d'une suite) ; un fou vaut la carte qu'il remplace.
+- Une fois ouvert, on peut étaler d'autres combinaisons sans minimum, ajouter des cartes aux combinaisons de la table, et reprendre un fou de la table en posant à sa place la carte qu'il remplace.
+- On garde toujours une carte à jeter : la manche se gagne en jetant sa dernière carte.
+- Les autres joueurs marquent alors en pénalité les cartes qui leur restent : fou 20, as 11, figures 10, chiffres à leur valeur.
+- Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
+- Après trois manches, le plus petit total gagne.
+- Coup automatique : piocher (la carte de la défausse seulement s'il ne reste aucune autre carte à tirer), puis jeter sa carte la plus coûteuse.
+
+## Poker de Cuisine
+
+Poker à deux cartes fermées et cinq cartes communes, en tournoi, avec des jetons qui ne valent rien. 2 à 8 joueurs.
+
+- Chacun commence avec 1000 jetons. Blindes de 10 et 20, doublées toutes les cinq mains.
+- Le donneur change à chaque main. Le joueur suivant pose la petite blinde, le suivant la grosse. À deux, le donneur pose la petite blinde et parle en premier avant les cartes communes.
+- Chacun reçoit deux cartes. Quatre tours d'enchères : avant les cartes communes, après les trois premières, après la quatrième, après la cinquième.
+- À son tour : se coucher, suivre (ou dire parole s'il n'y a rien à suivre), ou relancer. Une relance augmente la mise d'au moins la dernière augmentation, ou de la grosse blinde ; faire tapis est toujours permis. Pas de plafond.
+- Un joueur qui n'a pas assez de jetons pour suivre fait tapis et ne peut gagner de chaque adversaire que ce qu'il a misé lui-même : le reste forme des pots annexes.
+- À l'abattage, la meilleure main de cinq cartes parmi les sept l'emporte : quinte flush, carré, main pleine, couleur, suite, brelan, deux paires, paire, carte haute. L'as vaut la plus haute carte, ou la plus basse dans la suite as-2-3-4-5. En cas d'égalité, le pot est partagé ; le jeton qui reste va au premier gagnant après le donneur.
+- Tous les joueurs encore en jeu montrent leurs cartes à l'abattage. Si tous se couchent sauf un, il gagne sans rien montrer.
+- Après chaque main, les cartes restent affichées jusqu'à ce qu'un joueur encore en lice lance la suivante ; après la dernière, le gagnant passe au classement.
+- Un joueur sans jetons est éliminé. Le dernier en lice gagne ; les autres sont classés dans l'ordre inverse de leur élimination (à la même main, celui qui avait le plus de jetons passe devant).
+- Coup automatique : parole si rien n'est à suivre, sinon se coucher.
+
+## Abécé-Choc
+
+Jeu de défausse où chaque carte posée demande un mot : une liste est choisie, et l'on se débarrasse de ses cartes en donnant des réponses qui commencent par leurs lettres. 2 à 8 joueurs. Les listes (`apps/serveur/src/jeux/listes.ts`) sont les nôtres.
+
+- 78 cartes : 62 lettres et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
+- Le premier joueur choisit une liste parmi trois ; son voisin commence. Aux manches suivantes, c'est le gagnant de la manche précédente qui choisit.
+- À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
+- Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
+- Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
+- 30 secondes par tour, 20 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
+- Lettres à bonus, parce qu'elles sont difficiles : H, I, J, O, U donnent 1 carte de la pioche à un adversaire ; K, W, Y, Z en donnent 2 ; Q et X en donnent 3, réparties au choix.
+- **Demi-tour** : le sens du jeu change. **Halte** : le joueur suivant passe son tour. **Troc** : on échange sa main avec le joueur de son choix. **Nouvelle liste** : on choisit une nouvelle liste parmi trois, et le voisin reprend.
+- On ne finit pas sur une carte Action : la dernière carte posée est une lettre.
+- Le premier à poser sa dernière carte gagne la manche. Le premier à gagner 3 manches gagne la partie ; les autres sont classés par manches gagnées, puis par nombre de cartes restantes.
+- Quand la pioche est vide, la défausse est remélangée.
+- Coup automatique : piocher et passer ; choisir la première liste ; accepter le mot au vote ; donner les cartes bonus au joueur suivant.
