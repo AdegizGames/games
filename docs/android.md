@@ -14,12 +14,13 @@ Un seul projet Gradle, `apps/android`, avec deux variantes (`cellulaire` et `tel
 - Elle ne navigue que sur `https://games.adegiz.com` : tout autre lien est ignoré.
 - Elle garde la session d'une ouverture à l'autre (témoins du WebView).
 - Sans réseau, elle affiche un message et réessaie toutes les 5 secondes.
-- Le bouton Retour revient à la page précédente avant de quitter.
+- Le bouton Retour revient à la page précédente avant de quitter (le retour prédictif d'Android est désactivé pour cela).
+- Le contenu reste à l'intérieur des barres du système et de l'encoche.
 - **Cellulaire** : un lien `https://games.adegiz.com/manette#<code>` (le code QR du téléviseur) ouvre l'application plutôt que le navigateur. Android vérifie pour cela `https://games.adegiz.com/.well-known/assetlinks.json`, servi par le site (`apps/web/public/.well-known/assetlinks.json`), qui porte l'empreinte publique de la clé de signature.
 
 ## Construction
 
-La CI construit les deux applications à chaque PR (job `android`, version d'essai non signée pour la diffusion, gardée 7 jours dans les artefacts du run). À chaque tag `v<x.y.z>`, le job `android-livraison` construit les versions signées et les joint à la release GitHub :
+La CI construit les deux applications à chaque PR (job `android`, version d'essai non signée pour la diffusion, gardée 7 jours dans les artefacts du run). À chaque tag `v<x.y.z>`, le job `android-livraison` construit les versions signées et les joint à la release GitHub. Il attend le job `image`, qui refuse un tag ne visant pas un commit de `main` : la clé de signature n'est jamais exposée au code d'un commit non livré.
 
 - `adegiz-games-cellulaire-v<x.y.z>.apk`
 - `adegiz-games-tele-v<x.y.z>.apk`

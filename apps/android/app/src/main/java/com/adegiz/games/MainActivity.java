@@ -52,6 +52,8 @@ public class MainActivity extends Activity {
         horsLigne.setVisibility(View.GONE);
 
         FrameLayout cadre = new FrameLayout(this);
+        cadre.setFitsSystemWindows(true);
+        cadre.setBackgroundColor(getColor(R.color.fond));
         cadre.addView(vue);
         cadre.addView(horsLigne);
         setContentView(cadre);
