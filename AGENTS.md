@@ -10,7 +10,7 @@ Plateforme de jeux privée d'Ariane De Guise, publiée sur [games.adegiz.com](ht
 Monorepo TypeScript (Node 22, npm workspaces) :
 
 - `apps/serveur` : serveur Fastify et PostgreSQL. Il gère les comptes, fait autorité sur l'état des parties et sert le client web.
-- `apps/web` : client Preact construit avec Vite et Tailwind. Une seule application, deux écrans : `/tele` et `/manette`.
+- `apps/web` : client Preact construit avec Vite et Tailwind. Une seule application, deux écrans : `/tele` et `/manette`, reliés au serveur par WebSocket.
 
 Les jeux reprennent les règles de jeux connus, mais jamais leurs noms, leurs illustrations, leurs textes ni leur identité visuelle.
 
@@ -75,6 +75,8 @@ Ne jamais déclarer la PR prête si une commande requise échoue.
 - **Un seul client web pour le téléviseur et le cellulaire** : le serveur renvoie `index.html` pour les chemins de `PAGES_CLIENT` (`apps/serveur/src/app.ts`), et le client choisit l'écran d'après le chemin. Ajouter un écran, c'est l'ajouter à `PAGES_CLIENT` et à `apps/web/src/app.tsx`.
 - **`main.ts` et `cli.ts` exclus de la couverture** : ces points d'entrée ne font que lire l'environnement et appeler `demarrer.ts` ou `commande.ts`, couverts à 100 %. Le job `image` lance le conteneur, interroge `/up` et exécute `cli.js inviter-admin`. `src/essais/` contient les aides des tests, exclues elles aussi.
 - **Comptes, sessions et invitations** : tout est décrit dans `docs/comptes.md` (aucune inscription publique, jetons gardés sous forme d'empreinte, limite de tentatives en mémoire, contrôle de l'en-tête `Origin`). Ne pas ajouter de champ au compte : pseudo, courriel et mot de passe, à la demande d'Ariane.
+- **Téléviseur, salles et WebSocket** : tout est décrit dans `docs/salles.md`. Les salles sont en mémoire ; le téléviseur est un participant distinct du compte qui l'a jumelé ; une session de téléviseur n'a aucun droit d'administration ; l'origine du WebSocket est contrôlée. Chaque joueur choisit un pseudo de partie, celui du compte par défaut, à la demande d'Ariane.
+- **Tests du WebSocket sur un serveur réellement à l'écoute** (`temps-reel.test.ts`), avec le client `ws` : `injectWS` ne transmet pas la fermeture du client au serveur.
 - **Aucun courriel envoyé** : le courriel n'est donc pas vérifié, et il n'y a pas de « mot de passe oublié ». Une administratrice règle ces cas à la main.
 - **Tests sur un vrai PostgreSQL, un schéma par fichier de tests** (`src/essais/bd.ts`) : les fichiers tournent en parallèle sans se gêner, et le schéma est supprimé à la fin.
 - **Migrations SQL maison** (`src/bd.ts`) : quelques lignes suffisent pour un seul processus ; pas d'ORM ni d'outil de migration.
@@ -120,4 +122,4 @@ Déploiement (voir `docs/deploiement.md`) :
 ## Pas encore en place
 
 - **Sauvegarde automatique de la base** : seule la commande manuelle de `docs/deploiement.md` existe.
-- **Salles, connexion du téléviseur par code et jeux** : étapes suivantes des fondations.
+- **Jeux** : le moteur commun et le premier jeu sont l'étape suivante des fondations.

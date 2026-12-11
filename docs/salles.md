@@ -1,0 +1,56 @@
+# Téléviseur, salles et temps réel
+
+Le téléviseur affiche la salle ; chaque cellulaire la rejoint avec un code. Tout passe par un WebSocket, et le serveur fait autorité sur l'état de la salle.
+
+## Connecter un téléviseur
+
+Personne ne tape de mot de passe à la télécommande. Le téléviseur obtient une session par jumelage :
+
+1. `/tele` demande un jumelage (`POST /api/tele/jumelages`) et affiche un code de 6 caractères, avec un code QR vers `/jumeler#<code>`. Le serveur lui remet aussi un secret, qu'il garde pour lui.
+2. Sur son cellulaire, une personne connectée ouvre `/jumeler` et approuve le code (`POST /api/tele/jumelages/approuver`).
+3. Le téléviseur, qui interroge `POST /api/tele/jumelages/etat` toutes les 2 secondes avec son secret, reçoit alors un témoin de session.
+
+- Un jumelage expire après 10 minutes et ne sert qu'une fois. La base ne garde que l'empreinte du secret.
+- La session obtenue porte `appareil = 'tele'`. Elle ne peut ni gérer les invitations ni approuver un autre téléviseur, même si le compte est administrateur : un téléviseur reste allumé dans un salon, sa session vaut moins que celle d'un cellulaire.
+- Approuver un code, c'est prêter son compte à un écran. La page `/jumeler` le dit, et les essais de code sont limités à 5 échecs par compte en 15 minutes. Les demandes de jumelage sont limitées à 20 par adresse en 15 minutes.
+- Ouvrir `/tele` avec une session de cellulaire affiche quand même le jumelage : seul un téléviseur jumelé ouvre une salle.
+
+## Salles
+
+- Un téléviseur jumelé crée une salle à l'ouverture de `/tele`. Elle porte un code de 4 consonnes, affiché en grand avec un code QR vers `/manette#<code>`.
+- Un joueur la rejoint depuis `/manette` avec ce code et un **pseudo de partie** : celui de son compte est proposé par défaut, et il peut en changer tant que la salle est au salon. Le pseudo est unique dans la salle, sans tenir compte de la casse.
+- Le premier joueur arrivé est l'hôte. S'il part, le suivant le devient. L'hôte peut retirer un joueur.
+- Le téléviseur et le compte qui l'a jumelé sont deux participants distincts : la propriétaire du téléviseur joue dans sa propre salle avec son cellulaire.
+- 16 joueurs au plus. Un compte ne joue que dans une salle à la fois : en rejoindre une autre fait quitter la première.
+- Un joueur déconnecté garde sa place et la retrouve en revenant. Si le téléviseur se déconnecte, la salle ferme après 60 secondes sans lui ; s'il la quitte, elle ferme tout de suite.
+- Les salles vivent en mémoire : un redémarrage du serveur les ferme. C'est accepté tant qu'il n'y a qu'un processus.
+
+## WebSocket
+
+`GET /api/ws`, avec le témoin de session. La connexion est refusée sans session (401) ou si l'en-tête `Origin` n'est pas celui du site (403) : un autre site ne peut pas ouvrir de WebSocket au nom d'un visiteur connecté. Une nouvelle connexion du même participant ferme la précédente (code 4000).
+
+Messages du client, en JSON :
+
+| Message                                 | Qui        | Effet                                     |
+| --------------------------------------- | ---------- | ----------------------------------------- |
+| `{ "type": "creer" }`                   | téléviseur | Ouvre une salle                           |
+| `{ "type": "rejoindre", code, pseudo }` | joueur     | Entre dans la salle                       |
+| `{ "type": "renommer", pseudo }`        | joueur     | Change de pseudo de partie                |
+| `{ "type": "expulser", joueur }`        | hôte       | Retire un joueur                          |
+| `{ "type": "quitter" }`                 | tous       | Quitte la salle, ou la ferme (téléviseur) |
+| `{ "type": "ping" }`                    | tous       | Garde la connexion ouverte                |
+
+Messages du serveur :
+
+- `{ "type": "salle", salle, moi }` après chaque changement, à tous les participants. `salle` vaut `null` hors salle, avec `raison` (`fermee` ou `expulse`) quand le serveur en a sorti le participant.
+- `{ "type": "erreur", erreur }` pour un refus (`salle_introuvable`, `pseudo_pris`, `message_invalide`, etc.).
+- `{ "type": "pong" }`, et `{ "type": "remplace" }` avant de fermer une connexion remplacée.
+
+Le client envoie un `ping` toutes les 30 secondes : Cloudflare coupe un WebSocket muet après 100 secondes. Il se reconnecte seul après une coupure.
+
+## Code
+
+- `apps/serveur/src/salles.ts` : toute la logique des salles, sans réseau ni horloge réelle, testée seule.
+- `apps/serveur/src/temps-reel.ts` : le WebSocket, qui traduit les messages en appels à `Salles` et diffuse l'état.
+- `apps/serveur/src/jumelage.ts` : les jumelages en base.
+- `apps/web/src/temps-reel.ts` : le crochet `useSalle` des écrans.
