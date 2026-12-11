@@ -37,6 +37,15 @@ Le jeu se choisit au téléviseur, à la télécommande, comme sur une console :
 - Favoris : `GET /api/favoris`, `PUT` et `DELETE /api/favoris/<jeu>`, par compte (table `favoris`). Le téléviseur partage ceux du compte qui l'a jumelé.
 - Médias : `apps/web/public/jeux/<jeu>.jpg` et `<jeu>.webm` (environ 4 Mo en tout, VP9, sans son). Ce sont des captures de vraies parties entre joueurs simulés sur un serveur local, à 960 × 540, enregistrées avec Playwright ; le script vit hors du dépôt, avec les joueurs simulés. Une vignette sans image garde la couleur de sa catégorie, une fiche sans vidéo garde son image. Après un changement visible d'un écran de jeu, refaire ses deux fichiers.
 
+## Plein écran au cellulaire
+
+Le cellulaire sert de manette : rien ne doit distraire de la partie.
+
+- **Dans un navigateur** : la manette affiche un bouton « Plein écran » (`PleinEcran` dans `apps/web/src/ui.tsx`), qui masque la barre d'adresse et les boutons du système, puis « Quitter le plein écran ». Le bouton disparaît là où le navigateur ne permet pas le plein écran.
+- **Installé sur l'écran d'accueil** : `manifest.webmanifest` déclare le site en `display: fullscreen`, avec ses icônes (`apps/web/public/icones/`). Ouvert depuis son icône, le site n'a plus de barre du tout, et le bouton n'est plus proposé.
+- **Dans l'application Android** : la coquille est immersive (`docs/android.md`).
+- L'écran reste allumé tant que le joueur est dans une salle (`useEcranAllume`, API Wake Lock), là où le navigateur le permet.
+
 ## WebSocket
 
 `GET /api/ws`, avec le témoin de session. La connexion est refusée sans session (401) ou si l'en-tête `Origin` n'est pas celui du site (403) : un autre site ne peut pas ouvrir de WebSocket au nom d'un visiteur connecté. Une nouvelle connexion du même participant ferme la précédente (code 4000). Un message de plus de 2 Ko coupe la connexion. La session n'est vérifiée qu'à l'ouverture : une connexion déjà ouverte survit à la déconnexion du compte jusqu'à sa fermeture ; le client, lui, recharge la page quand le serveur refuse sa reconnexion.
