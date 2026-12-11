@@ -131,6 +131,8 @@ const jeuChrono = definirJeu<EtatChrono>({
         etat.attente
             ? { cle: `manche-${String(etat.manche)}`, questions: [QUESTION] }
             : null,
+    coupAutomatique: (etat, joueurId) =>
+        joueurId === etat.ordre[0] ? null : { type: 'autre' },
 });
 
 interface Jugement {
@@ -678,8 +680,8 @@ describe('échéance', () => {
         expect(vueSalle(salle, null, 99_000).partie?.resteMs).toBe(0);
 
         reussite(salles.jouer('ines', { type: 'autre' }));
-        salles.deconnecter('leo');
-        salles.reconnecter('leo');
+        salles.deconnecter('ines');
+        salles.reconnecter('ines');
         expect(minuteries).toHaveLength(1);
         expect(minuteries[0]?.annulee).toBe(false);
 
@@ -746,5 +748,21 @@ describe('arbitrage', () => {
         await jugements[1]?.rendre(null);
         expect(changees).toEqual([salle]);
         expect(salle.partie).toBeNull();
+    });
+});
+
+describe('coup automatique facultatif', () => {
+    it("ne joue pas pour un absent quand le jeu n'a rien à jouer pour lui", () => {
+        const { salles, minuteries, salle } = partieChrono();
+        expect(minuteries).toHaveLength(1);
+        salles.deconnecter('ines');
+        expect(minuteries).toHaveLength(1);
+        salles.deconnecter('leo');
+        expect(minuteries).toHaveLength(2);
+        expect(minuteries[1]?.delaiMs).toBe(1500);
+        minuteries[1]?.action();
+        expect(vueSalle(salle, null, 0).partie?.publique).toMatchObject({
+            coups: 1,
+        });
     });
 });

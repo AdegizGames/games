@@ -457,7 +457,11 @@ export class Salles {
         );
         const absent = partie.jeu
             .attendus(partie.etat)
-            .find((joueurId) => !presents.has(joueurId));
+            .find(
+                (joueurId) =>
+                    !presents.has(joueurId) &&
+                    automatique(partie.etat, joueurId) !== null,
+            );
         if (absent === undefined) {
             return;
         }
