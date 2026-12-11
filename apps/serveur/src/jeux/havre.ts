@@ -601,7 +601,11 @@ function deplacerVoleur(
     if (lireChamp(coup, 'type') !== 'voleur') {
         return { erreur: 'coup_invalide' };
     }
-    if (HEXES[hex] === undefined || hex === etat.voleur) {
+    if (
+        !Number.isInteger(hex) ||
+        HEXES[hex] === undefined ||
+        hex === etat.voleur
+    ) {
         return { erreur: 'emplacement_invalide' };
     }
     const pose: EtatHavre = { ...etat, voleur: hex };
@@ -616,6 +620,13 @@ function deplacerVoleur(
                 : { ...pose, phase: 'vol' },
     };
 }
+
+const JOUABLES: CarteProgres[] = [
+    'chevalier',
+    'routes',
+    'invention',
+    'monopole',
+];
 
 function retirerCarte(etat: EtatHavre, carte: CarteProgres): EtatHavre {
     const cartes = etat.cartes[etat.tour] as CarteProgres[];
@@ -875,7 +886,7 @@ function agir(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
               }
             : { erreur: 'ressources_insuffisantes' };
     }
-    if (PIOCHE.includes(type as CarteProgres)) {
+    if (JOUABLES.includes(type as CarteProgres)) {
         return jouerCarte(etat, coup);
     }
     if (type === 'banque') {

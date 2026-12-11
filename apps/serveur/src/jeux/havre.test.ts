@@ -397,6 +397,12 @@ describe('le voleur', () => {
         expect(refus(pret(), 'a', { type: 'voleur', hex: 99 })).toBe(
             'emplacement_invalide',
         );
+        expect(refus(pret(), 'a', { type: 'voleur', hex: '3' })).toBe(
+            'emplacement_invalide',
+        );
+        expect(refus(pret(), 'a', { type: 'voleur', hex: 'length' })).toBe(
+            'emplacement_invalide',
+        );
         const etat = suite(pret(), 'a', { type: 'voleur', hex: 9 });
         expect(etat.voleur).toBe(9);
         expect(etat.phase).toBe('actions');
@@ -874,6 +880,12 @@ describe('les cartes de progrès', () => {
         expect(refus(avec([]), 'a', { type: 'monopole' })).toBe(
             'carte_indisponible',
         );
+        expect(
+            refus(avec(['point'], { mains }), 'a', {
+                type: 'point',
+                ressource: 'laine',
+            }),
+        ).toBe('coup_invalide');
     });
 });
 
