@@ -9,6 +9,7 @@ import { EcranSansPitie, ManetteSansPitie } from './sans-pitie';
 import { EcranSecoue, ManetteSecoue } from './secoue-lettres';
 import { EcranSerpents, ManetteSerpents } from './serpents-echelles';
 import { EcranTrou, ManetteTrou } from './trou-de-cul';
+import { EcranTuiles, ManetteTuiles } from './tuiles-et-lettres';
 
 export const ECRANS_DE_JEU: Record<
     string,
@@ -23,4 +24,5 @@ export const ECRANS_DE_JEU: Record<
     'mot-mystere': { Ecran: EcranMot, Manette: ManetteMot },
     'secoue-lettres': { Ecran: EcranSecoue, Manette: ManetteSecoue },
     'ptit-bac': { Ecran: EcranBac, Manette: ManetteBac },
+    'tuiles-et-lettres': { Ecran: EcranTuiles, Manette: ManetteTuiles },
 };
