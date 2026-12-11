@@ -219,13 +219,17 @@ describe('connexion', () => {
         essai.avancer(FENETRE_TENTATIVES_MS + 1);
     });
 
-    it('remet le compteur à zéro après une réussite', async () => {
-        for (let tour = 0; tour < 2; tour++) {
-            for (let n = 0; n < TENTATIVES_MAX - 1; n++) {
-                await connexion('Ines', 'mauvais');
-            }
+    it('ne compte pas les réussites, mais ne les laisse pas effacer les échecs', async () => {
+        for (let n = 0; n < TENTATIVES_MAX * 2; n++) {
             expect((await connexion('Ines')).statusCode).toBe(200);
         }
+        for (let n = 0; n < TENTATIVES_MAX - 1; n++) {
+            await connexion('Ines', 'mauvais');
+        }
+        expect((await connexion('Ines')).statusCode).toBe(200);
+        expect((await connexion('Ines', 'mauvais')).statusCode).toBe(401);
+        expect((await connexion('Ines')).statusCode).toBe(429);
+        essai.avancer(FENETRE_TENTATIVES_MS + 1);
     });
 
     it('refuse un corps incomplet', async () => {

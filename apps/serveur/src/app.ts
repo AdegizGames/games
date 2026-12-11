@@ -254,7 +254,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                     if (!compte || !bon) {
                         throw new ErreurMetier(401, 'identifiants');
                     }
-                    limite.reussite(requete.ip);
+                    limite.annuler(requete.ip);
                     await purgerSessions(bd);
                     return ouvrirSession(requete, reponse, compte);
                 },

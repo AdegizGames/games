@@ -18,8 +18,10 @@ it('compte les échecs par clé dans une fenêtre glissante', () => {
     limite.echec('a');
     expect(limite.bloque('a')).toBe(true);
 
-    limite.reussite('a');
+    limite.annuler('a');
     expect(limite.bloque('a')).toBe(false);
+    limite.annuler('inconnue');
+    expect(limite.bloque('inconnue')).toBe(false);
 
     instant = 5000;
     expect(limite.bloque('b')).toBe(false);

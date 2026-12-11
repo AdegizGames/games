@@ -23,8 +23,8 @@ export class LimiteTentatives {
         ]);
     }
 
-    reussite(cle: string): void {
-        this.echecs.delete(cle);
+    annuler(cle: string): void {
+        this.echecs.set(cle, (this.echecs.get(cle) ?? []).slice(0, -1));
     }
 
     private purger(): void {

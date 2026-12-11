@@ -11,7 +11,11 @@ const DOSSIER_MIGRATIONS = fileURLToPath(
 );
 
 export function ouvrirBd(url: string): Bd {
-    return new pg.Pool({ connectionString: url, max: 10 });
+    const bd = new pg.Pool({ connectionString: url, max: 10 });
+    bd.on('error', (erreur) => {
+        console.error('Connexion PostgreSQL perdue :', erreur.message);
+    });
+    return bd;
 }
 
 export async function transaction<T>(
@@ -19,16 +23,22 @@ export async function transaction<T>(
     travail: (tx: Requeteur) => Promise<T>,
 ): Promise<T> {
     const tx = await bd.connect();
+    let perdue = false;
+    const noterPerte = () => {
+        perdue = true;
+    };
+    tx.on('error', noterPerte);
     try {
         await tx.query('BEGIN');
         const resultat = await travail(tx);
         await tx.query('COMMIT');
         return resultat;
     } catch (erreur) {
-        await tx.query('ROLLBACK');
+        await tx.query('ROLLBACK').catch(noterPerte);
         throw erreur;
     } finally {
-        tx.release();
+        tx.removeListener('error', noterPerte);
+        tx.release(perdue);
     }
 }
 

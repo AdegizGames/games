@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { migrer, transaction } from './bd.ts';
 import { type BdEssai, ouvrirBdEssai } from './essais/bd.ts';
 
@@ -55,5 +55,38 @@ describe('transaction', () => {
             return rows[0]?.n;
         });
         expect(valeur).toBe(2);
+    });
+});
+
+describe('connexion perdue', () => {
+    it('écarte le client quand la connexion tombe en pleine transaction', async () => {
+        const journal = vi.spyOn(console, 'error').mockReturnValue();
+        await expect(
+            transaction(base.bd, (tx) =>
+                tx.query('SELECT pg_terminate_backend(pg_backend_pid())'),
+            ),
+        ).rejects.toThrow();
+        const { rows } = await base.bd.query<{ n: number }>('SELECT 1 AS n');
+        expect(rows[0]?.n).toBe(1);
+        journal.mockRestore();
+    });
+
+    it('survit à la perte d’une connexion inactive et la journalise', async () => {
+        const journal = vi.spyOn(console, 'error').mockReturnValue();
+        const { rows } = await base.bd.query<{ pid: number }>(
+            'SELECT pg_backend_pid() AS pid',
+        );
+        const autre = await ouvrirBdEssai({ migrer: false });
+        await autre.bd.query('SELECT pg_terminate_backend($1)', [rows[0]?.pid]);
+        await autre.fermer();
+        await vi.waitFor(() => {
+            expect(journal).toHaveBeenCalledWith(
+                'Connexion PostgreSQL perdue :',
+                expect.any(String),
+            );
+        });
+        const apres = await base.bd.query<{ n: number }>('SELECT 1 AS n');
+        expect(apres.rows[0]?.n).toBe(1);
+        journal.mockRestore();
     });
 });
