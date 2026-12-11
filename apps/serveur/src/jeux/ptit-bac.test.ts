@@ -1,0 +1,360 @@
+import { describe, expect, it } from 'vitest';
+import { ARBITRE, type Alea } from './jeu.ts';
+import { LISTES } from './listes.ts';
+import {
+    CATEGORIES_PAR_MANCHE,
+    DELAI_ECRITURE_MS,
+    DELAI_RESULTATS_BAC_MS,
+    DELAI_VOTE_BAC_MS,
+    type EtatBac,
+    LETTRES_BAC,
+    MANCHES_BAC,
+    etatDeReponse,
+    ptitBac as jeu,
+} from './ptit-bac.ts';
+
+const ALEA_FIXE: Alea = { entier: () => 0 };
+
+function etatDe(surcharge: Partial<EtatBac> = {}): EtatBac {
+    return {
+        ordre: ['a', 'b', 'c'],
+        phase: 'ecriture',
+        manche: 1,
+        lettre: 'P',
+        lettresVues: ['P'],
+        categories: ['Fruits', 'Pays'],
+        categoriesVues: ['Fruits', 'Pays'],
+        reponses: { a: ['', ''], b: ['', ''], c: ['', ''] },
+        prets: [],
+        verdicts: {},
+        refus: {},
+        points: { a: 0, b: 0, c: 0 },
+        gains: {},
+        ...surcharge,
+    };
+}
+
+function suite(etat: EtatBac, joueur: string, coup: unknown): EtatBac {
+    const tour = jeu.jouer(etat, joueur, coup, ALEA_FIXE);
+    if ('erreur' in tour) {
+        throw new Error(`Refus inattendu : ${tour.erreur}`);
+    }
+    return tour.etat as EtatBac;
+}
+
+function refus(etat: EtatBac, joueur: string, coup: unknown): string | null {
+    const tour = jeu.jouer(etat, joueur, coup, ALEA_FIXE);
+    return 'erreur' in tour ? tour.erreur : null;
+}
+
+const REPONSES = {
+    a: ['Pomme', 'Italie'],
+    b: ['poire', 'Pérou'],
+    c: ['', 'Pologne'],
+};
+
+const enJugement = (reponses: Record<string, string[]> = REPONSES) =>
+    suite(etatDe({ reponses }), ARBITRE, { type: 'temps' });
+
+const enVote = () =>
+    suite(enJugement(), ARBITRE, { type: 'verdicts', verdicts: null });
+
+describe('début de manche', () => {
+    it('tire une lettre et douze catégories', () => {
+        const etat = jeu.creer(['a', 'b'], ALEA_FIXE) as EtatBac;
+        expect(etat.categories).toHaveLength(CATEGORIES_PAR_MANCHE);
+        expect(new Set(etat.categories).size).toBe(CATEGORIES_PAR_MANCHE);
+        expect(etat.categories.every((liste) => LISTES.includes(liste))).toBe(
+            true,
+        );
+        expect(LETTRES_BAC).toContain(etat.lettre);
+        expect(etat.reponses.a).toEqual(Array(CATEGORIES_PAR_MANCHE).fill(''));
+        expect(etat).toMatchObject({ phase: 'ecriture', manche: 1 });
+        expect(jeu.attendus(etat)).toEqual(['a', 'b']);
+        expect(jeu.classement(etat)).toBeNull();
+        expect(jeu.arbitrage?.(etat)).toBeNull();
+        expect(jeu.echeance?.(etat)).toEqual({
+            cle: 'ecriture-1',
+            delaiMs: DELAI_ECRITURE_MS,
+            joueur: ARBITRE,
+            coup: { type: 'temps' },
+        });
+    });
+});
+
+describe('écriture', () => {
+    it('refuse les envois mal formés', () => {
+        const etat = etatDe();
+        const repondre = (reponses: unknown, type = 'repondre') =>
+            refus(etat, 'a', { type, reponses });
+        expect(refus(etat, 'intrus', { type: 'terminer' })).toBe(
+            'pas_ton_tour',
+        );
+        expect(repondre(['Pomme', 'Pérou'], 'crier')).toBe('coup_invalide');
+        expect(repondre(undefined)).toBe('coup_invalide');
+        expect(repondre('Pomme')).toBe('coup_invalide');
+        expect(repondre(['Pomme'])).toBe('coup_invalide');
+        expect(repondre(['Pomme', 7])).toBe('coup_invalide');
+        expect(repondre(['Pomme', 'p'.repeat(41)])).toBe('coup_invalide');
+        expect(repondre(['Pomme', 7], 'terminer')).toBe('coup_invalide');
+        expect(refus(etat, ARBITRE, { type: 'depouiller' })).toBe(
+            'coup_invalide',
+        );
+    });
+
+    it('garde les réponses au fil de la saisie, sans les montrer', () => {
+        const etat = suite(etatDe(), 'a', {
+            type: 'repondre',
+            reponses: ['  Pomme   verte ', ''],
+        });
+        expect(etat.reponses.a).toEqual(['Pomme verte', '']);
+        expect(etat.phase).toBe('ecriture');
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            phase: 'ecriture',
+            lettre: 'P',
+            categories: ['Fruits', 'Pays'],
+            remplies: { a: 1, b: 0, c: 0 },
+            reponses: null,
+        });
+        expect(jeu.vuePrivee(etat, 'a')).toEqual({
+            reponses: ['Pomme verte', ''],
+        });
+        expect(jeu.vuePrivee(etat, 'tele')).toEqual({ reponses: [] });
+    });
+
+    it('attend que chacun ait fini', () => {
+        const ecrit = suite(etatDe(), 'a', {
+            type: 'repondre',
+            reponses: ['Pomme', ''],
+        });
+        const pret = suite(ecrit, 'a', { type: 'terminer' });
+        expect(pret.reponses.a).toEqual(['Pomme', '']);
+        expect(pret.prets).toEqual(['a']);
+        expect(jeu.attendus(pret)).toEqual(['b', 'c']);
+        expect(refus(pret, 'a', { type: 'terminer' })).toBe('pas_ton_tour');
+        const fin = suite(
+            suite(pret, 'b', { type: 'terminer', reponses: ['Prune', ''] }),
+            'c',
+            { type: 'terminer' },
+        );
+        expect(fin.phase).toBe('jugement');
+        expect(fin.reponses.b).toEqual(['Prune', '']);
+    });
+
+    it('passe aux résultats quand personne n’a rien écrit de recevable', () => {
+        const etat = suite(
+            etatDe({
+                reponses: { a: ['Banane', ''], b: ['', ''], c: ['', ''] },
+            }),
+            ARBITRE,
+            { type: 'temps' },
+        );
+        expect(etat.phase).toBe('resultats');
+        expect(etat.gains).toEqual({ a: 0, b: 0, c: 0 });
+    });
+});
+
+describe('jugement', () => {
+    it("soumet à l'arbitre les réponses qui commencent par la lettre", () => {
+        const etat = enJugement();
+        expect(etat.phase).toBe('jugement');
+        expect(jeu.attendus(etat)).toEqual([]);
+        expect(jeu.echeance?.(etat)).toBeNull();
+        expect(jeu.arbitrage?.(etat)).toEqual({
+            cle: 'manche-1',
+            questions: [
+                {
+                    id: 'a:0',
+                    categorie: 'Fruits',
+                    lettre: 'P',
+                    reponse: 'Pomme',
+                },
+                {
+                    id: 'b:0',
+                    categorie: 'Fruits',
+                    lettre: 'P',
+                    reponse: 'poire',
+                },
+                { id: 'b:1', categorie: 'Pays', lettre: 'P', reponse: 'Pérou' },
+                {
+                    id: 'c:1',
+                    categorie: 'Pays',
+                    lettre: 'P',
+                    reponse: 'Pologne',
+                },
+            ],
+        });
+        expect(refus(etat, 'a', { type: 'terminer' })).toBe('pas_ton_tour');
+        expect(refus(etat, ARBITRE, { type: 'temps' })).toBe('coup_invalide');
+    });
+
+    it('donne un point par réponse acceptée et unique', () => {
+        const etat = suite(enJugement(), ARBITRE, {
+            type: 'verdicts',
+            verdicts: { 'a:0': true, 'b:0': true, 'b:1': true, 'c:1': false },
+        });
+        expect(etat.phase).toBe('resultats');
+        expect(etat.gains).toEqual({ a: 1, b: 2, c: 0 });
+        expect(etat.points).toEqual({ a: 1, b: 2, c: 0 });
+        expect(
+            ['a', 'b', 'c'].map((joueur) =>
+                [0, 1].map((rang) => etatDeReponse(etat, joueur, rang)),
+            ),
+        ).toEqual([
+            ['valide', 'hors_lettre'],
+            ['valide', 'valide'],
+            ['vide', 'refusee'],
+        ]);
+    });
+
+    it('annule les réponses identiques', () => {
+        const etat = suite(
+            enJugement({
+                a: ['Pomme', ''],
+                b: ['la pomme !', ''],
+                c: ['Prune', ''],
+            }),
+            ARBITRE,
+            {
+                type: 'verdicts',
+                verdicts: { 'a:0': true, 'b:0': true, 'c:0': true },
+            },
+        );
+        expect(etat.gains).toEqual({ a: 0, b: 0, c: 1 });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            reponses: {
+                a: [
+                    {
+                        id: 'a:0',
+                        texte: 'Pomme',
+                        etat: 'doublon',
+                        aJuger: true,
+                    },
+                    { id: 'a:1', texte: '', etat: 'vide', aJuger: false },
+                ],
+            },
+        });
+    });
+});
+
+describe('vote de repli', () => {
+    it("s'ouvre quand l'arbitre ne peut pas juger", () => {
+        const etat = enVote();
+        expect(etat.phase).toBe('vote');
+        expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c']);
+        expect(jeu.echeance?.(etat)).toEqual({
+            cle: 'vote-1',
+            delaiMs: DELAI_VOTE_BAC_MS,
+            joueur: ARBITRE,
+            coup: { type: 'depouiller' },
+        });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            votants: [],
+            reponses: {
+                a: [
+                    { id: 'a:0', texte: 'Pomme', etat: null, aJuger: true },
+                    { id: 'a:1', texte: 'Italie', etat: null, aJuger: false },
+                ],
+            },
+        });
+        const voter = (refuses: unknown, type = 'voter') =>
+            refus(etat, 'a', { type, refus: refuses });
+        expect(voter([], 'crier')).toBe('coup_invalide');
+        expect(voter('b:0')).toBe('coup_invalide');
+        expect(voter([3])).toBe('coup_invalide');
+        expect(refus(etat, ARBITRE, { type: 'temps' })).toBe('coup_invalide');
+    });
+
+    it('refuse une réponse rejetée par la majorité des autres joueurs', () => {
+        const premier = suite(enVote(), 'a', {
+            type: 'voter',
+            refus: ['b:0', 'a:0', 'inconnue'],
+        });
+        expect(premier.refus).toEqual({ a: ['b:0'] });
+        expect(jeu.attendus(premier)).toEqual(['b', 'c']);
+        expect(refus(premier, 'a', { type: 'voter', refus: [] })).toBe(
+            'pas_ton_tour',
+        );
+        const etat = suite(
+            suite(premier, 'b', { type: 'voter', refus: [] }),
+            'c',
+            { type: 'voter', refus: ['b:0'] },
+        );
+        expect(etat.phase).toBe('resultats');
+        expect(etat.verdicts).toEqual({
+            'a:0': true,
+            'b:0': false,
+            'b:1': true,
+            'c:1': true,
+        });
+        expect(etat.gains).toEqual({ a: 1, b: 1, c: 1 });
+    });
+
+    it('garde une réponse contestée par un seul joueur à la fin du temps', () => {
+        const etat = suite(
+            suite(enVote(), 'a', { type: 'voter', refus: ['b:0'] }),
+            ARBITRE,
+            { type: 'depouiller' },
+        );
+        expect(etat.verdicts['b:0']).toBe(true);
+        expect(etat.phase).toBe('resultats');
+    });
+});
+
+describe('fin de manche et de partie', () => {
+    const resultats = (surcharge: Partial<EtatBac> = {}) =>
+        suite(etatDe(surcharge), ARBITRE, { type: 'temps' });
+
+    it('enchaîne avec une lettre et des catégories neuves', () => {
+        const etat = resultats();
+        expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c']);
+        expect(jeu.echeance?.(etat)).toEqual({
+            cle: 'resultats-1',
+            delaiMs: DELAI_RESULTATS_BAC_MS,
+            joueur: ARBITRE,
+            coup: { type: 'suite' },
+        });
+        expect(refus(etat, 'intrus', { type: 'suite' })).toBe('pas_ton_tour');
+        expect(refus(etat, 'a', { type: 'terminer' })).toBe('coup_invalide');
+        const suivante = suite(etat, 'b', { type: 'suite' });
+        expect(suivante).toMatchObject({
+            phase: 'ecriture',
+            manche: 2,
+            prets: [],
+            verdicts: {},
+        });
+        expect(suivante.lettre).not.toBe('P');
+        expect(suivante.categories).toHaveLength(CATEGORIES_PAR_MANCHE);
+        expect(suivante.categories).not.toContain('Fruits');
+        expect(suivante.categories).not.toContain('Pays');
+    });
+
+    it('classe les joueurs aux points après la dernière manche', () => {
+        const etat = suite(
+            resultats({ manche: MANCHES_BAC, points: { a: 2, b: 7, c: 4 } }),
+            ARBITRE,
+            { type: 'suite' },
+        );
+        expect(etat.phase).toBe('fini');
+        expect(jeu.classement(etat)).toEqual(['b', 'c', 'a']);
+        expect(jeu.attendus(etat)).toEqual([]);
+        expect(jeu.echeance?.(etat)).toBeNull();
+        expect(refus(etat, 'a', { type: 'suite' })).toBe('partie_terminee');
+        expect(jeu.vuePublique(etat)).toMatchObject({ phase: 'fini' });
+    });
+});
+
+describe('coup automatique', () => {
+    it('termine, vote sans refus ou passe à la suite', () => {
+        expect(jeu.coupAutomatique?.(etatDe(), 'a')).toEqual({
+            type: 'terminer',
+        });
+        expect(jeu.coupAutomatique?.(etatDe({ phase: 'vote' }), 'a')).toEqual({
+            type: 'voter',
+            refus: [],
+        });
+        expect(
+            jeu.coupAutomatique?.(etatDe({ phase: 'resultats' }), 'a'),
+        ).toEqual({ type: 'suite' });
+    });
+});
