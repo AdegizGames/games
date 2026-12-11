@@ -3,6 +3,7 @@ import type { PropsEcran, PropsManette } from '../temps-reel';
 import { EcranAbece, ManetteAbece } from './abece-choc';
 import { EcranMot, ManetteMot } from './mot-mystere';
 import { EcranPoker, ManettePoker } from './poker-de-cuisine';
+import { EcranBac, ManetteBac } from './ptit-bac';
 import { EcranRami, ManetteRami } from './rami-des-fous';
 import { EcranSansPitie, ManetteSansPitie } from './sans-pitie';
 import { EcranSecoue, ManetteSecoue } from './secoue-lettres';
@@ -21,4 +22,5 @@ export const ECRANS_DE_JEU: Record<
     'abece-choc': { Ecran: EcranAbece, Manette: ManetteAbece },
     'mot-mystere': { Ecran: EcranMot, Manette: ManetteMot },
     'secoue-lettres': { Ecran: EcranSecoue, Manette: ManetteSecoue },
+    'ptit-bac': { Ecran: EcranBac, Manette: ManetteBac },
 };

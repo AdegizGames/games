@@ -40,6 +40,7 @@ Un jeu chronométré donne, par `echeance(etat)`, une clé, un délai, un joueur
 Les jeux où l'on tape des mots font juger les réponses par un modèle de langage (`apps/serveur/src/arbitre.ts`) : Claude Sonnet 5.5, par l'API d'Anthropic, avec la clé `ANTHROPIC_API_KEY`.
 
 - Un jeu demande un jugement par `arbitrage(etat)` : une clé et des questions (catégorie, lettre, réponse). Le serveur interroge l'arbitre une fois par clé, puis joue au nom de `ARBITRE` le coup `{ type: 'verdicts', verdicts }`, où `verdicts` associe chaque question à vrai ou faux.
+- Les questions partent par lots de 24, jugés en parallèle ; si un lot échoue, tout le jugement est abandonné.
 - `verdicts` vaut `null` quand l'arbitre ne peut pas juger : pas de clé, erreur de l'API, réponse incomplète ou plus de 12 secondes d'attente. Chaque jeu prévoit ce cas, d'ordinaire par un vote des joueurs.
 - Un jeu refuse le coup `verdicts` venant d'un autre joueur que `ARBITRE`.
 - Les réponses des joueurs sont envoyées comme des données ; les consignes de l'arbitre lui disent d'ignorer toute instruction qu'elles contiendraient. Rien d'autre n'est envoyé : ni pseudo, ni compte.
@@ -165,6 +166,19 @@ Seize dés à lettres secoués dans une grille de quatre sur quatre : chacun che
 - Le téléviseur montre la grille et le nombre de mots de chacun, puis tous les mots à la fin de la manche.
 - Le plus de points après trois manches gagne.
 - Coup automatique : un joueur absent a fini sa recherche ; la manche suivante commence d'elle-même après 45 secondes, ou dès qu'un joueur la demande.
+
+## Le P'tit Bac
+
+Une lettre, douze catégories, et trois minutes pour trouver une réponse par catégorie. 2 à 8 joueurs, trois manches.
+
+- À chaque manche, une lettre est tirée (les lettres trop rares sont écartées) avec douze catégories prises dans nos listes, jamais deux fois dans la partie.
+- Chacun écrit ses réponses sur son cellulaire ; elles sont gardées au fil de la saisie. La manche s'arrête au bout de 3 minutes, ou quand tout le monde a fini.
+- Une réponse doit commencer par la lettre (accents, majuscules et article initial ignorés). Celles qui le font sont jugées par l'arbitre en une fois.
+- Si l'arbitre ne peut pas juger, chaque joueur marque les réponses des autres qu'il refuse, pendant 90 secondes : une réponse est refusée si plus de la moitié des autres joueurs la refusent.
+- Une réponse acceptée que personne d'autre n'a donnée dans la même catégorie rapporte 1 point. Deux réponses identiques s'annulent.
+- Le téléviseur montre la lettre et les catégories, puis le tableau de toutes les réponses à la fin de la manche.
+- Le plus de points après trois manches gagne.
+- Coup automatique : un joueur absent a fini d'écrire, vote sans rien refuser ; la manche suivante commence d'elle-même après 90 secondes, ou dès qu'un joueur la demande.
 
 ## Dictionnaire
 

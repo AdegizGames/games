@@ -3,6 +3,7 @@ import {
     MODELE_ARBITRE,
     type Question,
     SANS_ARBITRE,
+    TAILLE_LOT,
     creerArbitre,
 } from './arbitre.ts';
 
@@ -78,15 +79,58 @@ describe('arbitre', () => {
 
     it('accepte un autre modèle', async () => {
         const { appels, faux } = fausseApi(() =>
-            message(JSON.stringify({ verdicts: [] })),
+            message(JSON.stringify({ verdicts: [{ id: 'a', valide: true }] })),
         );
         const arbitre = creerArbitre({
             cleApi: 'cle-d-essai',
             modele: 'claude-haiku-5-5',
             fetch: faux,
         });
-        expect(await arbitre([])).toEqual({});
+        expect(await arbitre(QUESTIONS.slice(0, 1))).toEqual({ a: true });
         expect(appels[0]?.corps.model).toBe('claude-haiku-5-5');
+        expect(await arbitre([])).toEqual({});
+        expect(appels).toHaveLength(1);
+    });
+
+    it('juge les longues listes par lots, et renonce si un lot échoue', async () => {
+        const questions = Array.from({ length: TAILLE_LOT + 3 }, (_, rang) => ({
+            id: `q${String(rang)}`,
+            categorie: 'Fruits',
+            lettre: 'P',
+            reponse: `Pomme ${String(rang)}`,
+        }));
+        const { appels, faux } = fausseApi(() =>
+            message(
+                JSON.stringify({
+                    verdicts: questions.map(({ id }) => ({ id, valide: true })),
+                }),
+            ),
+        );
+        const verdicts = await creerArbitre({ cleApi: 'cle', fetch: faux })(
+            questions,
+        );
+        expect(appels).toHaveLength(2);
+        expect(Object.keys(verdicts ?? {})).toHaveLength(TAILLE_LOT + 3);
+
+        let numero = 0;
+        const boiteux = fausseApi(() => {
+            numero += 1;
+            return message(
+                numero === 1
+                    ? JSON.stringify({
+                          verdicts: questions.map(({ id }) => ({
+                              id,
+                              valide: true,
+                          })),
+                      })
+                    : 'illisible',
+            );
+        });
+        expect(
+            await creerArbitre({ cleApi: 'cle', fetch: boiteux.faux })(
+                questions,
+            ),
+        ).toBeNull();
     });
 
     it('renonce si un verdict manque ou si la réponse est illisible', async () => {
