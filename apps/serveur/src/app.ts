@@ -41,6 +41,7 @@ import { motMystere } from './jeux/mot-mystere.ts';
 import { nuancier } from './jeux/nuancier.ts';
 import { nuitAuVillage } from './jeux/nuit-au-village.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
+import { paniqueAuChalet } from './jeux/panique-au-chalet.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { secoueLettres } from './jeux/secoue-lettres.ts';
@@ -98,6 +99,7 @@ export const JEUX: Jeu[] = [
     songeCreux,
     geoFlair,
     courtepointe,
+    paniqueAuChalet,
 ];
 
 export const PAGES_CLIENT = [
