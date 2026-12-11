@@ -32,6 +32,10 @@
         color-scheme: light;
     }
 
+    .tele {
+        font-size: calc(100vw / 80);
+    }
+
     .dark {
         color-scheme: dark;
         --color-encre: #e3ebfb;
