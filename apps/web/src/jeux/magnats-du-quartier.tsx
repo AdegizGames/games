@@ -1,0 +1,823 @@
+import { useEffect, useState } from 'preact/hooks';
+import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
+import { Bouton, Carte as Cadre } from '../ui';
+import { COULEURS_JOUEURS, pseudoDe } from './commun';
+
+interface Evenement {
+    type: string;
+    joueur: string;
+    autre?: string;
+    case?: number;
+    montant?: number;
+    des?: number[];
+    paquet?: 'chance' | 'caisse';
+    carte?: number;
+}
+
+interface Offre {
+    a: string;
+    donne: number[];
+    recoit: number[];
+    argent: number;
+}
+
+interface VuePublique {
+    phase:
+        'lancer' | 'achat' | 'encheres' | 'dette' | 'echange' | 'fin' | 'fini';
+    tour: string;
+    argent: Record<string, number>;
+    positions: Record<string, number>;
+    proprietaires: Record<string, string>;
+    niveaux: Record<string, number>;
+    hypotheques: number[];
+    prison: string[];
+    sorties: Record<string, number>;
+    des: number[];
+    enchere: {
+        case: number;
+        mise: number;
+        meneur: string | null;
+        tourDe: string;
+    } | null;
+    dette: { montant: number } | null;
+    offre: Offre | null;
+    faillis: string[];
+    journal: Evenement[];
+}
+
+interface VuePrivee {
+    construire: number[];
+    vendre: number[];
+    hypothequer: number[];
+    lever: number[];
+}
+
+interface Lieu {
+    nom: string;
+    court: string;
+    groupe: number;
+    prix: number;
+    maison: number;
+}
+
+const lieu = (
+    nom: string,
+    court: string,
+    prix = 0,
+    groupe = -1,
+    maison = 0,
+): Lieu => ({ nom, court, groupe, prix, maison });
+
+const LIEUX: Lieu[] = [
+    lieu('Départ', 'Départ'),
+    lieu('Ruelle Verte', 'Ruelle Verte', 60, 0, 50),
+    lieu('Cagnotte', 'Cagnotte'),
+    lieu('Rue du Dépanneur', 'Dépanneur', 60, 0, 50),
+    lieu('Taxe municipale', 'Taxe 200'),
+    lieu('Station du Sud', 'Station Sud', 200),
+    lieu('Rue des Corneilles', 'Corneilles', 100, 1, 50),
+    lieu('Coup du sort', 'Coup du sort'),
+    lieu('Rue des Lilas', 'Lilas', 100, 1, 50),
+    lieu('Avenue du Marché', 'Marché', 120, 1, 50),
+    lieu('Prison', 'Prison'),
+    lieu('Rue de la Fanfare', 'Fanfare', 140, 2, 100),
+    lieu('Compagnie du câble', 'Câble', 150),
+    lieu('Rue du Carrousel', 'Carrousel', 140, 2, 100),
+    lieu('Place du Kiosque', 'Kiosque', 160, 2, 100),
+    lieu('Station de l’Ouest', 'Station Ouest', 200),
+    lieu('Rue des Brasseurs', 'Brasseurs', 180, 3, 100),
+    lieu('Cagnotte', 'Cagnotte'),
+    lieu('Rue du Quai', 'Quai', 180, 3, 100),
+    lieu('Avenue des Forges', 'Forges', 200, 3, 100),
+    lieu('Pique-nique', 'Pique-nique'),
+    lieu('Rue des Ateliers', 'Ateliers', 220, 4, 150),
+    lieu('Coup du sort', 'Coup du sort'),
+    lieu('Rue du Théâtre', 'Théâtre', 220, 4, 150),
+    lieu('Boulevard des Arts', 'Arts', 240, 4, 150),
+    lieu('Station du Nord', 'Station Nord', 200),
+    lieu('Rue des Jardins', 'Jardins', 260, 5, 150),
+    lieu('Rue de la Fontaine', 'Fontaine', 260, 5, 150),
+    lieu('Aqueduc', 'Aqueduc', 150),
+    lieu('Place du Belvédère', 'Belvédère', 280, 5, 150),
+    lieu('Au poste !', 'Au poste !'),
+    lieu('Avenue des Érables', 'Érables', 300, 6, 200),
+    lieu('Avenue du Parc', 'Parc', 300, 6, 200),
+    lieu('Cagnotte', 'Cagnotte'),
+    lieu('Boulevard du Fleuve', 'Fleuve', 320, 6, 200),
+    lieu('Station de l’Est', 'Station Est', 200),
+    lieu('Coup du sort', 'Coup du sort'),
+    lieu('Allée des Manoirs', 'Manoirs', 350, 7, 200),
+    lieu('Amende', 'Amende 100'),
+    lieu('Côte du Sommet', 'Sommet', 400, 7, 200),
+];
+
+const COULEURS_GROUPES = [
+    '#a9713f',
+    '#8fd3f4',
+    '#e58ac0',
+    '#f2a14a',
+    '#e5534b',
+    '#f2d94a',
+    '#4cae6b',
+    '#5b7cf0',
+];
+
+const LAISSEZ_PASSER =
+    'Laissez-passer : garde cette carte pour sortir de prison.';
+const EN_PRISON = 'Tapage nocturne : va en prison, sans passer par le Départ.';
+
+const CARTES: Record<'chance' | 'caisse', string[]> = {
+    chance: [
+        'Le salaire tombe plus tôt : file au Départ.',
+        'Vernissage : rends-toi au Boulevard des Arts.',
+        'La fanfare t’attend à la Rue de la Fanfare.',
+        'Cours à la station suivante. Si elle a un propriétaire, paie-lui le double.',
+        'Cours à la station suivante. Si elle a un propriétaire, paie-lui le double.',
+        'Panne ! Va au service suivant. S’il a un propriétaire, paie-lui dix fois les dés.',
+        'Ta vente de garage rapporte 50.',
+        LAISSEZ_PASSER,
+        'Tu as oublié tes clés : recule de trois cases.',
+        EN_PRISON,
+        'Rénovations : paie 25 par maison et 100 par hôtel.',
+        'Contravention de stationnement : paie 15.',
+        'Prends le métro à la Station du Sud.',
+        'Promenade à la Côte du Sommet.',
+        'Tu paies la tournée : donne 50 à chaque joueur.',
+        'Ton placement rapporte 150.',
+    ],
+    caisse: [
+        'Retourne au Départ.',
+        'Erreur de la banque en ta faveur : reçois 200.',
+        'Visite chez le dentiste : paie 50.',
+        'Tu vends tes vieux vinyles : reçois 50.',
+        LAISSEZ_PASSER,
+        EN_PRISON,
+        'C’est ta fête : chaque joueur te donne 50.',
+        'Remboursement d’impôt : reçois 100.',
+        'Tu trouves 20 dans un manteau d’hiver.',
+        'Collecte de quartier : chaque joueur te donne 10.',
+        'Héritage d’une grand-tante : reçois 100.',
+        'Le garagiste a fini : paie 100.',
+        'Frais de scolarité : paie 50.',
+        'Tu gardes le chat du voisin : reçois 25.',
+        'Trottoirs à refaire : paie 40 par maison et 115 par hôtel.',
+        'Deuxième prix du concours de tartes : reçois 10.',
+    ],
+};
+
+const lieuDe = (indice: number) => LIEUX[indice] as Lieu;
+const nomDe = (indice: number) => lieuDe(indice).nom;
+const couleurDe = (joueurs: Participant[], id: string) =>
+    COULEURS_JOUEURS[
+        joueurs.findIndex((joueur) => joueur.id === id) %
+            COULEURS_JOUEURS.length
+    ];
+
+function emplacement(indice: number): { gridRow: number; gridColumn: number } {
+    if (indice <= 10) {
+        return { gridRow: 11, gridColumn: 11 - indice };
+    }
+    if (indice < 20) {
+        return { gridRow: 21 - indice, gridColumn: 1 };
+    }
+    if (indice <= 30) {
+        return { gridRow: 1, gridColumn: indice - 19 };
+    }
+    return { gridRow: indice - 29, gridColumn: 11 };
+}
+
+function dire(joueurs: Participant[], evenement: Evenement): string {
+    const qui = pseudoDe(joueurs, evenement.joueur);
+    const autre = pseudoDe(joueurs, evenement.autre ?? '');
+    const montant = String(evenement.montant ?? 0);
+    const ou = nomDe(evenement.case ?? 0);
+    const phrases: Record<string, string> = {
+        des: `${qui} lance ${(evenement.des ?? []).join(' et ')}.`,
+        salaire: `${qui} touche son salaire de 200.`,
+        prison: `${qui} va en prison.`,
+        impot: `${qui} paie ${montant} à la ville.`,
+        loyer: `${qui} paie ${montant} à ${autre} (${ou}).`,
+        achat: `${qui} obtient ${ou} pour ${montant}.`,
+        echange: `${qui} et ${autre} concluent un échange.`,
+        faillite: `${qui} fait faillite.`,
+        carte: `${qui} tire : ${CARTES[evenement.paquet ?? 'chance'][evenement.carte ?? 0] ?? ''}`,
+    };
+    return phrases[evenement.type] ?? '';
+}
+
+function recit(joueurs: Participant[], vue: VuePublique): string {
+    const qui = pseudoDe(joueurs, vue.tour);
+    if (vue.phase === 'fini') {
+        const gagnant = joueurs.find(
+            (joueur) => !vue.faillis.includes(joueur.id),
+        );
+        return `${gagnant?.pseudo ?? 'Quelqu’un'} possède tout le quartier !`;
+    }
+    if (vue.phase === 'encheres' && vue.enchere) {
+        const meneur = vue.enchere.meneur
+            ? `${String(vue.enchere.mise)} par ${pseudoDe(joueurs, vue.enchere.meneur)}`
+            : 'aucune mise';
+        return `Enchères, ${nomDe(vue.enchere.case)} : ${meneur}. À ${pseudoDe(joueurs, vue.enchere.tourDe)} de parler`;
+    }
+    if (vue.phase === 'echange' && vue.offre) {
+        return `${qui} propose un échange à ${pseudoDe(joueurs, vue.offre.a)}`;
+    }
+    if (vue.phase === 'dette' && vue.dette) {
+        return `${qui} doit trouver ${String(vue.dette.montant)}`;
+    }
+    if (vue.phase === 'achat') {
+        return `${qui} peut acheter ${nomDe(vue.positions[vue.tour] ?? 0)}`;
+    }
+    if (vue.phase === 'fin') {
+        return `${qui} termine son tour`;
+    }
+    return vue.prison.includes(vue.tour)
+        ? `${qui} tente de sortir de prison`
+        : `À ${qui} de lancer les dés`;
+}
+
+function Pastille({ couleur }: { couleur: string | undefined }) {
+    return (
+        <svg
+            aria-hidden="true"
+            viewBox="0 0 2 2"
+            class="h-[0.95rem] w-[0.95rem]"
+        >
+            <circle
+                cx="1"
+                cy="1"
+                r="0.85"
+                fill={couleur}
+                stroke="#0f2240"
+                stroke-width="0.3"
+            />
+        </svg>
+    );
+}
+
+function CaseDuPlateau({
+    indice,
+    joueurs,
+    vue,
+}: {
+    indice: number;
+    joueurs: Participant[];
+    vue: VuePublique;
+}) {
+    const { court, groupe } = lieuDe(indice);
+    const proprietaire = vue.proprietaires[String(indice)];
+    const niveau = vue.niveaux[String(indice)] ?? 0;
+    const pions = joueurs.filter(
+        (joueur) =>
+            vue.positions[joueur.id] === indice &&
+            !vue.faillis.includes(joueur.id),
+    );
+    return (
+        <div
+            class="relative flex flex-col overflow-hidden border border-[#0f1830] bg-[#1c2740]"
+            style={emplacement(indice)}
+        >
+            {groupe >= 0 && (
+                <span
+                    class="h-[0.5rem] shrink-0"
+                    style={{ backgroundColor: COULEURS_GROUPES[groupe] }}
+                />
+            )}
+            <span class="px-[0.1rem] text-center text-[0.56rem] leading-[1.1] font-semibold">
+                {court}
+            </span>
+            {niveau > 0 && (
+                <span class="text-center text-[0.6rem] leading-none text-[#6ee7c5]">
+                    {niveau === 5 ? 'Hôtel' : '▪'.repeat(niveau)}
+                </span>
+            )}
+            <span class="absolute inset-x-0 bottom-[0.35rem] flex flex-wrap justify-center">
+                {pions.map((joueur) => (
+                    <Pastille
+                        key={joueur.id}
+                        couleur={couleurDe(joueurs, joueur.id)}
+                    />
+                ))}
+            </span>
+            {proprietaire && (
+                <span
+                    class={`absolute inset-x-0 bottom-0 h-[0.3rem] ${vue.hypotheques.includes(indice) ? 'opacity-35' : ''}`}
+                    style={{
+                        backgroundColor: couleurDe(joueurs, proprietaire),
+                    }}
+                />
+            )}
+        </div>
+    );
+}
+
+export function EcranMagnats({ salle }: PropsEcran) {
+    const vue = salle.partie.publique as VuePublique;
+    const { joueurs } = salle.partie;
+    const biens = (id: string) =>
+        Object.values(vue.proprietaires).filter((autre) => autre === id).length;
+    return (
+        <div class="flex min-h-0 flex-1 items-start gap-5">
+            <div
+                class="grid shrink-0"
+                style={{
+                    gridTemplateColumns: 'repeat(11, 3rem)',
+                    gridTemplateRows: 'repeat(11, 3rem)',
+                }}
+            >
+                {LIEUX.map((_, indice) => (
+                    <CaseDuPlateau
+                        key={indice}
+                        indice={indice}
+                        joueurs={joueurs}
+                        vue={vue}
+                    />
+                ))}
+                <div
+                    class="flex flex-col items-center justify-center gap-2 p-3 text-center"
+                    style={{ gridRow: '2 / 11', gridColumn: '2 / 11' }}
+                >
+                    <p class="font-main text-3xl text-lien">
+                        {recit(joueurs, vue)}
+                    </p>
+                    {(vue.des[0] ?? 0) > 0 && (
+                        <p class="flex gap-2">
+                            {vue.des.map((face, rang) => (
+                                <span
+                                    key={rang}
+                                    class="flex h-[2.2rem] w-[2.2rem] items-center justify-center rounded-[0.4rem] bg-[#f4f1e8] text-2xl font-bold text-[#0f2240]"
+                                >
+                                    {face}
+                                </span>
+                            ))}
+                        </p>
+                    )}
+                    <ul class="flex flex-col gap-1 text-base">
+                        {vue.journal.slice(-4).map((evenement, rang) => (
+                            <li key={rang}>{dire(joueurs, evenement)}</li>
+                        ))}
+                    </ul>
+                </div>
+            </div>
+            <ul class="flex min-w-0 flex-1 flex-col gap-2 text-lg">
+                {joueurs.map((joueur) => (
+                    <li
+                        key={joueur.id}
+                        class={`flex items-center gap-2 rounded-[0.6rem] px-3 py-1 ${joueur.id === vue.tour ? 'bg-[#1c2740]' : ''} ${vue.faillis.includes(joueur.id) ? 'line-through opacity-50' : ''} ${joueur.connecte ? '' : 'opacity-60'}`}
+                    >
+                        <Pastille couleur={couleurDe(joueurs, joueur.id)} />
+                        <span class="min-w-0 flex-1 truncate font-bold">
+                            {joueur.pseudo}
+                            {vue.prison.includes(joueur.id) && (
+                                <span class="font-normal text-ardoise">
+                                    {' '}
+                                    (en prison)
+                                </span>
+                            )}
+                        </span>
+                        <span class="text-ardoise">
+                            {biens(joueur.id)} biens
+                        </span>
+                        <span class="font-bold tabular-nums">
+                            {vue.argent[joueur.id] ?? 0}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    );
+}
+
+function Bien({
+    indice,
+    vue,
+    choisi,
+    surClic,
+}: {
+    indice: number;
+    vue: VuePublique;
+    choisi?: boolean;
+    surClic?: () => void;
+}) {
+    const { nom, groupe } = lieuDe(indice);
+    const niveau = vue.niveaux[String(indice)] ?? 0;
+    const detail = [
+        niveau === 5 ? 'hôtel' : '',
+        niveau > 0 && niveau < 5
+            ? `${String(niveau)} maison${niveau > 1 ? 's' : ''}`
+            : '',
+        vue.hypotheques.includes(indice) ? 'hypothéqué' : '',
+    ]
+        .filter(Boolean)
+        .join(', ');
+    return (
+        <button
+            type="button"
+            disabled={!surClic}
+            aria-pressed={choisi}
+            onClick={surClic}
+            class={`flex min-h-9 items-center gap-2 rounded-lg border-2 px-2 text-left text-sm ${choisi ? 'border-bleu bg-bleu text-white' : 'border-encre bg-surface text-encre'}`}
+        >
+            <span
+                class="h-4 w-4 shrink-0 rounded-sm border border-encre"
+                style={{
+                    backgroundColor: COULEURS_GROUPES[groupe] ?? '#c8ccd4',
+                }}
+            />
+            <span class="font-semibold">{nom}</span>
+            {detail && <span class="opacity-70">({detail})</span>}
+        </button>
+    );
+}
+
+function Echange({
+    joueurs,
+    vue,
+    moi,
+    surEnvoi,
+    surAnnulation,
+}: {
+    joueurs: Participant[];
+    vue: VuePublique;
+    moi: string;
+    surEnvoi: (offre: Offre) => void;
+    surAnnulation: () => void;
+}) {
+    const autres = joueurs.filter(
+        (joueur) => joueur.id !== moi && !vue.faillis.includes(joueur.id),
+    );
+    const [a, setA] = useState(autres[0]?.id ?? '');
+    const [donne, setDonne] = useState<number[]>([]);
+    const [recoit, setRecoit] = useState<number[]>([]);
+    const [argent, setArgent] = useState(0);
+    const biensDe = (id: string) =>
+        LIEUX.map((_, indice) => indice).filter(
+            (indice) => vue.proprietaires[String(indice)] === id,
+        );
+    const basculer = (liste: number[], indice: number) =>
+        liste.includes(indice)
+            ? liste.filter((autre) => autre !== indice)
+            : [...liste, indice];
+    const borne = (valeur: number) =>
+        Math.max(-(vue.argent[a] ?? 0), Math.min(vue.argent[moi] ?? 0, valeur));
+    return (
+        <div class="flex flex-col gap-2 rounded-xl border-2 border-encre p-2">
+            <p class="font-semibold">Proposer un échange à…</p>
+            <div class="flex flex-wrap gap-1">
+                {autres.map((joueur) => (
+                    <button
+                        key={joueur.id}
+                        type="button"
+                        aria-pressed={joueur.id === a}
+                        onClick={() => {
+                            setA(joueur.id);
+                            setRecoit([]);
+                            setArgent(0);
+                        }}
+                        class={`min-h-9 rounded-lg border-2 border-encre px-3 text-sm font-semibold ${joueur.id === a ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                    >
+                        {joueur.pseudo}
+                    </button>
+                ))}
+            </div>
+            <p class="text-sm text-ardoise">Tu donnes</p>
+            <div class="flex flex-col gap-1">
+                {biensDe(moi).map((indice) => (
+                    <Bien
+                        key={indice}
+                        indice={indice}
+                        vue={vue}
+                        choisi={donne.includes(indice)}
+                        surClic={() => {
+                            setDonne(basculer(donne, indice));
+                        }}
+                    />
+                ))}
+            </div>
+            <p class="text-sm text-ardoise">Tu reçois</p>
+            <div class="flex flex-col gap-1">
+                {biensDe(a).map((indice) => (
+                    <Bien
+                        key={indice}
+                        indice={indice}
+                        vue={vue}
+                        choisi={recoit.includes(indice)}
+                        surClic={() => {
+                            setRecoit(basculer(recoit, indice));
+                        }}
+                    />
+                ))}
+            </div>
+            <p class="text-sm font-semibold">
+                {argent === 0 && 'Sans argent'}
+                {argent > 0 && `Tu ajoutes ${String(argent)}`}
+                {argent < 0 && `Tu demandes ${String(-argent)}`}
+            </p>
+            <div class="flex flex-wrap gap-1">
+                {[-100, -10, 10, 100].map((pas) => (
+                    <button
+                        key={pas}
+                        type="button"
+                        onClick={() => {
+                            setArgent(borne(argent + pas));
+                        }}
+                        class="min-h-9 flex-1 rounded-lg border-2 border-encre bg-surface px-2 text-sm font-semibold text-encre"
+                    >
+                        {pas > 0 ? `+${String(pas)}` : String(pas)}
+                    </button>
+                ))}
+            </div>
+            <div class="flex gap-2">
+                <Bouton variante="discret" surClic={surAnnulation}>
+                    Annuler
+                </Bouton>
+                <Bouton
+                    desactive={donne.length + recoit.length === 0}
+                    surClic={() => {
+                        surEnvoi({ a, donne, recoit, argent });
+                    }}
+                >
+                    Proposer
+                </Bouton>
+            </div>
+        </div>
+    );
+}
+
+export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
+    const vue = salle.partie.publique as VuePublique;
+    const prive = salle.partie.privee as VuePrivee;
+    const { joueurs } = salle.partie;
+    const [echange, setEchange] = useState(false);
+    const [abandon, setAbandon] = useState(false);
+    const id = moi.id ?? '';
+    const { phase, tour } = vue;
+    useEffect(() => {
+        setEchange(false);
+        setAbandon(false);
+    }, [phase, tour]);
+
+    const coup = (contenu: object) => {
+        envoyer({ type: 'coup', coup: contenu });
+    };
+    const monTour = tour === id;
+    const argent = vue.argent[id] ?? 0;
+    const ici = vue.positions[id] ?? 0;
+    const mesBiens = LIEUX.map((_, indice) => indice).filter(
+        (indice) => vue.proprietaires[String(indice)] === id,
+    );
+    const enchere = phase === 'encheres' ? vue.enchere : null;
+    const offre = phase === 'echange' ? vue.offre : null;
+    const dette = phase === 'dette' && monTour ? vue.dette : null;
+    const liste = (indices: number[]) => indices.map(nomDe).join(', ');
+
+    return (
+        <Cadre>
+            <p class="font-semibold">
+                {vue.faillis.includes(id)
+                    ? 'Tu as fait faillite : la partie continue sans toi.'
+                    : `${recit(joueurs, vue)}.`}
+            </p>
+            <p class="text-sm">
+                Tu as <span class="font-bold">{argent}</span>. Tu es sur{' '}
+                <span class="font-bold">{nomDe(ici)}</span>
+                {vue.prison.includes(id) && ', en prison'}.
+                {(vue.sorties[id] ?? 0) > 0 &&
+                    ` Laissez-passer : ${String(vue.sorties[id])}.`}
+            </p>
+            {monTour && phase === 'lancer' && !echange && (
+                <div class="flex flex-col gap-2">
+                    <Bouton
+                        surClic={() => {
+                            coup({ type: 'lancer' });
+                        }}
+                    >
+                        Lancer les dés
+                    </Bouton>
+                    {vue.prison.includes(id) && (
+                        <Bouton
+                            variante="discret"
+                            desactive={argent < 50}
+                            surClic={() => {
+                                coup({ type: 'caution' });
+                            }}
+                        >
+                            Payer la caution de 50
+                        </Bouton>
+                    )}
+                    {vue.prison.includes(id) && (vue.sorties[id] ?? 0) > 0 && (
+                        <Bouton
+                            variante="discret"
+                            surClic={() => {
+                                coup({ type: 'sortie' });
+                            }}
+                        >
+                            Utiliser un laissez-passer
+                        </Bouton>
+                    )}
+                </div>
+            )}
+            {monTour && phase === 'achat' && (
+                <div class="flex flex-col gap-2">
+                    <Bouton
+                        desactive={argent < lieuDe(ici).prix}
+                        surClic={() => {
+                            coup({ type: 'acheter' });
+                        }}
+                    >
+                        Acheter pour {lieuDe(ici).prix}
+                    </Bouton>
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            coup({ type: 'encherir' });
+                        }}
+                    >
+                        Mettre aux enchères
+                    </Bouton>
+                </div>
+            )}
+            {enchere?.tourDe === id && (
+                <div class="flex flex-col gap-2">
+                    <div class="flex flex-wrap gap-1">
+                        {[1, 10, 50, 100].map((pas) => (
+                            <button
+                                key={pas}
+                                type="button"
+                                disabled={enchere.mise + pas > argent}
+                                onClick={() => {
+                                    coup({
+                                        type: 'miser',
+                                        montant: enchere.mise + pas,
+                                    });
+                                }}
+                                class="min-h-11 flex-1 rounded-lg border-2 border-encre bg-bleu px-2 font-semibold text-white disabled:opacity-50"
+                            >
+                                {enchere.mise + pas}
+                            </button>
+                        ))}
+                    </div>
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            coup({ type: 'passer' });
+                        }}
+                    >
+                        Passer
+                    </Bouton>
+                </div>
+            )}
+            {offre && (
+                <div class="flex flex-col gap-2 text-sm">
+                    <p>
+                        {pseudoDe(joueurs, tour)} donne :{' '}
+                        {liste(offre.donne) || 'rien'}
+                        {offre.argent > 0 && ` et ${String(offre.argent)}`}.
+                    </p>
+                    <p>
+                        {pseudoDe(joueurs, offre.a)} donne :{' '}
+                        {liste(offre.recoit) || 'rien'}
+                        {offre.argent < 0 && ` et ${String(-offre.argent)}`}.
+                    </p>
+                    {offre.a === id && (
+                        <div class="flex gap-2">
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    coup({ type: 'refuser' });
+                                }}
+                            >
+                                Refuser
+                            </Bouton>
+                            <Bouton
+                                surClic={() => {
+                                    coup({ type: 'accepter' });
+                                }}
+                            >
+                                Accepter
+                            </Bouton>
+                        </div>
+                    )}
+                </div>
+            )}
+            {dette && (
+                <div class="flex flex-col gap-2">
+                    <p class="text-sm">
+                        Vends des maisons ou hypothèque des biens pour payer.
+                    </p>
+                    <Bouton
+                        desactive={argent < dette.montant}
+                        surClic={() => {
+                            coup({ type: 'payer' });
+                        }}
+                    >
+                        Payer {dette.montant}
+                    </Bouton>
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            if (abandon) {
+                                coup({ type: 'faillite' });
+                            }
+                            setAbandon(true);
+                        }}
+                    >
+                        {abandon
+                            ? 'Confirmer la faillite'
+                            : 'Déclarer faillite'}
+                    </Bouton>
+                </div>
+            )}
+            {monTour && phase === 'fin' && !echange && (
+                <Bouton
+                    surClic={() => {
+                        coup({ type: 'finir' });
+                    }}
+                >
+                    Finir mon tour
+                </Bouton>
+            )}
+            {monTour &&
+                (phase === 'lancer' || phase === 'fin') &&
+                (echange ? (
+                    <Echange
+                        joueurs={joueurs}
+                        vue={vue}
+                        moi={id}
+                        surAnnulation={() => {
+                            setEchange(false);
+                        }}
+                        surEnvoi={(proposition) => {
+                            coup({ type: 'proposer', ...proposition });
+                        }}
+                    />
+                ) : (
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            setEchange(true);
+                        }}
+                    >
+                        Proposer un échange
+                    </Bouton>
+                ))}
+            {mesBiens.length > 0 && !echange && (
+                <div class="flex flex-col gap-2">
+                    <p class="text-sm text-ardoise">Tes biens</p>
+                    {mesBiens.map((indice) => {
+                        const { prix, maison } = lieuDe(indice);
+                        const actions = [
+                            {
+                                type: 'construire',
+                                texte: `Bâtir (−${String(maison)})`,
+                            },
+                            {
+                                type: 'vendre',
+                                texte: `Démolir (+${String(maison / 2)})`,
+                            },
+                            {
+                                type: 'hypothequer',
+                                texte: `Hypothéquer (+${String(prix / 2)})`,
+                            },
+                            {
+                                type: 'lever',
+                                texte: `Racheter (−${String(Math.round(prix * 0.55))})`,
+                            },
+                        ].filter(({ type }) =>
+                            prive[type as keyof VuePrivee].includes(indice),
+                        );
+                        return (
+                            <div key={indice} class="flex flex-col gap-1">
+                                <Bien indice={indice} vue={vue} />
+                                {actions.length > 0 && (
+                                    <div class="flex flex-wrap gap-1 pl-6">
+                                        {actions.map(({ type, texte }) => (
+                                            <button
+                                                key={type}
+                                                type="button"
+                                                onClick={() => {
+                                                    coup({
+                                                        type,
+                                                        case: indice,
+                                                    });
+                                                }}
+                                                class="min-h-9 rounded-lg border-2 border-encre bg-surface px-2 text-xs font-semibold text-encre"
+                                            >
+                                                {texte}
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
+            <ul class="flex flex-col gap-1 text-sm">
+                {vue.journal.slice(-5).map((evenement, rang) => (
+                    <li key={rang}>{dire(joueurs, evenement)}</li>
+                ))}
+            </ul>
+        </Cadre>
+    );
+}

@@ -1,0 +1,452 @@
+import { melanger } from './cartes.ts';
+import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+
+export const LARGEUR_PLAN = 15;
+export const PLAN = [
+    'AAAA.BBBBB.CCCC',
+    'AAAA.BBBBB.CCCC',
+    'AAAA.BBBBB.CCCC',
+    '...............',
+    'DDDD.EEEEE.FFFF',
+    'DDDD.EEEEE.FFFF',
+    'DDDD.EEEEE.FFFF',
+    '...............',
+    'GGGG.HHHHH.IIII',
+    'GGGG.HHHHH.IIII',
+    'GGGG.HHHHH.IIII',
+].join('');
+
+export const PIECES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
+export const SUSPECTS = ['s0', 's1', 's2', 's3', 's4', 's5'];
+export const ARMES = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'];
+
+export const PORTES: Record<string, number[]> = {
+    A: [47, 19],
+    B: [52],
+    C: [57, 25],
+    D: [79],
+    E: [51, 85, 112],
+    F: [85, 118],
+    G: [106, 139],
+    H: [111],
+    I: [117, 145],
+};
+
+export const PASSAGES: Record<string, string> = {
+    A: 'I',
+    I: 'A',
+    C: 'G',
+    G: 'C',
+};
+export const DEPARTS = [45, 59, 105, 119, 4, 160];
+
+export type Position = string | number;
+
+export interface Hypothese {
+    suspect: string;
+    arme: string;
+    piece: string;
+}
+
+export interface Entree extends Hypothese {
+    joueur: string;
+    par: string | null;
+}
+
+export interface Destination {
+    piece: string;
+    arrivee: Position;
+    reste: number;
+}
+
+export interface EtatChalet {
+    ordre: string[];
+    mains: Record<string, string[]>;
+    solution: Hypothese;
+    positions: Record<string, Position>;
+    tour: string;
+    phase:
+        'deplacement' | 'trajet' | 'hypothese' | 'refutation' | 'fin' | 'fini';
+    de: number;
+    hypothese: Hypothese | null;
+    refutateur: string | null;
+    elimines: string[];
+    journal: Entree[];
+    vues: Record<string, { carte: string; par: string }[]>;
+    gagnant: string | null;
+}
+
+function voisines(cellule: number): number[] {
+    const colonne = cellule % LARGEUR_PLAN;
+    return [
+        cellule - LARGEUR_PLAN,
+        cellule + LARGEUR_PLAN,
+        ...(colonne > 0 ? [cellule - 1] : []),
+        ...(colonne < LARGEUR_PLAN - 1 ? [cellule + 1] : []),
+    ].filter((autre) => PLAN[autre] === '.');
+}
+
+export function distances(depart: Position): Map<number, number> {
+    const couts = new Map<number, number>();
+    const file: number[] = [];
+    const visiter = (cellule: number, cout: number) => {
+        if (!couts.has(cellule)) {
+            couts.set(cellule, cout);
+            file.push(cellule);
+        }
+    };
+    if (typeof depart === 'number') {
+        visiter(depart, 0);
+    } else {
+        for (const porte of PORTES[depart] as number[]) {
+            visiter(porte, 1);
+        }
+    }
+    for (const cellule of file) {
+        for (const voisine of voisines(cellule)) {
+            visiter(voisine, (couts.get(cellule) as number) + 1);
+        }
+    }
+    return couts;
+}
+
+function versLaPiece(couts: Map<number, number>, piece: string): number {
+    return Math.min(
+        ...(PORTES[piece] as number[]).map(
+            (porte) => (couts.get(porte) as number) + 1,
+        ),
+    );
+}
+
+export function destinations(depart: Position, de: number): Destination[] {
+    const couts = distances(depart);
+    return PIECES.filter((piece) => piece !== depart).map((piece) => {
+        const total = versLaPiece(couts, piece);
+        if (total <= de) {
+            return { piece, arrivee: piece, reste: 0 };
+        }
+        const depuisLaPiece = distances(piece);
+        const [arrivee, reste] = [...couts.entries()]
+            .filter(([, cout]) => cout <= de)
+            .map(
+                ([cellule]) =>
+                    [cellule, depuisLaPiece.get(cellule) as number] as const,
+            )
+            .sort((a, b) => a[1] - b[1] || a[0] - b[0])[0] as [number, number];
+        return { piece, arrivee, reste };
+    });
+}
+
+function suivant(etat: EtatChalet): string {
+    const rang = etat.ordre.indexOf(etat.tour);
+    return [
+        ...etat.ordre.slice(rang + 1),
+        ...etat.ordre.slice(0, rang + 1),
+    ].find((joueur) => !etat.elimines.includes(joueur)) as string;
+}
+
+function passerLaMain(etat: EtatChalet): EtatChalet {
+    return {
+        ...etat,
+        tour: suivant(etat),
+        phase: 'deplacement',
+        de: 0,
+        hypothese: null,
+        refutateur: null,
+    };
+}
+
+function correspondantes(etat: EtatChalet, joueur: string): string[] {
+    const { suspect, arme, piece } = etat.hypothese as Hypothese;
+    return (etat.mains[joueur] as string[]).filter((carte) =>
+        [suspect, arme, piece].includes(carte),
+    );
+}
+
+function montrer(etat: EtatChalet, par: string, carte: string): EtatChalet {
+    return {
+        ...etat,
+        phase: 'fin',
+        refutateur: null,
+        journal: [
+            ...etat.journal,
+            { ...(etat.hypothese as Hypothese), joueur: etat.tour, par },
+        ],
+        vues: {
+            ...etat.vues,
+            [etat.tour]: [
+                ...(etat.vues[etat.tour] as { carte: string; par: string }[]),
+                { carte, par },
+            ],
+        },
+    };
+}
+
+function supposer(etat: EtatChalet, coup: unknown): Tour<EtatChalet> {
+    const suspect = lireChamp(coup, 'suspect');
+    const arme = lireChamp(coup, 'arme');
+    if (
+        lireChamp(coup, 'type') !== 'supposer' ||
+        !SUSPECTS.includes(suspect as string) ||
+        !ARMES.includes(arme as string)
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const pose: EtatChalet = {
+        ...etat,
+        hypothese: {
+            suspect: suspect as string,
+            arme: arme as string,
+            piece: etat.positions[etat.tour] as string,
+        },
+    };
+    const rang = etat.ordre.indexOf(etat.tour);
+    const refutateur = [
+        ...etat.ordre.slice(rang + 1),
+        ...etat.ordre.slice(0, rang),
+    ].find((joueur) => correspondantes(pose, joueur).length > 0);
+    if (!refutateur) {
+        return {
+            etat: {
+                ...pose,
+                phase: 'fin',
+                journal: [
+                    ...etat.journal,
+                    {
+                        ...(pose.hypothese as Hypothese),
+                        joueur: etat.tour,
+                        par: null,
+                    },
+                ],
+            },
+        };
+    }
+    const cartes = correspondantes(pose, refutateur);
+    return {
+        etat:
+            cartes.length === 1
+                ? montrer(pose, refutateur, cartes[0] as string)
+                : { ...pose, phase: 'refutation', refutateur },
+    };
+}
+
+function accuser(etat: EtatChalet, coup: unknown): Tour<EtatChalet> {
+    const accusation = {
+        suspect: lireChamp(coup, 'suspect'),
+        arme: lireChamp(coup, 'arme'),
+        piece: lireChamp(coup, 'piece'),
+    };
+    if (
+        !SUSPECTS.includes(accusation.suspect as string) ||
+        !ARMES.includes(accusation.arme as string) ||
+        !PIECES.includes(accusation.piece as string)
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const juste =
+        accusation.suspect === etat.solution.suspect &&
+        accusation.arme === etat.solution.arme &&
+        accusation.piece === etat.solution.piece;
+    if (juste) {
+        return { etat: { ...etat, phase: 'fini', gagnant: etat.tour } };
+    }
+    const elimines = [...etat.elimines, etat.tour];
+    return {
+        etat:
+            elimines.length === etat.ordre.length
+                ? { ...etat, elimines, phase: 'fini' }
+                : passerLaMain({ ...etat, elimines }),
+    };
+}
+
+function jouer(
+    etat: EtatChalet,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatChalet> {
+    const type = lireChamp(coup, 'type');
+    if (etat.phase === 'fini') {
+        return { erreur: 'partie_terminee' };
+    }
+    if (etat.phase === 'refutation') {
+        const carte = lireChamp(coup, 'carte');
+        if (joueur !== etat.refutateur) {
+            return { erreur: 'pas_ton_tour' };
+        }
+        if (
+            type !== 'montrer' ||
+            !correspondantes(etat, joueur).includes(carte as string)
+        ) {
+            return { erreur: 'coup_invalide' };
+        }
+        return { etat: montrer(etat, joueur, carte as string) };
+    }
+    if (joueur !== etat.tour) {
+        return { erreur: 'pas_ton_tour' };
+    }
+    if (
+        type === 'accuser' &&
+        (etat.phase === 'deplacement' || etat.phase === 'fin')
+    ) {
+        return accuser(etat, coup);
+    }
+    const position = etat.positions[joueur] as Position;
+    if (etat.phase === 'deplacement') {
+        const passage = PASSAGES[position];
+        if (type === 'passage' && passage) {
+            return {
+                etat: {
+                    ...etat,
+                    phase: 'hypothese',
+                    positions: { ...etat.positions, [joueur]: passage },
+                },
+            };
+        }
+        return type === 'lancer'
+            ? { etat: { ...etat, phase: 'trajet', de: alea.entier(6) + 1 } }
+            : { erreur: 'coup_invalide' };
+    }
+    if (etat.phase === 'trajet') {
+        const choisie = destinations(position, etat.de).find(
+            (destination) => destination.piece === lireChamp(coup, 'piece'),
+        );
+        if (type !== 'aller' || !choisie) {
+            return { erreur: 'coup_invalide' };
+        }
+        return {
+            etat: {
+                ...etat,
+                phase: choisie.reste === 0 ? 'hypothese' : 'fin',
+                positions: { ...etat.positions, [joueur]: choisie.arrivee },
+            },
+        };
+    }
+    if (etat.phase === 'hypothese') {
+        return supposer(etat, coup);
+    }
+    return type === 'finir'
+        ? { etat: passerLaMain(etat) }
+        : { erreur: 'coup_invalide' };
+}
+
+export const paniqueAuChalet = definirJeu<EtatChalet>({
+    id: 'panique-au-chalet',
+    nom: 'Panique au Chalet',
+    joueursMin: 3,
+    joueursMax: 6,
+    creer: (joueurs, alea) => {
+        const [suspect, ...suspects] = melanger(SUSPECTS, alea);
+        const [arme, ...armes] = melanger(ARMES, alea);
+        const [piece, ...pieces] = melanger(PIECES, alea);
+        const paquet = melanger([...suspects, ...armes, ...pieces], alea);
+        return {
+            ordre: joueurs,
+            mains: Object.fromEntries(
+                joueurs.map((joueur, rang) => [
+                    joueur,
+                    paquet.filter(
+                        (_carte, numero) => numero % joueurs.length === rang,
+                    ),
+                ]),
+            ),
+            solution: {
+                suspect: suspect as string,
+                arme: arme as string,
+                piece: piece as string,
+            },
+            positions: Object.fromEntries(
+                joueurs.map((joueur, rang) => [
+                    joueur,
+                    DEPARTS[rang] as number,
+                ]),
+            ),
+            tour: joueurs[0] as string,
+            phase: 'deplacement',
+            de: 0,
+            hypothese: null,
+            refutateur: null,
+            elimines: [],
+            journal: [],
+            vues: Object.fromEntries(joueurs.map((joueur) => [joueur, []])),
+            gagnant: null,
+        };
+    },
+    jouer,
+    attendus: (etat) => {
+        if (etat.phase === 'fini') {
+            return [];
+        }
+        return [
+            etat.phase === 'refutation'
+                ? (etat.refutateur as string)
+                : etat.tour,
+        ];
+    },
+    classement: (etat) => {
+        if (etat.phase !== 'fini') {
+            return null;
+        }
+        const rang = (joueur: string) => {
+            if (joueur === etat.gagnant) {
+                return 0;
+            }
+            return etat.elimines.includes(joueur) ? 2 : 1;
+        };
+        return [...etat.ordre].sort((a, b) => rang(a) - rang(b));
+    },
+    vuePublique: (etat) => ({
+        phase: etat.phase,
+        tour: etat.tour,
+        positions: etat.positions,
+        de: etat.de,
+        destinations:
+            etat.phase === 'trajet'
+                ? destinations(etat.positions[etat.tour] as Position, etat.de)
+                : [],
+        passage:
+            etat.phase === 'deplacement'
+                ? (PASSAGES[etat.positions[etat.tour] as Position] ?? null)
+                : null,
+        hypothese: etat.hypothese,
+        refutateur: etat.refutateur,
+        elimines: etat.elimines,
+        journal: etat.journal,
+        tailles: Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                (etat.mains[joueur] as string[]).length,
+            ]),
+        ),
+        solution: etat.phase === 'fini' ? etat.solution : null,
+        gagnant: etat.gagnant,
+    }),
+    vuePrivee: (etat, joueur) => ({
+        main: etat.mains[joueur] ?? [],
+        vues: etat.vues[joueur] ?? [],
+        aMontrer:
+            etat.phase === 'refutation' && joueur === etat.refutateur
+                ? correspondantes(etat, joueur)
+                : [],
+    }),
+    coupAutomatique: (etat, joueur) => {
+        if (etat.phase === 'refutation') {
+            return { type: 'montrer', carte: correspondantes(etat, joueur)[0] };
+        }
+        if (etat.phase === 'deplacement') {
+            return { type: 'lancer' };
+        }
+        if (etat.phase === 'trajet') {
+            return {
+                type: 'aller',
+                piece: destinations(
+                    etat.positions[joueur] as Position,
+                    etat.de,
+                )[0]?.piece,
+            };
+        }
+        return etat.phase === 'hypothese'
+            ? { type: 'supposer', suspect: SUSPECTS[0], arme: ARMES[0] }
+            : { type: 'finir' };
+    },
+});

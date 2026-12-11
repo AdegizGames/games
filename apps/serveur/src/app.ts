@@ -9,6 +9,7 @@ import Fastify, {
 } from 'fastify';
 import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
 import { abeceChoc } from './jeux/abece-choc.ts';
+import { courtepointe } from './jeux/courtepointe.ts';
 import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
 import { geoFlair } from './jeux/geo-flair.ts';
@@ -40,6 +41,9 @@ import { motMystere } from './jeux/mot-mystere.ts';
 import { nuancier } from './jeux/nuancier.ts';
 import { nuitAuVillage } from './jeux/nuit-au-village.ts';
 import { pokerDeCuisine } from './jeux/poker-de-cuisine.ts';
+import { havre } from './jeux/havre.ts';
+import { magnatsDuQuartier } from './jeux/magnats-du-quartier.ts';
+import { paniqueAuChalet } from './jeux/panique-au-chalet.ts';
 import { ptitBac } from './jeux/ptit-bac.ts';
 import { ramiDesFous } from './jeux/rami-des-fous.ts';
 import { secoueLettres } from './jeux/secoue-lettres.ts';
@@ -96,6 +100,10 @@ export const JEUX: Jeu[] = [
     nuitAuVillage,
     songeCreux,
     geoFlair,
+    courtepointe,
+    paniqueAuChalet,
+    magnatsDuQuartier,
+    havre,
 ];
 
 export const PAGES_CLIENT = [

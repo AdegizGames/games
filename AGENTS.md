@@ -129,5 +129,4 @@ Déploiement (voir `docs/deploiement.md`) :
 ## Pas encore en place
 
 - **Sauvegarde hors du VPS** : les copies quotidiennes de la base (`deploy/sauvegarder.sh`) restent sur le serveur.
-- **Les 4 autres jeux** : étapes suivantes.
 - **Essai des coquilles Android sur de vrais appareils** : la CI vérifie seulement qu'elles se construisent.
