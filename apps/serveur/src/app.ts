@@ -8,6 +8,7 @@ import Fastify, {
     type FastifyRequest,
 } from 'fastify';
 import { type Arbitre, SANS_ARBITRE } from './arbitre.ts';
+import { abeceChoc } from './jeux/abece-choc.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
     type Appareil,
@@ -72,6 +73,7 @@ export const JEUX: Jeu[] = [
     sansPitie,
     ramiDesFous,
     pokerDeCuisine,
+    abeceChoc,
 ];
 
 export const PAGES_CLIENT = [
