@@ -60,10 +60,13 @@ function decrirePli(pli: Pli): string {
     if (!premiere) {
         return '';
     }
-    const noms = ['', 'un', 'une paire de', 'un brelan de', 'un carré de'];
-    const pluriel = pli.cartes.length > 1;
-    const quantite = pluriel ? noms[pli.cartes.length] : noms[1];
-    return `${quantite ?? ''} ${nomDeValeur(premiere.valeur, pluriel)}`.trim();
+    const { valeur } = premiere;
+    if (pli.cartes.length === 1) {
+        return `${valeur === 12 ? 'une' : 'un'} ${nomDeValeur(valeur, false)}`;
+    }
+    const groupes = ['', '', 'une paire', 'un brelan', 'un carré'];
+    const liaison = valeur === 1 ? "d'" : 'de ';
+    return `${groupes[pli.cartes.length] ?? ''} ${liaison}${nomDeValeur(valeur, true)}`;
 }
 
 function recit(joueurs: Participant[], vue: VuePublique): string {
