@@ -128,14 +128,23 @@ export function useTelecommande(actif: boolean, surRetour: () => void): void {
 export function useFavoris(): [string[], (jeu: string) => void] {
     const [favoris, setFavoris] = useState<string[]>([]);
     const enCours = useRef(new Set<string>());
+    const touche = useRef(false);
     useEffect(() => {
-        api.favoris().then(setFavoris, () => undefined);
+        api.favoris().then(
+            (liste) => {
+                if (!touche.current) {
+                    setFavoris(liste);
+                }
+            },
+            () => undefined,
+        );
     }, []);
     const basculer = (jeu: string) => {
         if (enCours.current.has(jeu)) {
             return;
         }
         enCours.current.add(jeu);
+        touche.current = true;
         const ajoute = !favoris.includes(jeu);
         const appliquer = (present: boolean) => {
             setFavoris((avant) => [
