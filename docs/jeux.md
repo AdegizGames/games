@@ -61,3 +61,20 @@ Jeu de cartes traditionnel : il garde son nom. 3 à 8 joueurs, un paquet de 52 c
 - Une partie compte 3 manches. Chaque manche rapporte un point par joueur battu ; le total fait le classement, la dernière manche départage les égalités.
 - À partir de la deuxième manche, après la distribution : le trou d'cul donne ses 2 meilleures cartes au président, et le vice-trou sa meilleure au vice-président (à trois joueurs : une seule carte, du trou d'cul au président). Le serveur fait ce transfert lui-même. Le président et le vice-président rendent ensuite le même nombre de cartes, de leur choix. Puis le président ouvre.
 - Coup automatique : ouvrir avec sa plus petite carte, sinon passer ; pendant l'échange, rendre ses plus petites cartes.
+
+## Sans Pitié
+
+Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 joueurs. Nos cartes : quatre couleurs (azur, menthe, lavande, pêche) et des jokers.
+
+- Paquet de 164 cartes. Par couleur : chiffres de 0 à 9 en double, 3 Passe, 3 Inverse, 2 « +2 », 2 « +4 », 3 Jette tout, 2 Passe tous. Jokers : 8 Inverse +4, 4 « +6 », 4 « +10 », 8 Roulette.
+- Chacun reçoit 7 cartes. Une carte chiffre est retournée pour commencer.
+- À son tour, on pose une carte de la couleur demandée, ou du même chiffre ou symbole que la carte du dessus, ou un joker. Qui pose un joker (sauf la Roulette) annonce la couleur demandée.
+- Qui ne peut rien poser pioche jusqu'à tirer une carte jouable, puis joue. On ne pioche pas si on peut jouer.
+- **Passe** : le joueur suivant saute son tour. **Inverse** : le sens change (à deux, on rejoue). **Passe tous** : on rejoue. **Jette tout** : on jette aussi toutes ses cartes de cette couleur.
+- **Pénalités** (+2, +4, Inverse +4, +6, +10) : le joueur visé peut répondre par une carte de pioche au moins aussi forte que la dernière posée, de n'importe quelle couleur ; le total s'additionne et passe au suivant. Sinon il pioche tout et perd son tour.
+- **7** : on échange sa main avec le joueur de son choix. **0** : toutes les mains passent au voisin, dans le sens du jeu.
+- **Roulette** : le joueur suivant choisit une couleur, pioche jusqu'à tirer une carte de cette couleur et perd son tour ; cette couleur devient la couleur demandée.
+- **Sans pitié** : un joueur qui a 25 cartes ou plus après avoir pioché est éliminé ; ses cartes retournent sous la pioche.
+- Le premier à poser sa dernière carte gagne, ou le dernier joueur en lice. Les autres sont classés par nombre de cartes, les éliminés en dernier.
+- Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
+- Coup automatique : poser la première carte jouable (couleur la plus fréquente de la main pour un joker), sinon piocher ; sous une pénalité, piocher.
