@@ -110,6 +110,7 @@ export const api = {
             '/tele/jumelages/etat',
             { secret },
         ),
+    cartes: () => appeler<{ cle: string | null }>('GET', '/cartes'),
     favoris: () => appeler<string[]>('GET', '/favoris'),
     definirFavori: (jeu: string, favori: boolean) =>
         appeler<undefined>(favori ? 'PUT' : 'DELETE', `/favoris/${jeu}`),

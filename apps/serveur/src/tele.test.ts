@@ -1,11 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
+    CSP_CARTES,
     FENETRE_TENTATIVES_MS,
     JUMELAGES_MAX,
     TEMOIN,
     TENTATIVES_MAX,
+    jeuxOfferts,
 } from './app.ts';
 import { type AppEssai, ouvrirAppEssai } from './essais/app.ts';
+import { geoFlair, geoFlairRues } from './jeux/geo-flair.ts';
 import { genererCodeJumelage, normaliserCode } from './jumelage.ts';
 
 let essai: AppEssai;
@@ -200,5 +203,50 @@ describe('favoris', () => {
         expect((await appeler('DELETE', 'echecs')).statusCode).toBe(404);
         expect((await appeler('GET', '', {})).statusCode).toBe(401);
         expect((await appeler('PUT', 'havre', {})).statusCode).toBe(401);
+    });
+});
+
+describe('cartes', () => {
+    const lire = (app: AppEssai, url: string, cookies = {}) =>
+        app.app.inject({ method: 'GET', url, cookies });
+
+    it('ne change rien sans clé', async () => {
+        expect((await lire(essai, '/api/cartes', ines)).json()).toEqual({
+            cle: null,
+        });
+        expect((await lire(essai, '/api/cartes')).statusCode).toBe(401);
+        const page = await lire(essai, '/manette');
+        expect(page.headers['content-security-policy']).not.toContain('google');
+        expect(jeuxOfferts(undefined)).toContain(geoFlair);
+    });
+
+    it('avec une clé, ouvre la politique de sécurité des deux pages de jeu seulement', async () => {
+        const avecCle = await ouvrirAppEssai({ cleCartes: 'cle-de-cartes' });
+        try {
+            const lea = await avecCle.inscrire('Lea');
+            expect((await lire(avecCle, '/api/cartes', lea)).json()).toEqual({
+                cle: 'cle-de-cartes',
+            });
+            for (const page of ['/manette', '/tele', '/manette?retour=1']) {
+                expect(
+                    (await lire(avecCle, page)).headers[
+                        'content-security-policy'
+                    ],
+                ).toBe(CSP_CARTES);
+            }
+            for (const page of ['/connexion', '/', '/api/cartes']) {
+                expect(
+                    (await lire(avecCle, page)).headers[
+                        'content-security-policy'
+                    ],
+                ).not.toContain('google');
+            }
+            const offerts = jeuxOfferts('cle-de-cartes');
+            expect(offerts).toContain(geoFlairRues);
+            expect(offerts).not.toContain(geoFlair);
+            expect(offerts).toHaveLength(jeuxOfferts(undefined).length);
+        } finally {
+            await avecCle.fermer();
+        }
     });
 });

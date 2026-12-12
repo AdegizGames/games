@@ -12,7 +12,7 @@ import { abeceChoc } from './jeux/abece-choc.ts';
 import { courtepointe } from './jeux/courtepointe.ts';
 import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
-import { geoFlair } from './jeux/geo-flair.ts';
+import { geoFlair, geoFlairRues } from './jeux/geo-flair.ts';
 import { gribouillis } from './jeux/gribouillis.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
@@ -82,6 +82,7 @@ export interface OptionsApp {
     delaiPingMs?: number;
     alea?: Alea;
     arbitre?: Arbitre;
+    cleCartes?: string | undefined;
 }
 
 export const JEUX: Jeu[] = [
@@ -135,6 +136,37 @@ const CSP = [
     "media-src 'self'",
     "connect-src 'self'",
 ].join('; ');
+
+const GOOGLE = [
+    'https://*.googleapis.com',
+    'https://*.gstatic.com',
+    'https://*.google.com',
+    'https://*.googleusercontent.com',
+    'https://*.ggpht.com',
+].join(' ');
+
+export const CSP_CARTES = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self' https://maps.googleapis.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `img-src 'self' data: blob: ${GOOGLE}`,
+    "media-src 'self'",
+    `connect-src 'self' data: blob: ${GOOGLE}`,
+    'worker-src blob:',
+].join('; ');
+
+const PAGES_AVEC_CARTES = new Set(['/tele', '/manette']);
+
+export function jeuxOfferts(cleCartes: string | undefined): Jeu[] {
+    return cleCartes === undefined
+        ? JEUX
+        : JEUX.map((jeu) => (jeu === geoFlair ? geoFlairRues : jeu));
+}
 
 const DOSSIER_EMPREINTES = `assets${sep}`;
 const METHODES_SURES = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -275,7 +307,11 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
 
     app.addHook('onRequest', async (requete, reponse) => {
         reponse.headers({
-            'Content-Security-Policy': CSP,
+            'Content-Security-Policy':
+                options.cleCartes !== undefined &&
+                PAGES_AVEC_CARTES.has(requete.url.split('?')[0] as string)
+                    ? CSP_CARTES
+                    : CSP,
             'Cross-Origin-Opener-Policy': 'same-origin',
             'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
             'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -477,6 +513,10 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 },
             );
 
+            api.get('/cartes', { preHandler: exigerConnexion }, async () => ({
+                cle: options.cleCartes ?? null,
+            }));
+
             api.get(
                 '/favoris',
                 { preHandler: exigerConnexion },
@@ -567,7 +607,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
             brancherTempsReel(api, {
                 gardes: [exigerConnexion, exigerOrigine],
                 maintenant: options.maintenant ?? Date.now,
-                jeux: JEUX,
+                jeux: jeuxOfferts(options.cleCartes),
                 arbitre: options.arbitre ?? SANS_ARBITRE,
                 alea: options.alea ?? ALEA_REEL,
                 delaiCoupAutomatiqueMs:

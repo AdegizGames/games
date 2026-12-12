@@ -11,6 +11,7 @@ describe('lireConfig', () => {
         expect(config.urlBd).toBe(DATABASE_URL);
         expect(config.urlPublique).toBe('http://localhost:8080');
         expect(config.cleArbitre).toBeUndefined();
+        expect(config.cleCartes).toBeUndefined();
         expect(
             lireConfig({ DATABASE_URL, ANTHROPIC_API_KEY: '' }).cleArbitre,
         ).toBeUndefined();
@@ -28,6 +29,7 @@ describe('lireConfig', () => {
                 DOSSIER_WEB: '/web',
                 URL_PUBLIQUE: 'https://games.exemple.test',
                 ANTHROPIC_API_KEY: 'cle-d-essai',
+                GOOGLE_MAPS_CLE: 'cle-de-cartes',
             }),
         ).toEqual({
             hote: '127.0.0.1',
@@ -36,6 +38,7 @@ describe('lireConfig', () => {
             urlBd: DATABASE_URL,
             urlPublique: 'https://games.exemple.test',
             cleArbitre: 'cle-d-essai',
+            cleCartes: 'cle-de-cartes',
         });
     });
 
