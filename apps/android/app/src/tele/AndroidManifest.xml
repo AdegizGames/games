@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-feature
         android:name="android.software.leanback"
@@ -11,9 +10,7 @@
 
     <application
         android:banner="@drawable/banniere"
-        android:icon="@drawable/banniere"
-        android:logo="@drawable/banniere"
-        tools:replace="android:icon">
+        android:logo="@drawable/banniere">
         <activity
             android:name=".MainActivity"
             android:banner="@drawable/banniere"
