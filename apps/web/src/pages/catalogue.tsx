@@ -451,7 +451,7 @@ export function Catalogue({
                         <h2 class="px-[2.5rem] font-titre text-2xl font-extrabold">
                             {rangee.nom}
                         </h2>
-                        <div class="flex gap-[1rem] overflow-x-hidden px-[2.5rem] py-[0.6rem]">
+                        <div class="flex gap-[1rem] overflow-x-auto px-[2.5rem] py-[0.6rem] [scrollbar-width:none]">
                             {rangee.jeux.map((jeu) => (
                                 <Vignette
                                     key={jeu.id}

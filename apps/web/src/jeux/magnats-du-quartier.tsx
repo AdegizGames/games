@@ -39,7 +39,7 @@ interface VuePublique {
         meneur: string | null;
         tourDe: string;
     } | null;
-    dette: { montant: number } | null;
+    dette: { debiteur: string; montant: number } | null;
     offre: Offre | null;
     faillis: string[];
     aVendre: number[];
@@ -228,7 +228,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
         return `${qui} propose un échange à ${pseudoDe(joueurs, vue.offre.a)}`;
     }
     if (vue.phase === 'dette' && vue.dette) {
-        return `${qui} doit trouver ${String(vue.dette.montant)}`;
+        return `${pseudoDe(joueurs, vue.dette.debiteur)} doit trouver ${String(vue.dette.montant)}`;
     }
     if (vue.phase === 'achat') {
         return `${qui} peut acheter ${nomDe(vue.positions[vue.tour] ?? 0)}`;
@@ -573,7 +573,8 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
     );
     const enchere = phase === 'encheres' ? vue.enchere : null;
     const offre = phase === 'echange' ? vue.offre : null;
-    const dette = phase === 'dette' && monTour ? vue.dette : null;
+    const dette =
+        phase === 'dette' && vue.dette?.debiteur === id ? vue.dette : null;
     const liste = (indices: number[]) => indices.map(nomDe).join(', ');
 
     return (
