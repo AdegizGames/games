@@ -46,7 +46,7 @@ export interface Mort {
 export const REGLAGES: OptionJeu[] = [
     {
         id: 'rythme',
-        nom: 'Temps de débat et de vote',
+        nom: 'Rythme de la partie',
         choix: [
             { valeur: 50, nom: 'Court' },
             { valeur: 100, nom: 'Normal' },

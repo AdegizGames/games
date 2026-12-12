@@ -375,7 +375,7 @@ Un jeu peut déclarer des réglages (`options` dans sa définition, type `Option
 | Havre                | points pour gagner                                                             |
 | Serpents et Échelles | arrivée par lancer exact ou dépassement permis                                 |
 
-Tuiles et Lettres (mot refusé : on réessaie ou tour perdu), Nuit au Village (temps de débat et de vote), Courtepointe (primes de fin de partie) et Panique au Chalet (un, deux ou trois dés) ont aussi les leurs.
+Tuiles et Lettres (mot refusé : on réessaie ou tour perdu), Nuit au Village (rythme : tous les délais plus courts ou plus longs), Courtepointe (primes de fin de partie) et Panique au Chalet (un, deux ou trois dés) ont aussi les leurs.
 
 Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.
 
