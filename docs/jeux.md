@@ -326,7 +326,11 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - En prison, on paie 50 ou on utilise un laissez-passer avant de lancer, ou on tente un double. Au troisième échec, on paie 50 et on avance.
 - À son tour, avant de lancer ou avant de finir, on peut proposer un échange à un autre joueur : des biens sans bâtiment dans leur groupe, et de l'argent dans un sens ou l'autre. L'autre accepte ou refuse.
 - Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, la banque lève les hypothèques et les met aux enchères un à un, entre les joueurs restants. Le dernier joueur solvable gagne.
-- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
+- Chacun gère ses biens à tout moment, même hors de son tour ou pendant des enchères : bâtir, démolir, hypothéquer, lever une hypothèque. Seul un joueur en dette ne peut ni bâtir ni lever.
+- Une dette peut tomber hors de son tour : la carte qui fait recevoir de chaque joueur met en dette celui qui ne peut pas payer sa part, et il peut y faire faillite au profit du joueur du tour, dont le tour continue ensuite.
+- Le service atteint par une carte se paie dix fois de nouveaux dés, lancés pour l'occasion, s'il appartient à un autre joueur.
+- Un bien hypothéqué qui change de mains, par échange ou par faillite, coûte tout de suite à celui qui le reçoit 10 % de l'hypothèque. Un échange que l'un des deux ne peut pas payer, intérêts compris, est refusé ; l'héritier d'un failli paie ce qu'il peut.
+- Écart assumé : celui qui reçoit un bien hypothéqué ne peut pas lever l'hypothèque aussitôt sans payer une seconde fois les 10 %.
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
 ## Havre

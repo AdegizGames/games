@@ -171,6 +171,7 @@ export interface Evenement {
 }
 
 export interface Dette {
+    debiteur: string;
     montant: number;
     beneficiaires: string[];
     puis: boolean;
@@ -210,6 +211,7 @@ export interface EtatMagnats {
     des: number[];
     enchere: Enchere | null;
     dette: Dette | null;
+    enAttente: Dette[];
     offre: Offre | null;
     faillis: string[];
     aVendre: number[];
@@ -311,38 +313,44 @@ function emprisonner(etat: EtatMagnats): EtatMagnats {
     );
 }
 
-function liberer(etat: EtatMagnats): EtatMagnats {
+function liberer(etat: EtatMagnats, joueur = etat.tour): EtatMagnats {
     return {
         ...etat,
         prison: Object.fromEntries(
-            Object.entries(etat.prison).filter(
-                ([joueur]) => joueur !== etat.tour,
-            ),
+            Object.entries(etat.prison).filter(([autre]) => autre !== joueur),
         ),
     };
 }
 
-function payer(
+function payer(etat: EtatMagnats, dette: Dette, alea: Alea): EtatMagnats {
+    const { debiteur, montant, beneficiaires, puis } = dette;
+    if (argentDe(etat, debiteur) < montant) {
+        return { ...etat, phase: 'dette', dette };
+    }
+    let suite = crediter({ ...etat, dette: null }, debiteur, -montant);
+    for (const beneficiaire of beneficiaires) {
+        suite = crediter(suite, beneficiaire, montant / beneficiaires.length);
+    }
+    return puis ? avancer(suite, 'fin', alea) : apresDette(suite, alea);
+}
+
+function apresDette(etat: EtatMagnats, alea: Alea): EtatMagnats {
+    const [suivante, ...enAttente] = etat.enAttente;
+    return suivante === undefined
+        ? { ...etat, dette: null, phase: etat.retour }
+        : payer({ ...etat, enAttente }, suivante, alea);
+}
+
+function doit(
     etat: EtatMagnats,
     montant: number,
     beneficiaires: string[],
     puis = false,
-): EtatMagnats {
-    if (argentDe(etat, etat.tour) < montant) {
-        return {
-            ...etat,
-            phase: 'dette',
-            dette: { montant, beneficiaires, puis },
-        };
-    }
-    let suite = crediter({ ...etat, dette: null }, etat.tour, -montant);
-    for (const beneficiaire of beneficiaires) {
-        suite = crediter(suite, beneficiaire, montant / beneficiaires.length);
-    }
-    return puis ? avancer(suite, 'fin') : { ...suite, phase: etat.retour };
+): Dette {
+    return { debiteur: etat.tour, montant, beneficiaires, puis };
 }
 
-function tirer(etat: EtatMagnats, paquet: Paquet): EtatMagnats {
+function tirer(etat: EtatMagnats, paquet: Paquet, alea: Alea): EtatMagnats {
     const joueur = etat.tour;
     const [carte, ...reste] = etat.paquets[paquet] as [number, ...number[]];
     const { type, valeur, hotel } = EFFETS[paquet][carte] as Effet;
@@ -360,17 +368,37 @@ function tirer(etat: EtatMagnats, paquet: Paquet): EtatMagnats {
     const prochaine = (indices: number[]) =>
         indices.find((indice) => indice > position) ?? (indices[0] as number);
     if (type === 'aller') {
-        return arriver(deplacer(pioche, valeur));
+        return arriver(deplacer(pioche, valeur), alea);
     }
-    if (type === 'gare' || type === 'service') {
-        const vers = prochaine(type === 'gare' ? GARES : SERVICES);
-        return arriver(deplacer(pioche, vers), true);
+    if (type === 'gare') {
+        return arriver(deplacer(pioche, prochaine(GARES)), alea, true);
+    }
+    if (type === 'service') {
+        const vers = prochaine(SERVICES);
+        const deplace = deplacer(pioche, vers);
+        const proprietaire = etat.proprietaires[vers];
+        if (
+            proprietaire === undefined ||
+            proprietaire === joueur ||
+            etat.hypotheques.includes(vers)
+        ) {
+            return arriver(deplace, alea);
+        }
+        const des = [alea.entier(6) + 1, alea.entier(6) + 1];
+        return arriver(
+            noter({ ...deplace, des }, { type: 'des', joueur, des }),
+            alea,
+            true,
+        );
     }
     if (type === 'reculer') {
-        return arriver({
-            ...pioche,
-            positions: { ...pioche.positions, [joueur]: position - valeur },
-        });
+        return arriver(
+            {
+                ...pioche,
+                positions: { ...pioche.positions, [joueur]: position - valeur },
+            },
+            alea,
+        );
     }
     if (type === 'prison') {
         return emprisonner(pioche);
@@ -389,28 +417,42 @@ function tirer(etat: EtatMagnats, paquet: Paquet): EtatMagnats {
         };
     }
     if (type === 'payer') {
-        return payer(pioche, valeur, []);
+        return payer(pioche, doit(pioche, valeur, []), alea);
     }
     if (type === 'reparations') {
         const [maisons, hotels] = batiments(etat, biensDe(etat, joueur)) as [
             number,
             number,
         ];
-        return payer(pioche, maisons * valeur + hotels * hotel, []);
+        return payer(
+            pioche,
+            doit(pioche, maisons * valeur + hotels * hotel, []),
+            alea,
+        );
     }
     const autres = enJeu(etat).filter((autre) => autre !== joueur);
     if (type === 'payerChacun') {
-        return payer(pioche, valeur * autres.length, autres);
+        return payer(
+            pioche,
+            doit(pioche, valeur * autres.length, autres),
+            alea,
+        );
     }
-    let suite = pioche;
-    for (const autre of autres) {
-        const somme = Math.min(valeur, argentDe(suite, autre));
-        suite = crediter(crediter(suite, autre, -somme), joueur, somme);
-    }
-    return { ...suite, phase: etat.retour };
+    return apresDette(
+        {
+            ...pioche,
+            enAttente: autres.map((autre) => ({
+                debiteur: autre,
+                montant: valeur,
+                beneficiaires: [joueur],
+                puis: false,
+            })),
+        },
+        alea,
+    );
 }
 
-function arriver(etat: EtatMagnats, carte = false): EtatMagnats {
+function arriver(etat: EtatMagnats, alea: Alea, carte = false): EtatMagnats {
     const joueur = etat.tour;
     const indice = etat.positions[joueur] as number;
     const visee = caseDe(indice);
@@ -418,14 +460,15 @@ function arriver(etat: EtatMagnats, carte = false): EtatMagnats {
         return emprisonner(etat);
     }
     if (visee.type === 'chance' || visee.type === 'caisse') {
-        return tirer(etat, visee.type);
+        return tirer(etat, visee.type, alea);
     }
     if (visee.type === 'impot') {
-        return payer(
-            noter(etat, { type: 'impot', joueur, montant: visee.prix }),
-            visee.prix,
-            [],
-        );
+        const note = noter(etat, {
+            type: 'impot',
+            joueur,
+            montant: visee.prix,
+        });
+        return payer(note, doit(note, visee.prix, []), alea);
     }
     const proprietaire = etat.proprietaires[indice];
     if (visee.prix > 0 && proprietaire === undefined) {
@@ -439,26 +482,23 @@ function arriver(etat: EtatMagnats, carte = false): EtatMagnats {
         return { ...etat, phase: etat.retour };
     }
     const montant = loyer(etat, indice, carte);
-    return payer(
-        noter(etat, {
-            type: 'loyer',
-            joueur,
-            autre: proprietaire,
-            case: indice,
-            montant,
-        }),
+    const note = noter(etat, {
+        type: 'loyer',
+        joueur,
+        autre: proprietaire,
+        case: indice,
         montant,
-        [proprietaire],
-    );
+    });
+    return payer(note, doit(note, montant, [proprietaire]), alea);
 }
 
-function avancer(etat: EtatMagnats, retour: Retour): EtatMagnats {
+function avancer(etat: EtatMagnats, retour: Retour, alea: Alea): EtatMagnats {
     const vers =
         ((etat.positions[etat.tour] as number) +
             (etat.des[0] as number) +
             (etat.des[1] as number)) %
         CASES.length;
-    return arriver(deplacer({ ...etat, retour }, vers));
+    return arriver(deplacer({ ...etat, retour }, vers), alea);
 }
 
 function lancer(etat: EtatMagnats, alea: Alea): EtatMagnats {
@@ -469,20 +509,21 @@ function lancer(etat: EtatMagnats, alea: Alea): EtatMagnats {
     const essais = etat.prison[joueur];
     if (essais !== undefined) {
         if (double) {
-            return avancer(liberer(lance), 'fin');
+            return avancer(liberer(lance), 'fin', alea);
         }
+        const libre: EtatMagnats = { ...liberer(lance), retour: 'fin' };
         return essais < 2
             ? {
                   ...lance,
                   prison: { ...etat.prison, [joueur]: essais + 1 },
                   phase: 'fin',
               }
-            : payer({ ...liberer(lance), retour: 'fin' }, CAUTION, [], true);
+            : payer(libre, doit(libre, CAUTION, [], true), alea);
     }
     const doubles = double ? etat.doubles + 1 : 0;
     return doubles === 3
         ? emprisonner(lance)
-        : avancer({ ...lance, doubles }, double ? 'lancer' : 'fin');
+        : avancer({ ...lance, doubles }, double ? 'lancer' : 'fin', alea);
 }
 
 function passerLaMain(etat: EtatMagnats): EtatMagnats {
@@ -684,8 +725,15 @@ const REFUS: Record<
 const GESTIONS = Object.keys(REFUS) as Gestion[];
 const RESERVEES: Gestion[] = ['construire', 'lever'];
 
+function endette(etat: EtatMagnats, joueur: string): boolean {
+    return etat.dette?.debiteur === joueur;
+}
+
 function possibles(etat: EtatMagnats, joueur: string, type: Gestion) {
-    if (etat.phase === 'dette' && RESERVEES.includes(type)) {
+    if (
+        !enJeu(etat).includes(joueur) ||
+        (endette(etat, joueur) && RESERVEES.includes(type))
+    ) {
         return [];
     }
     return toutLePlateau.filter(
@@ -695,11 +743,11 @@ function possibles(etat: EtatMagnats, joueur: string, type: Gestion) {
 
 function gerer(
     etat: EtatMagnats,
+    joueur: string,
     type: Gestion,
     indice: number,
 ): Tour<EtatMagnats> {
-    const joueur = etat.tour;
-    if (etat.phase === 'dette' && RESERVEES.includes(type)) {
+    if (endette(etat, joueur) && RESERVEES.includes(type)) {
         return { erreur: 'coup_invalide' };
     }
     const refus = REFUS[type](etat, joueur, indice);
@@ -740,6 +788,15 @@ function gerer(
     };
 }
 
+export function interets(etat: EtatMagnats, indices: number[]): number {
+    return indices
+        .filter((indice) => etat.hypotheques.includes(indice))
+        .reduce(
+            (somme, indice) => somme + Math.round(caseDe(indice).prix * 0.05),
+            0,
+        );
+}
+
 function lireCases(valeur: unknown): number[] | null {
     if (
         !Array.isArray(valeur) ||
@@ -762,8 +819,8 @@ function offreValable(etat: EtatMagnats, offre: Offre): boolean {
         offre.donne.length + offre.recoit.length > 0 &&
         offre.donne.every(cessible(de)) &&
         offre.recoit.every(cessible(offre.a)) &&
-        offre.argent <= argentDe(etat, de) &&
-        -offre.argent <= argentDe(etat, offre.a)
+        offre.argent + interets(etat, offre.recoit) <= argentDe(etat, de) &&
+        interets(etat, offre.donne) - offre.argent <= argentDe(etat, offre.a)
     );
 }
 
@@ -804,20 +861,19 @@ function echanger(etat: EtatMagnats): EtatMagnats {
     for (const indice of recoit) {
         proprietaires[indice] = de;
     }
+    const paye = crediter(
+        crediter(etat, de, -argent - interets(etat, recoit)),
+        a,
+        argent - interets(etat, donne),
+    );
     return noter(
-        {
-            ...crediter(crediter(etat, de, -argent), a, argent),
-            proprietaires,
-            offre: null,
-            phase: etat.retour,
-        },
+        { ...paye, proprietaires, offre: null, phase: etat.retour },
         { type: 'echange', joueur: de, autre: a },
     );
 }
 
-function faillite(etat: EtatMagnats): EtatMagnats {
-    const joueur = etat.tour;
-    const { beneficiaires } = etat.dette as Dette;
+function faillite(etat: EtatMagnats, alea: Alea): EtatMagnats {
+    const { debiteur: joueur, beneficiaires } = etat.dette as Dette;
     const biens = biensDe(etat, joueur);
     const heritier = beneficiaires.length === 1 ? beneficiaires[0] : undefined;
     const avoir =
@@ -878,7 +934,7 @@ function faillite(etat: EtatMagnats): EtatMagnats {
                       ],
                   }
                 : etat.paquets,
-        prison: liberer(etat).prison,
+        prison: liberer(etat, joueur).prison,
         faillis: [...etat.faillis, joueur],
     };
     for (const beneficiaire of beneficiaires) {
@@ -888,9 +944,19 @@ function faillite(etat: EtatMagnats): EtatMagnats {
             Math.floor(avoir / beneficiaires.length),
         );
     }
+    if (heritier !== undefined) {
+        suite = crediter(
+            suite,
+            heritier,
+            -Math.min(argentDe(suite, heritier), interets(etat, biens)),
+        );
+    }
     suite = noter(suite, { type: 'faillite', joueur });
     if (enJeu(suite).length === 1) {
-        return { ...suite, phase: 'fini', dette: null };
+        return { ...suite, phase: 'fini', dette: null, enAttente: [] };
+    }
+    if (joueur !== etat.tour) {
+        return apresDette(suite, alea);
     }
     const passe = passerLaMain(suite);
     return heritier === undefined
@@ -908,6 +974,15 @@ function jouer(
     if (etat.phase === 'fini') {
         return { erreur: 'partie_terminee' };
     }
+    if (GESTIONS.includes(type as Gestion)) {
+        const indice = lireChamp(coup, 'case');
+        if (!enJeu(etat).includes(joueur)) {
+            return { erreur: 'pas_ton_tour' };
+        }
+        return toutLePlateau.includes(indice as number)
+            ? gerer(etat, joueur, type as Gestion, indice as number)
+            : { erreur: 'coup_invalide' };
+    }
     if (etat.phase === 'encheres') {
         return joueur === (etat.enchere as Enchere).tourDe
             ? encherir(etat, coup)
@@ -918,32 +993,31 @@ function jouer(
             return { erreur: 'pas_ton_tour' };
         }
         if (type === 'accepter') {
-            return { etat: echanger(etat) };
+            return offreValable(etat, etat.offre as Offre)
+                ? { etat: echanger(etat) }
+                : { erreur: 'echange_invalide' };
         }
         return type === 'refuser'
             ? { etat: { ...etat, offre: null, phase: etat.retour } }
             : { erreur: 'coup_invalide' };
     }
-    if (joueur !== etat.tour) {
-        return { erreur: 'pas_ton_tour' };
-    }
-    const indice = lireChamp(coup, 'case');
-    if (GESTIONS.includes(type as Gestion)) {
-        return toutLePlateau.includes(indice as number)
-            ? gerer(etat, type as Gestion, indice as number)
-            : { erreur: 'coup_invalide' };
-    }
     if (etat.phase === 'dette') {
-        const { montant, beneficiaires, puis } = etat.dette as Dette;
+        const dette = etat.dette as Dette;
+        if (joueur !== dette.debiteur) {
+            return { erreur: 'pas_ton_tour' };
+        }
         if (type === 'faillite') {
-            return { etat: faillite(etat) };
+            return { etat: faillite(etat, alea) };
         }
         if (type !== 'payer') {
             return { erreur: 'coup_invalide' };
         }
-        return argentDe(etat, joueur) < montant
+        return argentDe(etat, joueur) < dette.montant
             ? { erreur: 'argent_insuffisant' }
-            : { etat: payer(etat, montant, beneficiaires, puis) };
+            : { etat: payer(etat, dette, alea) };
+    }
+    if (joueur !== etat.tour) {
+        return { erreur: 'pas_ton_tour' };
     }
     if (etat.phase === 'achat') {
         const visee = etat.positions[joueur] as number;
@@ -1000,6 +1074,9 @@ function quiJoue(etat: EtatMagnats): string {
     if (etat.phase === 'encheres') {
         return (etat.enchere as Enchere).tourDe;
     }
+    if (etat.phase === 'dette') {
+        return (etat.dette as Dette).debiteur;
+    }
     return etat.phase === 'echange' ? (etat.offre as Offre).a : etat.tour;
 }
 
@@ -1032,6 +1109,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
             des: [0, 0],
             enchere: null,
             dette: null,
+            enAttente: [],
             offre: null,
             faillis: [],
             aVendre: [],
@@ -1069,12 +1147,9 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
         journal: etat.journal,
     }),
     vuePrivee: (etat, joueur) =>
-        joueur === etat.tour &&
-        ['lancer', 'fin', 'achat', 'dette'].includes(etat.phase)
-            ? Object.fromEntries(
-                  GESTIONS.map((type) => [type, possibles(etat, joueur, type)]),
-              )
-            : Object.fromEntries(GESTIONS.map((type) => [type, []])),
+        Object.fromEntries(
+            GESTIONS.map((type) => [type, possibles(etat, joueur, type)]),
+        ),
     coupAutomatique: (etat, joueur) => {
         if (etat.phase === 'encheres') {
             return { type: 'passer' };
