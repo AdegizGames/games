@@ -809,6 +809,38 @@ describe('les constructions et les hypothèques', () => {
         );
     });
 
+    it('garde en réserve la mise du meneur d’une enchère', () => {
+        const meneur = chezA({
+            phase: 'encheres',
+            hypotheques: [3],
+            proprietaires: { 1: 'a', 3: 'a', 6: 'a', 8: 'a', 9: 'a' },
+            enchere: {
+                case: 39,
+                mise: 1480,
+                meneur: 'a',
+                actifs: ['b', 'a'],
+                tourDe: 'b',
+            },
+        });
+        expect(refus(meneur, 'a', { type: 'construire', case: 6 })).toBe(
+            'argent_insuffisant',
+        );
+        expect(refus(meneur, 'a', { type: 'lever', case: 3 })).toBe(
+            'argent_insuffisant',
+        );
+        expect(jeu.vuePrivee(meneur, 'a')).toMatchObject({
+            construire: [],
+            lever: [],
+        });
+        const libre = {
+            ...meneur,
+            enchere: { ...meneur.enchere, mise: 100, meneur: 'a' },
+        } as EtatMagnats;
+        expect(
+            suite(libre, 'a', { type: 'construire', case: 6 }).niveaux,
+        ).toEqual({ 6: 1 });
+    });
+
     it('dit à chacun ce qu’il peut faire', () => {
         expect(jeu.vuePrivee(chezA({ hypotheques: [3] }), 'a')).toEqual({
             construire: [],

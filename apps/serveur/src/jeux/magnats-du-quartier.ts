@@ -649,6 +649,11 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
 
 type Gestion = 'construire' | 'vendre' | 'hypothequer' | 'lever';
 
+function disponible(etat: EtatMagnats, joueur: string): number {
+    const engage = etat.enchere?.meneur === joueur ? etat.enchere.mise : 0;
+    return argentDe(etat, joueur) - engage;
+}
+
 const coutDeLevee = (indice: number) => Math.round(caseDe(indice).prix * 0.55);
 
 const REFUS: Record<
@@ -677,7 +682,7 @@ const REFUS: Record<
         ) {
             return 'construction_inegale';
         }
-        if (argentDe(etat, joueur) < caseDe(indice).maison) {
+        if (disponible(etat, joueur) < caseDe(indice).maison) {
             return 'argent_insuffisant';
         }
         return (niveau === 4 ? hotels >= HOTELS : maisons >= MAISONS)
@@ -716,7 +721,7 @@ const REFUS: Record<
         ) {
             return 'coup_invalide';
         }
-        return argentDe(etat, joueur) < coutDeLevee(indice)
+        return disponible(etat, joueur) < coutDeLevee(indice)
             ? 'argent_insuffisant'
             : null;
     },
