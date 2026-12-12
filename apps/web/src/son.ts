@@ -493,7 +493,7 @@ let videosEnPause: HTMLVideoElement[] = [];
 
 function suivreLaVisibilite(): void {
     if (document.visibilityState === 'visible') {
-        reveiller();
+        void contexte?.resume().catch(() => undefined);
         for (const video of videosEnPause) {
             void video.play().catch(() => undefined);
         }
