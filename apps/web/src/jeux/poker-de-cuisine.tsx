@@ -266,7 +266,7 @@ export function ManettePoker({ salle, moi, envoyer }: PropsManette) {
                             {prive.relanceMax > plancher && (
                                 <input
                                     type="range"
-                                    class="w-full"
+                                    class="h-9 w-full"
                                     aria-label="Montant de la relance"
                                     min={plancher}
                                     max={prive.relanceMax}

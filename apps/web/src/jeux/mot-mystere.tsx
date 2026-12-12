@@ -40,6 +40,7 @@ const FONDS: Record<Indice, string> = {
 const CASES = {
     mini: 'h-5 w-5 rounded-sm',
     moyenne: 'h-7 w-7 rounded-md',
+    grande: 'h-10 w-10 rounded-md',
     pleine: 'rounded-lg text-xl font-extrabold',
 };
 
@@ -136,7 +137,13 @@ export function EcranMot({ salle }: PropsEcran) {
                                 )}
                                 longueur={vue.longueur}
                                 essaisMax={vue.essaisMax}
-                                taille={joueurs.length > 4 ? 'mini' : 'moyenne'}
+                                taille={
+                                    joueurs.length > 4
+                                        ? 'mini'
+                                        : vue.longueur > 6
+                                          ? 'moyenne'
+                                          : 'grande'
+                                }
                             />
                             <div class="flex min-w-0 flex-col items-center gap-1">
                                 <span class="flex items-center gap-2">
