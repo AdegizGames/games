@@ -16,6 +16,7 @@ beforeAll(async () => {
         urlBd: base.url,
         urlPublique: 'https://games.exemple.test',
         cleArbitre: undefined,
+        cleCartes: undefined,
     };
 });
 

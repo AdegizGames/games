@@ -18,6 +18,7 @@ beforeAll(async () => {
         urlBd: base.url,
         urlPublique: 'http://localhost',
         cleArbitre: undefined,
+        cleCartes: undefined,
     };
 });
 

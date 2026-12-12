@@ -7,6 +7,7 @@ export interface Config {
     urlBd: string;
     urlPublique: string;
     cleArbitre: string | undefined;
+    cleCartes: string | undefined;
 }
 
 const DOSSIER_WEB_PAR_DEFAUT = fileURLToPath(
@@ -28,5 +29,6 @@ export function lireConfig(env: Record<string, string | undefined>): Config {
         urlBd: env.DATABASE_URL,
         urlPublique: env.URL_PUBLIQUE ?? `http://localhost:${String(port)}`,
         cleArbitre: env.ANTHROPIC_API_KEY || undefined,
+        cleCartes: env.GOOGLE_MAPS_CLE || undefined,
     };
 }

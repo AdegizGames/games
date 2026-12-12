@@ -84,6 +84,8 @@ vps$ sed -i "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$(openssl rand -hex 32)#"
 
 `ANTHROPIC_API_KEY` est la clé de l'arbitre des jeux de mots (voir `docs/jeux.md`). Elle se crée dans la console d'Anthropic et s'ajoute à la main dans `/srv/games/.env` ; elle n'est ni dans le dépôt ni dans GitHub. Sans elle, les jeux passent au vote des joueurs. Elle est lue au démarrage du conteneur : après l'avoir changée, relancer avec `docker compose up -d` dans `/srv/games`.
 
+`GOOGLE_MAPS_CLE` est la clé Google Maps Platform du mode Street View de Géo-Flair (voir `docs/jeux.md`). Elle se crée dans la console Google Cloud, avec la seule API « Maps JavaScript » et une restriction aux sites `https://games.adegiz.com/*`, et s'ajoute de la même façon dans `/srv/games/.env`. Sans elle, Géo-Flair garde ses photos. Google facture les panoramas affichés au-delà du quota gratuit : garder un budget et une alerte sur le projet Google Cloud.
+
 Ne pas changer `POSTGRES_PASSWORD` après le premier démarrage : PostgreSQL ne lit cette variable qu'à la création du volume.
 
 ## 4. Déploiement continu

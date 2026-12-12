@@ -1,16 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import {
     DELAI_DEVINE_GEO_MS,
+    DELAI_DEVINE_RUES_MS,
     DELAI_REVELATION_GEO_MS,
     type EtatGeo,
     MANCHES_GEO,
     POINTS_MAX,
     distanceKm,
     geoFlair as jeu,
+    geoFlairRues,
     pointsPour,
 } from './geo-flair.ts';
 import { ARBITRE, type Alea } from './jeu.ts';
 import { LIEUX } from './lieux.ts';
+import { RUES } from './rues.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
 const TEMPS = { type: 'temps' };
@@ -18,6 +21,7 @@ const PREMIER = LIEUX[0] as (typeof LIEUX)[number];
 
 function etatDe(surcharge: Partial<EtatGeo> = {}): EtatGeo {
     return {
+        mode: 'photos',
         ordre: ['a', 'b'],
         phase: 'devine',
         manche: 1,
@@ -99,7 +103,9 @@ describe('manche', () => {
             phase: 'devine',
             manche: 1,
             manches: MANCHES_GEO,
+            mode: 'photos',
             photo: 0,
+            rue: null,
             repondu: [],
             lieu: null,
             reponses: null,
@@ -193,5 +199,48 @@ describe('suite et fin', () => {
         expect(jeu.echeance?.(etat)).toBeNull();
         expect(refus(etat, 'a', { type: 'suite' })).toBe('partie_terminee');
         expect(jeu.vuePublique(etat)).toMatchObject({ lieu: PREMIER });
+    });
+});
+
+describe('mode rues', () => {
+    it('a des lieux distincts, aux coordonnées plausibles', () => {
+        expect(RUES.length).toBeGreaterThanOrEqual(100);
+        expect(new Set(RUES.map((rue) => rue.nom)).size).toBe(RUES.length);
+        expect(
+            RUES.every(
+                (rue) => Math.abs(rue.lat) <= 90 && Math.abs(rue.lon) <= 180,
+            ),
+        ).toBe(true);
+    });
+
+    it('donne aux écrans le point à explorer, sans son nom', () => {
+        const etat = geoFlairRues.creer(['a', 'b'], ALEA_FIXE) as EtatGeo;
+        const rue = RUES[0] as (typeof RUES)[number];
+        expect(etat.mode).toBe('rues');
+        expect(geoFlairRues.vuePublique(etat)).toMatchObject({
+            mode: 'rues',
+            photo: null,
+            rue: { lat: rue.lat, lon: rue.lon },
+            lieu: null,
+        });
+        expect(geoFlairRues.echeance?.(etat)?.delaiMs).toBe(
+            DELAI_DEVINE_RUES_MS,
+        );
+        const tour = geoFlairRues.jouer(etat, ARBITRE, TEMPS, ALEA_FIXE);
+        expect(
+            geoFlairRues.vuePublique((tour as { etat: EtatGeo }).etat),
+        ).toMatchObject({ lieu: rue });
+    });
+
+    it('compte les points depuis le point de départ', () => {
+        const rue = RUES[0] as (typeof RUES)[number];
+        const etat = geoFlairRues.creer(['a'], ALEA_FIXE) as EtatGeo;
+        const tour = geoFlairRues.jouer(
+            etat,
+            'a',
+            { type: 'deviner', lat: rue.lat, lon: rue.lon },
+            ALEA_FIXE,
+        );
+        expect((tour as { etat: EtatGeo }).etat.points.a).toBe(POINTS_MAX);
     });
 });

@@ -12,6 +12,7 @@ export async function demarrer(config: Config): Promise<FastifyInstance> {
             dossierWeb: config.dossierWeb,
             bd,
             arbitre: creerArbitre({ cleApi: config.cleArbitre }),
+            cleCartes: config.cleCartes,
         });
         app.addHook('onClose', async () => {
             await bd.end();
