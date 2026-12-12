@@ -39,7 +39,7 @@ export function Accueil({ profil }: { profil: Profil }) {
             <header class="flex flex-col gap-2">
                 <h1 class="font-titre text-5xl font-extrabold">Adegiz Games</h1>
                 <p class="font-main text-3xl text-ardoise">
-                    salut {profil.pseudo}, les jeux arrivent bientôt
+                    salut {profil.pseudo}, choisis ton écran
                 </p>
             </header>
             <nav class="grid gap-6 sm:grid-cols-2" aria-label="Écrans">
