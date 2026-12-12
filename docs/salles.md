@@ -51,7 +51,7 @@ Tout le son est fabriqué par le navigateur (`apps/web/src/son.ts`, API Web Audi
 
 ## Manette en partie
 
-Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : une barre compacte (nom du jeu, code de la salle, bouton Menu), puis le jeu. Le Menu regroupe le plein écran, les règles et, pour l'hôte, « Arrêter la partie ».
+Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : une barre compacte (plein écran, nom du jeu, code de la salle, bouton Menu), puis le jeu. Le Menu regroupe les règles et, pour l'hôte, « Arrêter la partie ».
 
 À la demande d'Ariane, l'écran d'un jeu tient sans défilement, à toutes les phases d'une partie, du plus petit téléphone (320 × 568) au plus grand. La zone de jeu ne défile qu'en dernier recours. Les moyens employés :
 
@@ -65,13 +65,14 @@ Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : u
 
 Gestes : Secoue-Lettres se joue en glissant le doigt de lettre en lettre, Tuiles et Lettres en glissant une tuile du chevalet vers une case (le toucher simple reste possible).
 
-## Plein écran au cellulaire
+## Plein écran
 
-Le cellulaire sert de manette : rien ne doit distraire de la partie.
+Le cellulaire sert de manette et l'ordinateur peut servir de téléviseur (diffusé ou branché sur un écran) : rien ne doit distraire de la partie.
 
-- **Dans un navigateur** : la manette affiche un bouton « Plein écran » (`PleinEcran` dans `apps/web/src/ui.tsx`), qui masque la barre d'adresse et les boutons du système, puis « Quitter le plein écran ». Le bouton disparaît là où le navigateur ne permet pas le plein écran.
+- **Dans un navigateur** : chaque page offre un bouton « Plein écran » (`PleinEcran` dans `apps/web/src/ui.tsx`), qui masque la barre d'adresse et les boutons du système. En plein écran, il devient un bouton rond « × » qui en sort. Il est en haut à droite des pages du site, dans le coin supérieur droit du téléviseur (`/tele`, souris) et à gauche de la barre de la manette pendant une partie. Il disparaît là où le navigateur ne permet pas le plein écran (iPhone).
+- **D'une page à l'autre** : un navigateur quitte le plein écran à chaque changement de page. Le souhait est gardé pour l'onglet (`sessionStorage`) et le plein écran reprend au premier toucher sur la page suivante ; « × » ou la touche Échap l'annulent.
 - **Installé sur l'écran d'accueil** : `manifest.webmanifest` déclare le site en `display: fullscreen`, avec ses icônes (`apps/web/public/icones/`). Ouvert depuis son icône, le site n'a plus de barre du tout, et le bouton n'est plus proposé.
-- **Dans l'application Android** : la coquille est immersive (`docs/android.md`).
+- **Dans les applications Android et Fire TV** : la coquille est déjà immersive (`docs/android.md`) et le bouton n'apparaît pas.
 - L'écran reste allumé tant que le joueur est dans une salle (`useEcranAllume`, API Wake Lock), là où le navigateur le permet.
 
 ## WebSocket
