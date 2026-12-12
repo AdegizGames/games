@@ -101,11 +101,13 @@ function DomaineVue({
     domaine,
     fantome,
     taille,
+    cote,
     surCase,
 }: {
     domaine: Domaine;
     fantome?: Record<string, Carre>;
     taille: string;
+    cote?: string;
     surCase?: (x: number, y: number) => void;
 }) {
     const { minX, maxX, minY, maxY } = bornes(domaine);
@@ -123,6 +125,7 @@ function DomaineVue({
             class="grid gap-px"
             style={{
                 gridTemplateColumns: `repeat(${String(colonnes)}, max-content)`,
+                ...(cote ? { '--cote': cote } : {}),
             }}
         >
             {Array.from({ length: colonnes * rangees }, (_, rang) => {
@@ -200,6 +203,7 @@ function Ligne({
     vue,
     joueurs,
     taille,
+    serre = false,
     surChoix,
 }: {
     titre: string;
@@ -207,10 +211,61 @@ function Ligne({
     vue: VuePublique;
     joueurs: Participant[];
     taille: string;
+    serre?: boolean;
     surChoix?: (domino: number) => void;
 }) {
     if (reserves.length === 0) {
         return null;
+    }
+    if (serre) {
+        return (
+            <div class="flex items-center gap-2">
+                <p class="w-11 shrink-0 text-xs leading-tight text-ardoise">
+                    {titre}
+                </p>
+                <ul class="grid min-w-0 flex-1 grid-cols-4 gap-1">
+                    {reserves.map((reserve) => {
+                        const carres = vue.dominos[String(reserve.domino)];
+                        const contenu = (
+                            <>
+                                {carres && (
+                                    <DominoVue
+                                        carres={carres}
+                                        taille={taille}
+                                    />
+                                )}
+                                <span class="w-full truncate text-center text-[0.65rem] leading-tight">
+                                    {reserve.joueur
+                                        ? pseudoDe(joueurs, reserve.joueur)
+                                        : 'libre'}
+                                </span>
+                            </>
+                        );
+                        return (
+                            <li key={reserve.domino} class="min-w-0">
+                                {surChoix && !reserve.joueur ? (
+                                    <button
+                                        type="button"
+                                        class="flex min-h-12 w-full flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-encre bg-surface p-0.5 shadow-autocollant"
+                                        onClick={() => {
+                                            surChoix(reserve.domino);
+                                        }}
+                                    >
+                                        {contenu}
+                                    </button>
+                                ) : (
+                                    <span
+                                        class={`flex min-h-12 flex-col items-center justify-center gap-0.5 p-0.5 ${surChoix ? 'opacity-50' : ''}`}
+                                    >
+                                        {contenu}
+                                    </span>
+                                )}
+                            </li>
+                        );
+                    })}
+                </ul>
+            </div>
+        );
     }
     return (
         <div class="flex flex-col gap-1">
@@ -364,11 +419,13 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
     }
     let texte = `${consigne(joueurs, vue)}.`;
     if (aPoser) {
-        texte =
-            'À toi : touche une case pour y mettre le premier carré de ton domino, tourne-le, puis pose.';
+        texte = 'À toi : touche une case, tourne, puis pose.';
     } else if (monTour) {
         texte = 'À toi : choisis ton prochain domino.';
     }
+    const cote = aPoser
+        ? 'min(2.25rem, calc((100dvh - 14.5rem) / 9), calc((100vw - 3.5rem) / 9))'
+        : 'min(2.25rem, calc((100dvh - 21.5rem) / 5))';
 
     return (
         <Cadre>
@@ -377,21 +434,21 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                 {(vue.scores[id] ?? 0) > 1 ? 's' : ''} · {vue.pioche} dominos
                 dans la pioche
             </p>
-            <p class="font-semibold">{texte}</p>
-            {aPoser && (
-                <div class="flex items-center gap-3">
-                    <DominoVue carres={aPoser.carres} taille="h-10 w-10" />
-                    <span class="text-sm">
-                        {NOMS[aPoser.carres[0].terrain]} et{' '}
-                        {NOMS[aPoser.carres[1].terrain]}
-                    </span>
-                </div>
-            )}
-            <div class="flex justify-center overflow-x-auto">
+            <div class="flex items-center gap-2">
+                {aPoser && (
+                    <DominoVue
+                        carres={aPoser.carres}
+                        taille="h-7 w-7 text-xs"
+                    />
+                )}
+                <p class="font-semibold leading-tight">{texte}</p>
+            </div>
+            <div class="flex justify-center">
                 <DomaineVue
                     domaine={vue.domaines[id] ?? {}}
                     fantome={fantome}
-                    taille="h-8 w-8 text-xs"
+                    taille="h-(--cote) w-(--cote) text-xs"
+                    cote={cote}
                     {...(aPoser
                         ? {
                               surCase: (x: number, y: number) => {
@@ -402,7 +459,7 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                 />
             </div>
             {aPoser && (
-                <div class="flex flex-wrap gap-2">
+                <div class="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-1">
                     <Bouton
                         variante="discret"
                         surClic={() => {
@@ -411,23 +468,21 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                     >
                         Tourner
                     </Bouton>
-                    <div class="flex flex-1 flex-col">
-                        <Bouton
-                            desactive={ancre === null}
-                            surClic={() => {
-                                if (ancre) {
-                                    coup({
-                                        type: 'poser',
-                                        x: ancre[0],
-                                        y: ancre[1],
-                                        sens,
-                                    });
-                                }
-                            }}
-                        >
-                            Poser
-                        </Bouton>
-                    </div>
+                    <Bouton
+                        desactive={ancre === null}
+                        surClic={() => {
+                            if (ancre) {
+                                coup({
+                                    type: 'poser',
+                                    x: ancre[0],
+                                    y: ancre[1],
+                                    sens,
+                                });
+                            }
+                        }}
+                    >
+                        Poser
+                    </Bouton>
                     <Bouton
                         variante="discret"
                         surClic={() => {
@@ -438,27 +493,33 @@ export function ManetteCourtepointe({ salle, moi, envoyer }: PropsManette) {
                     </Bouton>
                 </div>
             )}
-            <Ligne
-                titre="À poser"
-                reserves={vue.aPoser}
-                vue={vue}
-                joueurs={joueurs}
-                taille="h-8 w-8 text-xs"
-            />
-            <Ligne
-                titre="À choisir"
-                reserves={vue.ligne}
-                vue={vue}
-                joueurs={joueurs}
-                taille="h-8 w-8 text-xs"
-                {...(monTour && vue.phase !== 'pose'
-                    ? {
-                          surChoix: (domino: number) => {
-                              coup({ type: 'choisir', domino });
-                          },
-                      }
-                    : {})}
-            />
+            {!aPoser && (
+                <>
+                    <Ligne
+                        titre="À poser"
+                        reserves={vue.aPoser}
+                        vue={vue}
+                        joueurs={joueurs}
+                        taille="h-6 w-6 text-[0.6rem]"
+                        serre
+                    />
+                    <Ligne
+                        titre="À choisir"
+                        reserves={vue.ligne}
+                        vue={vue}
+                        joueurs={joueurs}
+                        taille="h-6 w-6 text-[0.6rem]"
+                        serre
+                        {...(monTour && vue.phase !== 'pose'
+                            ? {
+                                  surChoix: (domino: number) => {
+                                      coup({ type: 'choisir', domino });
+                                  },
+                              }
+                            : {})}
+                    />
+                </>
+            )}
         </Cadre>
     );
 }

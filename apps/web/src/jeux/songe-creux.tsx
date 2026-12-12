@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 import { Songe } from './songes';
 
@@ -56,7 +56,9 @@ function Images({
     surChoix?: (image: number) => void;
 }) {
     return (
-        <div class={`grid gap-2 ${colonnes}`}>
+        <div
+            class={`grid w-full gap-2 self-center ${images.length > 6 ? 'max-w-[calc((100dvh-18.5rem)*0.88)] grid-cols-4' : `max-w-[calc(100dvh-18.5rem)] ${colonnes}`}`}
+        >
             {images.map((image) => (
                 <button
                     key={image}
@@ -217,12 +219,12 @@ export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
     let consigne = `${titre(joueurs, vue)}.`;
     if (aRaconter) {
         consigne =
-            'Choisis une image et donne-lui un titre, un mot, une phrase : ni trop évident, ni trop obscur.';
+            'Choisis une image et donne-lui un titre : ni trop évident, ni trop obscur.';
     } else if (aProposer) {
         consigne =
             joueurs.length === 3
                 ? `« ${vue.recit} » : à trois, choisis deux images de ta main, l’une après l’autre.`
-                : `« ${vue.recit} » : choisis l’image de ta main qui trompera les autres.`;
+                : `« ${vue.recit} » : choisis l’image qui trompera les autres.`;
     } else if (aVoter) {
         consigne = `« ${vue.recit} » : laquelle est l’image de ${pseudoDe(joueurs, vue.conteur)} ?`;
     } else if (vue.phase === 'bilan') {
@@ -270,20 +272,25 @@ export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
             )}
             {aRaconter && (
                 <form
-                    class="flex flex-col gap-2"
+                    class="flex gap-2"
                     onSubmit={(evenement) => {
                         evenement.preventDefault();
                         coup({ type: 'raconter', image: choisie, recit });
                     }}
                 >
-                    <Champ
-                        etiquette="Ton histoire"
-                        nom="recit"
+                    <input
+                        class="min-w-0 flex-1 rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
+                        name="recit"
                         type="text"
-                        valeur={recit}
-                        surSaisie={setRecit}
+                        aria-label="Ton histoire"
+                        placeholder="Ton histoire…"
+                        value={recit}
                         autoComplete="off"
+                        required
                         maxLength={80}
+                        onInput={(evenement) => {
+                            setRecit(evenement.currentTarget.value);
+                        }}
                     />
                     <Bouton type="submit" desactive={choisie === null}>
                         Raconter

@@ -272,18 +272,16 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     if (monTour && phase === 'pioche') {
         consigne = 'À toi : pioche une carte.';
     } else if (monTour && revele) {
-        consigne =
-            'Pose des pareilles, complète la table, puis jette une carte.';
+        consigne = 'Pose, complète la table, puis jette.';
     } else if (monTour) {
-        consigne =
-            'Range tes cartes dans ton programme, révèle-le, ou jette une carte.';
+        consigne = 'Remplis ton programme, ou jette une carte.';
     }
 
     return (
         <Cadre>
             <p class="text-sm text-ardoise">
                 Programmes : {vue.reussis[id] ?? 0} / {vue.objectif} · manche{' '}
-                {manche} · jokers et 2 = fous
+                {manche}
             </p>
             <p class="font-semibold">{consigne}</p>
             {!revele && programme && (
@@ -338,12 +336,18 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                     })}
                 </div>
             )}
-            <div class="flex flex-wrap gap-1">
+            <div
+                class={
+                    libres.length > 10
+                        ? 'grid grid-cols-7 gap-1 pt-2'
+                        : 'flex flex-wrap gap-1 pt-2'
+                }
+            >
                 {libres.map((carte) => (
                     <CarteVue
                         key={carte.id}
                         carte={carte}
-                        taille="petite"
+                        taille={libres.length > 10 ? 'mini' : 'petite'}
                         choisie={choisies.includes(carte.id)}
                         surClic={() => {
                             basculer(carte.id);
@@ -368,7 +372,7 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                         }}
                     >
                         {vue.defausse
-                            ? `Prendre : ${nomDeCarte(vue.defausse)}`
+                            ? `Prendre ${nomDeCarte(vue.defausse)}`
                             : 'Rien à prendre'}
                     </Bouton>
                 </div>
@@ -406,7 +410,7 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                                     coup({ type: 'grouper', cartes: choisies });
                                 }}
                             >
-                                Poser des pareilles
+                                Poser
                             </Bouton>
                         ) : (
                             <Bouton
@@ -433,7 +437,9 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                     </div>
                 </>
             )}
-            <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            {!monTour && (
+                <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            )}
         </Cadre>
     );
 }

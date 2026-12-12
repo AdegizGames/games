@@ -51,7 +51,17 @@ Tout le son est fabriqué par le navigateur (`apps/web/src/son.ts`, API Web Audi
 
 ## Manette en partie
 
-Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : une barre compacte (nom du jeu, code de la salle, bouton Menu), puis le jeu. Le Menu regroupe le plein écran, les règles et, pour l'hôte, « Arrêter la partie ». À la demande d'Ariane, l'écran d'un jeu doit tenir sans défilement sur un téléphone de 360 × 740 : la zone de jeu ne défile qu'en dernier recours. Pour y arriver, Le P'tit Bac montre une catégorie à la fois, le plateau de Tuiles et Lettres se règle sur la hauteur disponible, et les longues listes passent en bandeau horizontal.
+Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : une barre compacte (nom du jeu, code de la salle, bouton Menu), puis le jeu. Le Menu regroupe le plein écran, les règles et, pour l'hôte, « Arrêter la partie ».
+
+À la demande d'Ariane, l'écran d'un jeu tient sans défilement, à toutes les phases d'une partie, du plus petit téléphone (320 × 568) au plus grand. La zone de jeu ne défile qu'en dernier recours. Les moyens employés :
+
+- **Grilles et plateaux réglés sur la hauteur** : leur taille est bornée par `100dvh` moins la place des commandes (Mot Mystère, Secoue-Lettres, Tuiles et Lettres, Courtepointe, Havre, Gribouillis, Songe-Creux, Géo-Flair).
+- **Mains de cartes en grille** : les cartes rapetissent quand la main grossit (Sans Pitié, Abécé-Choc, Rami des Fous).
+- **Onglets** : Panique au Chalet (Jeu, Carnet, Journal) et Magnats du Quartier (Jeu, Biens, Journal). La manette revient d'elle-même sur « Jeu » quand c'est au joueur d'agir.
+- **Étapes** : l'échange de Magnats du Quartier se compose en trois écrans, Le P'tit Bac montre une catégorie à la fois.
+- **Panneaux** : dans Havre, la banque, l'échange, la défausse et les cartes remplacent la carte de l'île le temps de s'en servir.
+- **Clavier à l'écran** : Mot Mystère a son propre clavier, coloré par les indices, pour que le clavier du téléphone ne couvre pas la grille.
+- **Erreurs en surimpression** : un refus du serveur s’affiche quelques secondes par-dessus le jeu, sans le décaler.
 
 Gestes : Secoue-Lettres se joue en glissant le doigt de lettre en lettre, Tuiles et Lettres en glissant une tuile du chevalet vers une case (le toucher simple reste possible).
 

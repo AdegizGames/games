@@ -461,7 +461,7 @@ function Compteurs({
     surChangement: (valeurs: Main) => void;
 }) {
     return (
-        <div class="flex flex-col gap-1">
+        <div class="grid grid-cols-5 gap-1">
             {RESSOURCES.map((ressource) => {
                 const valeur = valeurs[ressource];
                 const maximum = maximums ? maximums[ressource] : 9;
@@ -469,40 +469,43 @@ function Compteurs({
                     surChangement({ ...valeurs, [ressource]: valeur + ecart });
                 };
                 return (
-                    <div key={ressource} class="flex items-center gap-2">
+                    <div
+                        key={ressource}
+                        class="flex min-w-0 flex-col items-stretch gap-0.5"
+                    >
+                        <button
+                            type="button"
+                            disabled={valeur >= maximum}
+                            onClick={pas(1)}
+                            aria-label={`Plus de ${NOMS[ressource]}`}
+                            class="h-9 rounded-lg border-2 border-encre bg-surface font-bold text-encre disabled:opacity-40"
+                        >
+                            +
+                        </button>
                         <span
-                            class="h-4 w-4 shrink-0 rounded-sm border border-encre"
+                            class="flex flex-col items-center rounded-md border border-encre py-0.5 leading-tight text-[#0f2240]"
                             style={{ backgroundColor: COULEURS[ressource] }}
-                        />
-                        <span class="flex-1 text-sm">
-                            {NOMS[ressource]}
-                            {maximums && (
-                                <span class="text-ardoise">
-                                    {' '}
-                                    (tu en as {maximum})
-                                </span>
-                            )}
+                        >
+                            <span class="font-bold tabular-nums">
+                                {valeur}
+                                {maximums && (
+                                    <span class="text-xs font-normal">
+                                        /{maximum}
+                                    </span>
+                                )}
+                            </span>
+                            <span class="w-full truncate text-center text-[0.6rem]">
+                                {NOMS[ressource]}
+                            </span>
                         </span>
                         <button
                             type="button"
                             disabled={valeur === 0}
                             onClick={pas(-1)}
                             aria-label={`Moins de ${NOMS[ressource]}`}
-                            class="h-9 w-9 rounded-lg border-2 border-encre bg-surface font-bold text-encre disabled:opacity-40"
+                            class="h-9 rounded-lg border-2 border-encre bg-surface font-bold text-encre disabled:opacity-40"
                         >
                             −
-                        </button>
-                        <span class="w-5 text-center font-bold tabular-nums">
-                            {valeur}
-                        </span>
-                        <button
-                            type="button"
-                            disabled={valeur >= maximum}
-                            onClick={pas(1)}
-                            aria-label={`Plus de ${NOMS[ressource]}`}
-                            class="h-9 w-9 rounded-lg border-2 border-encre bg-surface font-bold text-encre disabled:opacity-40"
-                        >
-                            +
                         </button>
                     </div>
                 );
@@ -527,7 +530,7 @@ function Choix({
     return (
         <div class="flex flex-col gap-1">
             <p class="text-sm text-ardoise">{titre}</p>
-            <div class="flex flex-wrap gap-1">
+            <div class="grid grid-cols-5 gap-1">
                 {RESSOURCES.map((ressource) => (
                     <button
                         key={ressource}
@@ -537,7 +540,7 @@ function Choix({
                         onClick={() => {
                             surChoix(ressource);
                         }}
-                        class={`min-h-9 rounded-lg border-2 border-encre px-2 text-sm font-semibold disabled:opacity-40 ${ressource === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                        class={`min-h-10 min-w-0 rounded-lg border-2 border-encre px-0.5 text-xs leading-tight font-semibold disabled:opacity-40 ${ressource === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                     >
                         {libelle ? libelle(ressource) : NOMS[ressource]}
                     </button>
@@ -547,8 +550,29 @@ function Choix({
     );
 }
 
-type Panneau = 'banque' | 'offre' | 'invention' | 'monopole' | null;
+type Panneau = 'banque' | 'offre' | 'invention' | 'monopole' | 'cartes' | null;
 type Chantier = 'route' | 'colonie' | 'ville' | null;
+
+const COUTS: Record<string, Ressource[]> = {
+    route: ['bois', 'argile'],
+    colonie: ['bois', 'argile', 'laine', 'ble'],
+    ville: ['ble', 'ble', 'minerai', 'minerai', 'minerai'],
+    carte: ['laine', 'ble', 'minerai'],
+};
+
+function Cout({ ressources }: { ressources: Ressource[] | undefined }) {
+    return (
+        <span class="flex gap-px" aria-hidden="true">
+            {(ressources ?? []).map((ressource, rang) => (
+                <span
+                    key={rang}
+                    class="h-2 w-2 rounded-sm border border-[#0f2240]"
+                    style={{ backgroundColor: COULEURS[ressource] }}
+                />
+            ))}
+        </span>
+    );
+}
 
 export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
@@ -602,6 +626,7 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
     const jouables = [...new Set(prive.cartes)].filter(
         (carte) => carte !== 'point',
     );
+    const grand = panneau !== null || du > 0 || offre !== null;
 
     const surCible = (genre: Genre, rang: number) => {
         if (genre === 'hex') {
@@ -619,30 +644,36 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
 
     return (
         <Cadre>
-            <p class="font-semibold">{recit(joueurs, vue)}.</p>
-            <Plateau
-                vue={vue}
-                joueurs={joueurs}
-                sommets={sommets}
-                aretes={aretes}
-                hexes={monTour && phase === 'voleur'}
-                surCible={surCible}
-                classe="w-full rounded-xl bg-[#16335c]"
-            />
-            <div class="flex flex-wrap gap-1 text-sm">
+            <p class="flex items-baseline justify-between gap-2 leading-tight font-semibold">
+                <span class="min-w-0 truncate">{recit(joueurs, vue)}.</span>
+                <span class="shrink-0 text-sm">{prive.points} pts</span>
+            </p>
+            {!grand && (
+                <Plateau
+                    vue={vue}
+                    joueurs={joueurs}
+                    sommets={sommets}
+                    aretes={aretes}
+                    hexes={monTour && phase === 'voleur'}
+                    surCible={surCible}
+                    classe="w-full max-w-[calc(100dvh-20.5rem)] self-center rounded-xl bg-[#16335c]"
+                />
+            )}
+            <div class="grid grid-cols-5 gap-1">
                 {RESSOURCES.map((ressource) => (
                     <span
                         key={ressource}
-                        class="flex items-center gap-1 rounded-lg border-2 border-encre px-2 py-1 font-semibold"
+                        class="flex min-w-0 items-baseline justify-center gap-1 rounded-md border border-encre px-0.5 leading-tight text-[#0f2240]"
+                        style={{ backgroundColor: COULEURS[ressource] }}
                     >
-                        <span
-                            class="h-3 w-3 rounded-sm border border-encre"
-                            style={{ backgroundColor: COULEURS[ressource] }}
-                        />
-                        {NOMS[ressource]} {main[ressource]}
+                        <span class="font-bold tabular-nums">
+                            {main[ressource]}
+                        </span>
+                        <span class="truncate text-[0.6rem]">
+                            {NOMS[ressource]}
+                        </span>
                     </span>
                 ))}
-                <span class="px-1 py-1 font-bold">{prive.points} pts</span>
             </div>
             {fondation && (
                 <p class="text-sm">
@@ -844,18 +875,20 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                 </p>
             )}
             {libre && panneau === null && (
-                <div class="flex flex-col gap-2">
-                    <p class="text-sm text-ardoise">
-                        Bâtir, puis toucher la carte
-                    </p>
-                    <div class="flex flex-wrap gap-1">
+                <div class="flex flex-col gap-1.5">
+                    <div class="grid grid-cols-4 gap-1">
                         {(
                             [
-                                ['route', 'Route', coups.routes],
-                                ['colonie', 'Colonie', coups.colonies],
-                                ['ville', 'Ville', coups.villes],
+                                ['route', 'Route', coups.routes, COUTS.route],
+                                [
+                                    'colonie',
+                                    'Colonie',
+                                    coups.colonies,
+                                    COUTS.colonie,
+                                ],
+                                ['ville', 'Ville', coups.villes, COUTS.ville],
                             ] as const
-                        ).map(([genre, nom, possibles]) => (
+                        ).map(([genre, nom, possibles, cout]) => (
                             <button
                                 key={genre}
                                 type="button"
@@ -866,32 +899,30 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                                         chantier === genre ? null : genre,
                                     );
                                 }}
-                                class={`min-h-11 flex-1 rounded-lg border-2 border-encre px-2 font-semibold disabled:opacity-40 ${chantier === genre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                                class={`flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-encre text-sm font-semibold disabled:opacity-40 ${chantier === genre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                             >
                                 {nom}
+                                <Cout ressources={cout} />
                             </button>
                         ))}
-                    </div>
-                    <p class="text-xs text-ardoise">
-                        Route : bois, argile. Colonie : bois, argile, laine,
-                        blé. Ville : 2 blé, 3 minerai. Carte : laine, blé,
-                        minerai.
-                    </p>
-                    <div class="flex flex-wrap gap-2">
-                        <Bouton
-                            variante="discret"
-                            desactive={
+                        <button
+                            type="button"
+                            disabled={
                                 vue.pioche === 0 ||
                                 main.laine < 1 ||
                                 main.ble < 1 ||
                                 main.minerai < 1
                             }
-                            surClic={() => {
+                            onClick={() => {
                                 coup({ type: 'acheter' });
                             }}
+                            class="flex min-h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg border-2 border-encre bg-surface text-sm font-semibold text-encre disabled:opacity-40"
                         >
-                            Acheter une carte
-                        </Bouton>
+                            Carte
+                            <Cout ressources={COUTS.carte} />
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-4 gap-1 [&_button]:w-full [&_button]:px-0.5 [&_button]:text-sm">
                         <Bouton
                             variante="discret"
                             surClic={() => {
@@ -906,40 +937,86 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                                 ouvrir('offre');
                             }}
                         >
-                            Proposer un échange
+                            Échange
+                        </Bouton>
+                        <Bouton
+                            variante="discret"
+                            desactive={
+                                prive.cartes.length + prive.nouvelles.length ===
+                                0
+                            }
+                            surClic={() => {
+                                ouvrir('cartes');
+                            }}
+                        >
+                            Cartes
+                        </Bouton>
+                        <Bouton
+                            surClic={() => {
+                                coup({ type: 'finir' });
+                            }}
+                        >
+                            Finir
                         </Bouton>
                     </div>
+                    {chantier && (
+                        <p class="text-xs text-ardoise">
+                            Touche un emplacement blanc sur la carte.
+                        </p>
+                    )}
                 </div>
             )}
-            {cartesPermises &&
+            {avantDes &&
                 panneau === null &&
-                !prive.carteJouee &&
-                jouables.map((carte) => (
+                prive.cartes.length + prive.nouvelles.length > 0 && (
                     <Bouton
-                        key={carte}
                         variante="discret"
                         surClic={() => {
-                            if (carte === 'invention' || carte === 'monopole') {
-                                ouvrir(carte);
-                            } else {
-                                coup({ type: carte });
-                            }
+                            ouvrir('cartes');
                         }}
                     >
-                        Jouer {PROGRES[carte]}
+                        Mes cartes
                     </Bouton>
-                ))}
-            {(prive.cartes.length > 0 || prive.nouvelles.length > 0) && (
-                <p class="text-xs text-ardoise">
-                    Tes cartes :{' '}
-                    {[
-                        ...prive.cartes.map((carte) => PROGRES[carte]),
-                        ...prive.nouvelles.map(
-                            (carte) => `${PROGRES[carte]} (au prochain tour)`,
-                        ),
-                    ].join(', ')}
-                    .
-                </p>
+                )}
+            {cartesPermises && panneau === 'cartes' && (
+                <div class="flex flex-col gap-2">
+                    <p class="text-sm leading-tight text-ardoise">
+                        Tes cartes :{' '}
+                        {[
+                            ...prive.cartes.map((carte) => PROGRES[carte]),
+                            ...prive.nouvelles.map(
+                                (carte) =>
+                                    `${PROGRES[carte]} (au prochain tour)`,
+                            ),
+                        ].join(', ')}
+                        .
+                    </p>
+                    {prive.carteJouee && (
+                        <p class="text-sm">
+                            Tu as déjà joué une carte ce tour-ci.
+                        </p>
+                    )}
+                    {!prive.carteJouee &&
+                        jouables.map((carte) => (
+                            <Bouton
+                                key={carte}
+                                variante="discret"
+                                surClic={() => {
+                                    if (
+                                        carte === 'invention' ||
+                                        carte === 'monopole'
+                                    ) {
+                                        ouvrir(carte);
+                                    } else {
+                                        coup({ type: carte });
+                                        ouvrir(null);
+                                    }
+                                }}
+                            >
+                                Jouer {PROGRES[carte]}
+                            </Bouton>
+                        ))}
+                </div>
             )}
             {libre && panneau === 'banque' && (
                 <div class="flex flex-col gap-2">
@@ -1041,20 +1118,14 @@ export function ManetteHavre({ salle, moi, envoyer }: PropsManette) {
                     Retour
                 </Bouton>
             )}
-            {libre && panneau === null && (
-                <Bouton
-                    surClic={() => {
-                        coup({ type: 'finir' });
-                    }}
-                >
-                    Finir mon tour
-                </Bouton>
+            {!grand && !libre && (
+                <p class="truncate text-sm text-ardoise">
+                    {vue.journal
+                        .slice(-1)
+                        .map((evenement) => dire(joueurs, evenement))
+                        .join('')}
+                </p>
             )}
-            <ul class="flex flex-col gap-1 text-sm">
-                {vue.journal.slice(-4).map((evenement, rang) => (
-                    <li key={rang}>{dire(joueurs, evenement)}</li>
-                ))}
-            </ul>
         </Cadre>
     );
 }
