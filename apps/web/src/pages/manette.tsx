@@ -22,6 +22,10 @@ export function Manette({ profil }: { profil: Profil }) {
     const { lien, salle, moi, jeux, erreur, refus, raison, envoyer } =
         useSalle();
     const [menu, setMenu] = useState(false);
+    const enJeu = salle?.partie?.jeu ?? '';
+    useEffect(() => {
+        setMenu(false);
+    }, [enJeu]);
     const [code, setCode] = useState(
         window.location.hash.slice(1).toUpperCase(),
     );

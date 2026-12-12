@@ -409,6 +409,9 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                                 depart.current = null;
                                 if (glisse) {
                                     vientDeGlisser.current = true;
+                                    setTimeout(() => {
+                                        vientDeGlisser.current = false;
+                                    }, 0);
                                     deposer(
                                         evenement.clientX,
                                         evenement.clientY - 28,
