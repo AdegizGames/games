@@ -966,6 +966,7 @@ describe('les dettes et la faillite', () => {
                     positions: { a: 1, b: 0, c: 0 },
                     proprietaires: { ...biens, 37: 'b' },
                     hypotheques: [39, 37],
+                    exemptes: [39, 37],
                     sorties: { a: ['chance', 'caisse'], b: [], c: [] },
                 }),
                 1,
@@ -979,6 +980,7 @@ describe('les dettes et la faillite', () => {
         let etat = ruine({ 39: 'a', 3: 'a' });
         expect(etat.proprietaires).toEqual({ 37: 'b' });
         expect(etat.hypotheques).toEqual([37]);
+        expect(etat.exemptes).toEqual([]);
         expect(etat.sorties.a).toEqual([]);
         expect(etat.paquets.chance.at(-1)).toBe(7);
         expect(etat.paquets.caisse.at(-1)).toBe(4);
