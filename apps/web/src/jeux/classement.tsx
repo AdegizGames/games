@@ -5,11 +5,26 @@ export function Classement({
     joueurs,
     classement,
     grand,
+    ensemble = null,
 }: {
     joueurs: Participant[];
     classement: string[];
     grand: boolean;
+    ensemble?: string | null;
 }) {
+    if (ensemble !== null) {
+        return (
+            <div
+                class={`flex flex-col rounded-2xl border-2 border-encre bg-menthe font-semibold ${grand ? 'gap-3 px-8 py-6 text-4xl' : 'gap-1 px-5 py-3 text-lg'}`}
+                aria-label="Résultat"
+            >
+                <p class="font-titre font-extrabold">{ensemble}</p>
+                <p class={grand ? 'text-2xl' : 'text-sm'}>
+                    {classement.map((id) => pseudoDe(joueurs, id)).join(', ')}
+                </p>
+            </div>
+        );
+    }
     return (
         <ol
             class={`flex flex-col ${grand ? 'gap-4 text-4xl' : 'gap-2 text-lg'}`}

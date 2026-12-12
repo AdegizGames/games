@@ -17,6 +17,7 @@ interface VuePublique {
     pari: 'gauche' | 'droite' | null;
     cible: number | null;
     gains: number[];
+    cartes: number | null;
 }
 
 interface VuePrivee {
@@ -115,7 +116,57 @@ function Equipes({
     );
 }
 
+const VERDICTS: [number, string][] = [
+    [22, 'Vous lisez dans les pensées !'],
+    [19, 'Sur la même longueur d’onde.'],
+    [16, 'Belle complicité !'],
+    [13, 'Presque accordés.'],
+    [10, 'Pas mal, sans plus.'],
+    [7, 'Ça grésille encore.'],
+    [4, 'Il y a de la friture sur la ligne.'],
+    [0, 'Êtes-vous dans la même pièce ?'],
+];
+
+function verdict(points: number): string {
+    return (
+        (VERDICTS.find(([seuil]) => points >= seuil) ?? VERDICTS[0])?.[1] ?? ''
+    );
+}
+
+function bilan(vue: VuePublique): string {
+    const points = vue.scores[0] ?? 0;
+    const cartes = vue.cartes ?? 0;
+    return `${String(points)} point${points > 1 ? 's' : ''} · ${cartes === 0 ? 'dernière carte' : `${String(cartes)} carte${cartes > 1 ? 's' : ''} à jouer`}`;
+}
+
+export function resultatEnsemble(publique: unknown): string | null {
+    const vue = publique as VuePublique;
+    const points = vue.scores[0] ?? 0;
+    return vue.cartes === null
+        ? null
+        : `${String(points)} point${points > 1 ? 's' : ''} ensemble · ${verdict(points)}`;
+}
+
+function titreEnsemble(joueurs: Participant[], vue: VuePublique): string {
+    const gain = vue.gains[0] ?? 0;
+    const titres = {
+        equipes: '',
+        indice: `${pseudoDe(joueurs, vue.medium)} cherche un indice`,
+        reglage: 'Placez le curseur ensemble',
+        pari: '',
+        revelation:
+            vue.cartes === 0
+                ? `+${String(gain)} · ${verdict(vue.scores[0] ?? 0)}`
+                : `+${String(gain)}${gain === 3 && vue.cible !== null && Math.abs(vue.cible - vue.position) <= 2 ? ' · en plein centre, une carte de plus !' : ''}`,
+        fini: 'Partie terminée',
+    };
+    return titres[vue.phase];
+}
+
 function titre(joueurs: Participant[], vue: VuePublique): string {
+    if (vue.cartes !== null) {
+        return titreEnsemble(joueurs, vue);
+    }
     const equipe = NOMS_EQUIPES[vue.tour] ?? '';
     const autre = NOMS_EQUIPES[1 - vue.tour] ?? '';
     const titres = {
@@ -137,12 +188,14 @@ export function EcranEntreDeux({ salle }: PropsEcran) {
         <div class="flex min-h-0 flex-1 flex-col gap-6">
             <div class="flex items-baseline justify-between gap-6">
                 <p
-                    class={`font-main text-5xl ${vue.phase === 'equipes' ? 'text-lien' : (TEXTES_EQUIPES[vue.tour] ?? '')}`}
+                    class={`font-main text-5xl ${vue.phase === 'equipes' || vue.cartes !== null ? 'text-lien' : (TEXTES_EQUIPES[vue.tour] ?? '')}`}
                 >
                     {titre(joueurs, vue)}
                 </p>
                 <p class="text-2xl text-ardoise">
-                    Premiers à {vue.objectif}
+                    {vue.cartes === null
+                        ? `Premiers à ${String(vue.objectif)}`
+                        : bilan(vue)}
                     {secondes !== null && ` · ${String(secondes)} s`}
                 </p>
             </div>
@@ -155,7 +208,21 @@ export function EcranEntreDeux({ salle }: PropsEcran) {
                 </>
             )}
             <div class="mt-auto">
-                <Equipes joueurs={joueurs} vue={vue} grande />
+                {vue.cartes === null ? (
+                    <Equipes joueurs={joueurs} vue={vue} grande />
+                ) : (
+                    <ul class="flex flex-wrap gap-x-10 gap-y-2 text-3xl">
+                        {joueurs.map((joueur) => (
+                            <li
+                                key={joueur.id}
+                                class={joueur.connecte ? '' : 'opacity-60'}
+                            >
+                                {joueur.pseudo}
+                                {vue.medium === joueur.id && ' (médium)'}
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
         </div>
     );
@@ -222,7 +289,10 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
     } else if (vue.phase === 'reglage' && aMonEquipe && !medium) {
         consigne = `« ${vue.indice} » : placez le curseur là où vous situez l'indice.`;
     } else if (vue.phase === 'reglage' && medium) {
-        consigne = 'Chut ! Tes coéquipiers placent le curseur.';
+        consigne =
+            vue.cartes === null
+                ? 'Chut ! Tes coéquipiers placent le curseur.'
+                : 'Chut ! Les autres placent le curseur.';
     } else if (vue.phase === 'pari' && !aMonEquipe) {
         consigne = `« ${vue.indice} » : la cible est-elle plus à gauche ou plus à droite du curseur ?`;
     }
@@ -230,8 +300,9 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
     return (
         <Cadre>
             <p class="text-sm text-ardoise">
-                Équipe {NOMS_EQUIPES[monEquipe]} · {vue.scores[monEquipe] ?? 0}{' '}
-                à {vue.scores[1 - monEquipe] ?? 0}
+                {vue.cartes === null
+                    ? `Équipe ${NOMS_EQUIPES[monEquipe] ?? ''} · ${String(vue.scores[monEquipe] ?? 0)} à ${String(vue.scores[1 - monEquipe] ?? 0)}`
+                    : `Tous ensemble · ${bilan(vue)}`}
             </p>
             <p class="font-semibold">{consigne}</p>
             <Bande vue={vue} cible={vue.cible ?? cible} grande={false} />

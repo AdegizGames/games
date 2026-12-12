@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { MainLibre } from './main-libre';
 
 type Couleur = 'azur' | 'menthe' | 'lavande' | 'peche';
 
@@ -444,12 +445,13 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                     Dernière carte !
                 </label>
             )}
-            <div class={`grid gap-1.5 ${GRILLES[format]}`}>
-                {main.map((carte) => {
-                    const jouable = monTour && jouables.includes(carte.id);
-                    return jouable ? (
+            <MainLibre
+                cartes={main}
+                cle={`${salle.code}-sans-pitie`}
+                classe={`grid gap-1.5 ${GRILLES[format]}`}
+                rendu={(carte) =>
+                    monTour && jouables.includes(carte.id) ? (
                         <CarteVue
-                            key={carte.id}
                             carte={carte}
                             taille={format}
                             surClic={() => {
@@ -458,14 +460,13 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                         />
                     ) : (
                         <CarteVue
-                            key={carte.id}
                             carte={carte}
                             taille={format}
                             attenuee={monTour}
                         />
-                    );
-                })}
-            </div>
+                    )
+                }
+            />
             <Bouton
                 variante="discret"
                 desactive={

@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { MainLibre } from './main-libre';
 
 interface Resultat {
     gains: Record<string, number>;
@@ -245,9 +246,14 @@ export function ManettePoker({ salle, moi, envoyer }: PropsManette) {
             </p>
             <p class="font-semibold">{consigne}</p>
             <div class="flex items-center gap-3">
-                {prive.main.map((carte) => (
-                    <CarteVue key={carte.id} carte={carte} taille="moyenne" />
-                ))}
+                <MainLibre
+                    cartes={prive.main}
+                    cle={`${salle.code}-poker-de-cuisine`}
+                    classe="flex gap-3"
+                    rendu={(carte) => (
+                        <CarteVue carte={carte} taille="moyenne" />
+                    )}
+                />
                 <p class="text-lg font-bold">{vue.jetons[id] ?? 0} jetons</p>
             </div>
             {monTour && (

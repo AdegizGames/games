@@ -87,6 +87,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Conseils pour débuter',
             points: [
+                'Range ta main comme tu veux : garde le doigt sur une carte et glisse-la à sa nouvelle place.',
                 'Débarrasse-toi d’abord de tes petites cartes : ce sont elles qui restent coincées en fin de manche.',
                 'Garde un 2 pour reprendre la main au bon moment.',
                 'Les paires et les brelans sont précieux : peu de joueurs peuvent y répondre.',
@@ -149,6 +150,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Conseils pour débuter',
             points: [
+                'Range ta main comme tu veux : garde le doigt sur une carte et glisse-la à sa nouvelle place.',
                 'Garde une carte de pioche en réserve : c’est ton seul bouclier contre une pénalité.',
                 'Surveille le nombre de cartes des autres, affiché au téléviseur : un 7 bien placé te donne la plus petite main.',
             ],
@@ -209,6 +211,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Conseils',
             points: [
+                'Range ta main comme tu veux : garde le doigt sur une carte et glisse-la à sa nouvelle place.',
                 'Garde tes fous pour ton programme : c’est lui qui fait avancer, pas le nombre de cartes posées.',
                 'Regarde la carte visible avant de piocher : elle complète peut-être ta suite.',
                 'Si ton programme est dur, pense à ce que tu jettes : la carte visible sert au joueur suivant.',
@@ -263,6 +266,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Conseils pour débuter',
             points: [
+                'Range ta main comme tu veux : garde le doigt sur une carte et glisse-la à sa nouvelle place.',
                 'Tu n’es pas obligé de jouer toutes les mains : te coucher avec de mauvaises cartes est une bonne décision.',
                 'Deux cartes hautes ou une paire en main sont un bon départ.',
             ],
@@ -314,6 +318,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Conseils pour débuter',
             points: [
+                'Range ta main comme tu veux : garde le doigt sur une carte et glisse-la à sa nouvelle place.',
                 'Débarrasse-toi tôt des lettres difficiles : elles font piocher les autres et sont dures à placer.',
                 'Si la liste ne t’inspire pas, une carte Nouvelle liste vaut de l’or.',
             ],
@@ -605,6 +610,15 @@ export const REGLES: Record<string, Section[]> = {
                 'Curseur à 2 crans ou moins de la cible : 4 points. À 7 crans ou moins : 3 points. À 12 ou moins : 2 points. Au-delà : rien.',
                 'L’autre équipe marque 1 point si son pari est bon, sauf quand l’équipe au curseur marque 4 points.',
                 'Rattrapage : une équipe qui marque 4 points mais reste derrière rejoue aussitôt.',
+            ],
+        },
+        {
+            titre: 'À 2 ou 3 joueurs : tous ensemble',
+            points: [
+                'Pas d’équipes ni de pari : le médium change à chaque carte, et les autres placent le curseur ensemble.',
+                'La partie dure 7 cartes. Curseur à 7 crans ou moins : 3 points. À 12 ou moins : 2 points.',
+                'En plein centre (2 crans ou moins) : 3 points, et la carte ne compte pas, vous en jouez une de plus.',
+                'À la fin, votre total dit à quel point vous êtes sur la même longueur d’onde : 16 points, c’est déjà très bien.',
             ],
         },
         {

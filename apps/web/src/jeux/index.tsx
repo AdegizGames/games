@@ -2,7 +2,11 @@ import type { ComponentType } from 'preact';
 import type { PropsEcran, PropsManette } from '../temps-reel';
 import { EcranAbece, ManetteAbece } from './abece-choc';
 import { EcranCourtepointe, ManetteCourtepointe } from './courtepointe';
-import { EcranEntreDeux, ManetteEntreDeux } from './entre-deux';
+import {
+    EcranEntreDeux,
+    ManetteEntreDeux,
+    resultatEnsemble,
+} from './entre-deux';
 import { EcranFil, ManetteFil } from './fil-rouge';
 import { EcranGeo, ManetteGeo } from './geo-flair';
 import { EcranGribouillis, ManetteGribouillis } from './gribouillis';
@@ -24,7 +28,11 @@ import { EcranTuiles, ManetteTuiles } from './tuiles-et-lettres';
 
 export const ECRANS_DE_JEU: Record<
     string,
-    { Ecran: ComponentType<PropsEcran>; Manette: ComponentType<PropsManette> }
+    {
+        Ecran: ComponentType<PropsEcran>;
+        Manette: ComponentType<PropsManette>;
+        ensemble?: (publique: unknown) => string | null;
+    }
 > = {
     'serpents-echelles': { Ecran: EcranSerpents, Manette: ManetteSerpents },
     'trou-de-cul': { Ecran: EcranTrou, Manette: ManetteTrou },
@@ -37,7 +45,11 @@ export const ECRANS_DE_JEU: Record<
     'ptit-bac': { Ecran: EcranBac, Manette: ManetteBac },
     gribouillis: { Ecran: EcranGribouillis, Manette: ManetteGribouillis },
     'fil-rouge': { Ecran: EcranFil, Manette: ManetteFil },
-    'entre-deux': { Ecran: EcranEntreDeux, Manette: ManetteEntreDeux },
+    'entre-deux': {
+        Ecran: EcranEntreDeux,
+        Manette: ManetteEntreDeux,
+        ensemble: resultatEnsemble,
+    },
     nuancier: { Ecran: EcranNuancier, Manette: ManetteNuancier },
     'nuit-au-village': { Ecran: EcranVillage, Manette: ManetteVillage },
     'songe-creux': { Ecran: EcranSonge, Manette: ManetteSonge },

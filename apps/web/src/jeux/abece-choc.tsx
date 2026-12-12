@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
+import { MainLibre } from './main-libre';
 
 type Action = 'inverse' | 'stop' | 'echange' | 'liste';
 
@@ -392,12 +393,12 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
                     ))}
                 </div>
             )}
-            <div
-                class={`grid gap-1.5 pt-2 ${main.length > 21 ? 'grid-cols-8' : 'grid-cols-7'}`}
-            >
-                {main.map((carte) => (
+            <MainLibre
+                cartes={main}
+                cle={`${salle.code}-abece-choc`}
+                classe={`grid gap-1.5 pt-2 ${main.length > 21 ? 'grid-cols-8' : 'grid-cols-7'}`}
+                rendu={(carte) => (
                     <Tuile
-                        key={carte.id}
                         carte={carte}
                         serre={main.length > 21}
                         choisie={carte.id === choisieId}
@@ -408,8 +409,8 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
                             setMot('');
                         }}
                     />
-                ))}
-            </div>
+                )}
+            />
             {vue.phase === 'tour' && monTour && choisie?.lettre && (
                 <form
                     class="flex gap-2"
