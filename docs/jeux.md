@@ -280,6 +280,8 @@ Un lieu à reconnaître, et une carte du monde sur chaque cellulaire : à chacun
 
 En mode rues, les écrans reçoivent les coordonnées du point de départ pour charger le panorama : un joueur qui lit le trafic de son navigateur peut donc tricher. C'est accepté pour un jeu entre amis.
 
+Si Google ne répond pas (réseau, clé refusée, quota), l'écran l'indique et réessaie à la manche suivante ; la partie ne bascule pas vers les photos en cours de route.
+
 - À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun place son épingle avant la fin du temps (60 secondes en mode photos, 120 en mode rues) ; chaque touche sur la carte rapproche la vue.
 - La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
 - Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.

@@ -27,6 +27,7 @@ declare global {
     }
 }
 
+const ID_SCRIPT = 'adegiz-cartes';
 const RAYON_M = 3000;
 const PAS_DE_ROTATION = 0.15;
 const DELAI_ROTATION_MS = 50;
@@ -54,7 +55,9 @@ function charger(): Promise<Cartes | null> {
                               },
                           );
                       };
+                      document.getElementById(ID_SCRIPT)?.remove();
                       const script = document.createElement('script');
+                      script.id = ID_SCRIPT;
                       script.async = true;
                       script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(cle)}&v=weekly&loading=async&callback=adegizCartes`;
                       script.addEventListener('error', () => {
