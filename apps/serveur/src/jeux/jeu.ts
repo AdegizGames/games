@@ -23,12 +23,27 @@ export interface DemandeArbitrage {
     questions: Question[];
 }
 
+export interface Choix {
+    valeur: number;
+    nom: string;
+}
+
+export interface OptionJeu {
+    id: string;
+    nom: string;
+    choix: Choix[];
+    defaut: number;
+}
+
+export type Reglages = Record<string, number>;
+
 export interface DefinitionJeu<Etat> {
     id: string;
     nom: string;
     joueursMin: number;
     joueursMax: number;
-    creer: (joueurs: string[], alea: Alea) => Etat;
+    options?: OptionJeu[];
+    creer: (joueurs: string[], alea: Alea, reglages?: Reglages) => Etat;
     jouer: (
         etat: Etat,
         joueurId: string,
@@ -54,4 +69,21 @@ export function lireChamp(coup: unknown, champ: string): unknown {
     return typeof coup === 'object' && coup !== null
         ? (coup as Record<string, unknown>)[champ]
         : undefined;
+}
+
+export function lireReglages(
+    options: OptionJeu[] | undefined,
+    brutes: unknown,
+): Reglages {
+    return Object.fromEntries(
+        (options ?? []).map((option) => {
+            const voulue = lireChamp(brutes, option.id);
+            return [
+                option.id,
+                option.choix.some((choix) => choix.valeur === voulue)
+                    ? (voulue as number)
+                    : option.defaut,
+            ];
+        }),
+    );
 }

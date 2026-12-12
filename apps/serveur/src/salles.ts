@@ -1,6 +1,12 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import type { Arbitre } from './arbitre.ts';
-import { ARBITRE, type Alea, type Echeance, type Jeu } from './jeux/jeu.ts';
+import {
+    ARBITRE,
+    type Alea,
+    type Echeance,
+    type Jeu,
+    lireReglages,
+} from './jeux/jeu.ts';
 
 export const PSEUDO = /^[\p{L}\p{N}_-]{3,20}$/u;
 export const JOUEURS_MAX = 16;
@@ -155,6 +161,7 @@ export class Salles {
             nom: jeu.nom,
             joueursMin: jeu.joueursMin,
             joueursMax: jeu.joueursMax,
+            options: jeu.options ?? [],
         }));
     }
 
@@ -262,7 +269,7 @@ export class Salles {
         return { salle, partis: [parti], quittee: null };
     }
 
-    lancer(compteId: string, jeuId: string): Issue {
+    lancer(compteId: string, jeuId: string, options: unknown = null): Issue {
         const actuelle = this.position(compteId);
         if (!actuelle) {
             return { erreur: 'pas_en_salle' };
@@ -297,6 +304,7 @@ export class Salles {
             etat: jeu.creer(
                 presents.map((joueur) => joueur.id),
                 this.options.alea,
+                lireReglages(jeu.options, options),
             ),
         };
         this.surveiller(salle);
