@@ -16,6 +16,7 @@ import {
 } from './panique-au-chalet.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
+const c = (colonne: number, rangee: number) => rangee * LARGEUR_PLAN + colonne;
 
 function etatDe(surcharge: Partial<EtatChalet> = {}): EtatChalet {
     return {
@@ -26,10 +27,11 @@ function etatDe(surcharge: Partial<EtatChalet> = {}): EtatChalet {
             c: ['s1', 'a0', 'A'],
         },
         solution: { suspect: 's3', arme: 'a3', piece: 'E' },
-        positions: { a: 'D', b: 59, c: 105 },
+        positions: { a: 'D', b: 7, c: 15 },
         tour: 'a',
         phase: 'hypothese',
         de: 0,
+        des: [0, 0],
         hypothese: null,
         refutateur: null,
         elimines: [],
@@ -67,10 +69,12 @@ const accuser = (suspect: unknown, arme: unknown, piece: unknown) => ({
 
 describe('plan du chalet', () => {
     it('relie chaque pièce au couloir par ses portes', () => {
-        expect(PLAN).toHaveLength(LARGEUR_PLAN * 11);
+        expect(PLAN).toHaveLength(LARGEUR_PLAN * 19);
         for (const piece of PIECES) {
-            for (const porte of PORTES[piece] as number[]) {
-                expect(PLAN[porte]).toBe('.');
+            const portes = PORTES[piece] as number[];
+            expect(portes.length).toBeGreaterThan(0);
+            for (const porte of portes) {
+                expect(PLAN[porte]).toBe(piece.toLowerCase());
                 expect(
                     [
                         porte - 1,
@@ -87,35 +91,42 @@ describe('plan du chalet', () => {
     });
 
     it('mesure les trajets dans les couloirs', () => {
-        const duCouloir = distances(45);
-        expect(duCouloir.get(45)).toBe(0);
-        expect(duCouloir.get(47)).toBe(2);
-        expect(duCouloir.get(0)).toBeUndefined();
-        expect(duCouloir.get(14)).toBeUndefined();
-        expect(duCouloir.get(4)).toBe(7);
+        const duCouloir = distances(c(4, 6));
+        expect(duCouloir.get(c(4, 6))).toBe(0);
+        expect(duCouloir.get(c(4, 5))).toBe(1);
+        expect(duCouloir.get(c(0, 0))).toBeUndefined();
+        expect(duCouloir.get(c(22, 18))).toBeUndefined();
+        expect(duCouloir.get(c(7, 0))).toBe(9);
+        expect(duCouloir.get(c(22, 13))).toBe(25);
         const dUnePiece = distances('A');
-        expect(dUnePiece.get(47)).toBe(1);
-        expect(dUnePiece.get(19)).toBe(1);
+        expect(dUnePiece.get(c(4, 5))).toBe(1);
+        expect(dUnePiece.get(c(6, 2))).toBe(1);
     });
 
     it('propose d’entrer dans les pièces à portée, ou de s’en approcher', () => {
-        const proches = destinations(45, 3);
+        const proches = destinations(c(4, 6), 3);
         expect(proches).toHaveLength(9);
         expect(proches.find((choix) => choix.piece === 'A')).toEqual({
             piece: 'A',
             arrivee: 'A',
             reste: 0,
         });
-        expect(proches.find((choix) => choix.piece === 'I')).toEqual({
-            piece: 'I',
-            arrivee: 48,
-            reste: 14,
+        expect(proches.find((choix) => choix.piece === 'D')).toEqual({
+            piece: 'D',
+            arrivee: 'D',
+            reste: 0,
         });
-        const dUnePiece = destinations('A', 6);
+        expect(proches.find((choix) => choix.piece === 'B')).toEqual({
+            piece: 'B',
+            arrivee: c(6, 5),
+            reste: 4,
+        });
+        const dUnePiece = destinations('A', 9);
         expect(dUnePiece.map((choix) => choix.piece)).not.toContain('A');
         expect(dUnePiece.find((choix) => choix.piece === 'D')).toMatchObject({
             reste: 0,
         });
+        expect(dUnePiece.find((choix) => choix.piece === 'I')?.reste).toBe(15);
     });
 });
 
@@ -130,7 +141,7 @@ describe('mise en place', () => {
         expect(distribuees).not.toContain(etat.solution.suspect);
         expect(distribuees).not.toContain(etat.solution.arme);
         expect(distribuees).not.toContain(etat.solution.piece);
-        expect(etat.positions).toEqual({ a: 45, b: 59, c: 105 });
+        expect(etat.positions).toEqual({ a: 7, b: 15, c: 138 });
         expect(etat).toMatchObject({ tour: 'a', phase: 'deplacement' });
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
@@ -145,7 +156,10 @@ describe('mise en place', () => {
 
 describe('déplacement', () => {
     const depart = () =>
-        etatDe({ phase: 'deplacement', positions: { a: 46, b: 59, c: 105 } });
+        etatDe({
+            phase: 'deplacement',
+            positions: { a: c(5, 6), b: 7, c: 15 },
+        });
 
     it('lance le dé puis choisit sa destination', () => {
         const etat = depart();
@@ -153,7 +167,7 @@ describe('déplacement', () => {
         expect(refus(etat, 'a', { type: 'voler' })).toBe('coup_invalide');
         expect(refus(etat, 'a', { type: 'passage' })).toBe('coup_invalide');
         const lance = suite(etat, 'a', { type: 'lancer' });
-        expect(lance).toMatchObject({ phase: 'trajet', de: 1 });
+        expect(lance).toMatchObject({ phase: 'trajet', de: 2, des: [1, 1] });
         const vue = jeu.vuePublique(lance) as { destinations: unknown[] };
         expect(vue.destinations).toHaveLength(9);
         expect(refus(lance, 'a', { type: 'aller', piece: 'Z' })).toBe(
@@ -167,7 +181,7 @@ describe('déplacement', () => {
         );
         const approche = suite(lance, 'a', { type: 'aller', piece: 'A' });
         expect(approche).toMatchObject({ phase: 'fin' });
-        expect(approche.positions.a).toBe(47);
+        expect(approche.positions.a).toBe(c(4, 5));
         const entre = suite(suite(approche, 'a', { type: 'finir' }), 'b', {
             type: 'lancer',
         });
@@ -176,7 +190,7 @@ describe('déplacement', () => {
             etatDe({
                 phase: 'trajet',
                 de: 1,
-                positions: { a: 47, b: 59, c: 105 },
+                positions: { a: c(4, 5), b: 7, c: 15 },
             }),
             'a',
             { type: 'aller', piece: 'A' },
@@ -188,7 +202,7 @@ describe('déplacement', () => {
     it('emprunte un passage secret entre deux pièces d’angle', () => {
         const etat = etatDe({
             phase: 'deplacement',
-            positions: { a: 'A', b: 59, c: 105 },
+            positions: { a: 'A', b: 7, c: 15 },
         });
         expect(jeu.vuePublique(etat)).toMatchObject({ passage: 'I' });
         const passe = suite(etat, 'a', { type: 'passage' });

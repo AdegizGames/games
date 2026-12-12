@@ -1,36 +1,43 @@
 import { melanger } from './cartes.ts';
 import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
 
-export const LARGEUR_PLAN = 15;
+export const LARGEUR_PLAN = 23;
 export const PLAN = [
-    'AAAA.BBBBB.CCCC',
-    'AAAA.BBBBB.CCCC',
-    'AAAA.BBBBB.CCCC',
-    '...............',
-    'DDDD.EEEEE.FFFF',
-    'DDDD.EEEEE.FFFF',
-    'DDDD.EEEEE.FFFF',
-    '...............',
-    'GGGG.HHHHH.IIII',
-    'GGGG.HHHHH.IIII',
-    'GGGG.HHHHH.IIII',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAAa.BBBBBBB.cCCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    '....a....b...b....c....',
+    '..d........e........f..',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDDdeEEEEEEEefFFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    '...........e...........',
+    '....g....h...h....i....',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGGg.HHHHHHH.iIIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
 ].join('');
 
 export const PIECES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'];
 export const SUSPECTS = ['s0', 's1', 's2', 's3', 's4', 's5'];
 export const ARMES = ['a0', 'a1', 'a2', 'a3', 'a4', 'a5'];
 
-export const PORTES: Record<string, number[]> = {
-    A: [47, 19],
-    B: [52],
-    C: [57, 25],
-    D: [79],
-    E: [51, 85, 112],
-    F: [85, 118],
-    G: [106, 139],
-    H: [111],
-    I: [117, 145],
-};
+const COULOIR = /^[.a-i]$/;
+
+export const PORTES: Record<string, number[]> = Object.fromEntries(
+    PIECES.map((piece) => [
+        piece,
+        [...PLAN].flatMap((lettre, cellule) =>
+            lettre === piece.toLowerCase() ? [cellule] : [],
+        ),
+    ]),
+);
 
 export const PASSAGES: Record<string, string> = {
     A: 'I',
@@ -38,7 +45,7 @@ export const PASSAGES: Record<string, string> = {
     C: 'G',
     G: 'C',
 };
-export const DEPARTS = [45, 59, 105, 119, 4, 160];
+export const DEPARTS = [7, 15, 138, 160, 421, 429];
 
 export type Position = string | number;
 
@@ -68,6 +75,7 @@ export interface EtatChalet {
     phase:
         'deplacement' | 'trajet' | 'hypothese' | 'refutation' | 'fin' | 'fini';
     de: number;
+    des: number[];
     hypothese: Hypothese | null;
     refutateur: string | null;
     elimines: string[];
@@ -83,7 +91,7 @@ function voisines(cellule: number): number[] {
         cellule + LARGEUR_PLAN,
         ...(colonne > 0 ? [cellule - 1] : []),
         ...(colonne < LARGEUR_PLAN - 1 ? [cellule + 1] : []),
-    ].filter((autre) => PLAN[autre] === '.');
+    ].filter((autre) => COULOIR.test(PLAN[autre] ?? ''));
 }
 
 export function distances(depart: Position): Map<number, number> {
@@ -135,6 +143,16 @@ export function destinations(depart: Position, de: number): Destination[] {
             .sort((a, b) => a[1] - b[1] || a[0] - b[0])[0] as [number, number];
         return { piece, arrivee, reste };
     });
+}
+
+function lancer(etat: EtatChalet, alea: Alea): EtatChalet {
+    const des = [alea.entier(6) + 1, alea.entier(6) + 1];
+    return {
+        ...etat,
+        phase: 'trajet',
+        des,
+        de: (des[0] as number) + (des[1] as number),
+    };
 }
 
 function suivant(etat: EtatChalet): string {
@@ -304,7 +322,7 @@ function jouer(
             };
         }
         return type === 'lancer'
-            ? { etat: { ...etat, phase: 'trajet', de: alea.entier(6) + 1 } }
+            ? { etat: lancer(etat, alea) }
             : { erreur: 'coup_invalide' };
     }
     if (etat.phase === 'trajet') {
@@ -364,6 +382,7 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
             tour: joueurs[0] as string,
             phase: 'deplacement',
             de: 0,
+            des: [0, 0],
             hypothese: null,
             refutateur: null,
             elimines: [],
@@ -400,6 +419,7 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
         tour: etat.tour,
         positions: etat.positions,
         de: etat.de,
+        des: etat.des,
         destinations:
             etat.phase === 'trajet'
                 ? destinations(etat.positions[etat.tour] as Position, etat.de)

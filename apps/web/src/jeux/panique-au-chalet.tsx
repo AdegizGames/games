@@ -26,6 +26,7 @@ interface VuePublique {
     tour: string;
     positions: Record<string, string | number>;
     de: number;
+    des: number[];
     destinations: Destination[];
     passage: string | null;
     hypothese: Hypothese | null;
@@ -43,23 +44,29 @@ interface VuePrivee {
     aMontrer: string[];
 }
 
-const LARGEUR = 15;
+const LARGEUR = 23;
 const PLAN = [
-    'AAAA.BBBBB.CCCC',
-    'AAAA.BBBBB.CCCC',
-    'AAAA.BBBBB.CCCC',
-    '...............',
-    'DDDD.EEEEE.FFFF',
-    'DDDD.EEEEE.FFFF',
-    'DDDD.EEEEE.FFFF',
-    '...............',
-    'GGGG.HHHHH.IIII',
-    'GGGG.HHHHH.IIII',
-    'GGGG.HHHHH.IIII',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAAa.BBBBBBB.cCCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    'AAAAAA..BBBBBBB..CCCCCC',
+    '....a....b...b....c....',
+    '..d........e........f..',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDDdeEEEEEEEefFFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    'DDDDDD..EEEEEEE..FFFFFF',
+    '...........e...........',
+    '....g....h...h....i....',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGGg.HHHHHHH.iIIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
+    'GGGGGG..HHHHHHH..IIIIII',
 ].join('');
-const PORTES = [
-    19, 25, 47, 51, 52, 57, 79, 85, 106, 111, 112, 117, 118, 139, 145,
-];
+const PORTE = /^[a-i]$/;
 
 const NOMS: Record<string, string> = {
     A: 'Cuisine',
@@ -136,7 +143,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     }
     const recits = {
         deplacement: `À ${qui} de se déplacer`,
-        trajet: `${qui} a fait ${String(vue.de)} et choisit sa destination`,
+        trajet: `${qui} a fait ${vue.des.join(' et ')} : ${String(vue.de)} pas`,
         hypothese: `${qui} formule une hypothèse`,
         fin: `${qui} termine son tour`,
     };
@@ -169,7 +176,7 @@ function Plateau({
         <div
             class="grid"
             style={{
-                gridTemplateColumns: `repeat(${String(LARGEUR)}, 2.4rem)`,
+                gridTemplateColumns: `repeat(${String(LARGEUR)}, 1.7rem)`,
             }}
         >
             {[...PLAN].map((lettre, cellule) => {
@@ -178,13 +185,13 @@ function Plateau({
                 const fond =
                     piece >= 0
                         ? (FONDS_PIECES[piece] ?? '')
-                        : PORTES.includes(cellule)
+                        : PORTE.test(lettre)
                           ? 'bg-[#f2e08a]/40'
                           : 'bg-[#1c2740]';
                 return (
                     <span
                         key={cellule}
-                        class={`relative flex h-[2.4rem] items-center justify-center ${fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
+                        class={`relative flex h-[1.7rem] items-center justify-center ${fond} ${piece >= 0 ? '' : 'border border-[#0f1830]'}`}
                     >
                         {piece >= 0 && premiere && (
                             <span class="absolute top-1 left-1 z-10 text-base font-bold whitespace-nowrap">
@@ -384,7 +391,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                             coup({ type: 'lancer' });
                         }}
                     >
-                        Lancer le dé
+                        Lancer les dés
                     </Bouton>
                     {vue.passage && (
                         <Bouton
