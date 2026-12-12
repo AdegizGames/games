@@ -13,6 +13,8 @@ import {
 import { SPECTRES } from './spectres.ts';
 
 export const POINTS_POUR_GAGNER = 10;
+export const JOUEURS_PAR_EQUIPES = 4;
+export const CARTES_ENSEMBLE = 7;
 export const CADRAN = 100;
 export const INDICE_ENTRE_DEUX_MAX = 60;
 export const DELAI_INDICE_ED_MS = 120_000;
@@ -62,6 +64,11 @@ export interface EtatEntreDeux {
     position: number;
     pari: Cote | null;
     gains: number[];
+    cartes: number;
+}
+
+function ensemble(etat: Pick<EtatEntreDeux, 'ordre'>): boolean {
+    return etat.ordre.length < JOUEURS_PAR_EQUIPES;
 }
 
 export function pointsDeLEcart(ecart: number): number {
@@ -120,6 +127,16 @@ function nouvelleManche(
 
 function reveler(etat: EtatEntreDeux): EtatEntreDeux {
     const points = pointsDeLEcart(Math.abs(etat.position - etat.cible));
+    if (ensemble(etat)) {
+        const gains = [Math.min(points, 3)];
+        return {
+            ...etat,
+            phase: 'revelation',
+            gains,
+            cartes: etat.cartes - (points === 4 ? 0 : 1),
+            scores: [(etat.scores[0] as number) + (gains[0] as number)],
+        };
+    }
     const bonCote: Cote | null =
         etat.cible === etat.position
             ? null
@@ -139,7 +156,19 @@ function reveler(etat: EtatEntreDeux): EtatEntreDeux {
     };
 }
 
+function abandonner(etat: EtatEntreDeux, alea: Alea): EtatEntreDeux {
+    if (!ensemble(etat)) {
+        return nouvelleManche(etat, 1 - etat.tour, alea);
+    }
+    return continuer({ ...etat, cartes: etat.cartes - 1 }, alea);
+}
+
 function continuer(etat: EtatEntreDeux, alea: Alea): EtatEntreDeux {
+    if (ensemble(etat)) {
+        return etat.cartes > 0
+            ? nouvelleManche(etat, 0, alea)
+            : { ...etat, phase: 'fini' };
+    }
     const meneuse = [0, 1].find(
         (equipe) =>
             (etat.scores[equipe] as number) >= (etat.regles.points as number) &&
@@ -156,6 +185,10 @@ function continuer(etat: EtatEntreDeux, alea: Alea): EtatEntreDeux {
     return nouvelleManche(etat, rattrapage ? etat.tour : 1 - etat.tour, alea);
 }
 
+function valider(etat: EtatEntreDeux): EtatEntreDeux {
+    return ensemble(etat) ? reveler(etat) : { ...etat, phase: 'pari' };
+}
+
 function jouerEnArbitre(
     etat: EtatEntreDeux,
     coup: unknown,
@@ -165,10 +198,10 @@ function jouerEnArbitre(
         return { erreur: 'coup_invalide' };
     }
     if (etat.phase === 'indice') {
-        return { etat: nouvelleManche(etat, 1 - etat.tour, alea) };
+        return { etat: abandonner(etat, alea) };
     }
     if (etat.phase === 'reglage') {
-        return { etat: { ...etat, phase: 'pari' } };
+        return { etat: valider(etat) };
     }
     return {
         etat: etat.phase === 'pari' ? reveler(etat) : continuer(etat, alea),
@@ -216,7 +249,7 @@ function jouer(
                 ? saisie.replace(/\s+/g, ' ').trim()
                 : '';
         if (type === 'passer') {
-            return { etat: nouvelleManche(etat, 1 - etat.tour, alea) };
+            return { etat: abandonner(etat, alea) };
         }
         if (
             type !== 'indice' ||
@@ -230,7 +263,7 @@ function jouer(
     if (etat.phase === 'reglage') {
         const position = lireChamp(coup, 'position');
         if (type === 'valider') {
-            return { etat: { ...etat, phase: 'pari' } };
+            return { etat: valider(etat) };
         }
         if (
             type !== 'regler' ||
@@ -286,32 +319,54 @@ function echeance(etat: EtatEntreDeux): Echeance | null {
 export const entreDeux = definirJeu<EtatEntreDeux>({
     id: 'entre-deux',
     nom: 'Entre Deux',
-    joueursMin: 4,
+    joueursMin: 2,
     joueursMax: 12,
     options: REGLAGES,
-    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
-        regles: reglages,
-        ordre: joueurs,
-        phase: 'equipes',
-        equipes: repartir(joueurs, alea),
-        scores: [0, 1],
-        tour: 0,
-        manche: 0,
-        mediums: [0, 0],
-        medium: '',
-        spectre: ['', ''],
-        dejaVus: [],
-        cible: 0,
-        indice: '',
-        position: CADRAN / 2,
-        pari: null,
-        gains: [0, 0],
-    }),
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
+        const depart: EtatEntreDeux = {
+            regles: reglages,
+            ordre: joueurs,
+            phase: 'equipes',
+            equipes: repartir(joueurs, alea),
+            scores: [0, 1],
+            tour: 0,
+            manche: 0,
+            mediums: [0, 0],
+            medium: '',
+            spectre: ['', ''],
+            dejaVus: [],
+            cible: 0,
+            indice: '',
+            position: CADRAN / 2,
+            pari: null,
+            gains: [0, 0],
+            cartes: 0,
+        };
+        if (!ensemble(depart)) {
+            return depart;
+        }
+        return nouvelleManche(
+            {
+                ...depart,
+                equipes: Object.fromEntries(
+                    joueurs.map((joueur) => [joueur, 0]),
+                ),
+                scores: [0],
+                mediums: [alea.entier(joueurs.length)],
+                cartes: CARTES_ENSEMBLE,
+            },
+            0,
+            alea,
+        );
+    },
     jouer,
     attendus,
     classement: (etat) => {
         if (etat.phase !== 'fini') {
             return null;
+        }
+        if (ensemble(etat)) {
+            return etat.ordre;
         }
         const gagnante =
             (etat.scores[0] as number) > (etat.scores[1] as number) ? 0 : 1;
@@ -333,6 +388,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
             pari: etat.pari,
             cible: revele ? etat.cible : null,
             gains: etat.gains,
+            cartes: ensemble(etat) ? etat.cartes : null,
         };
     },
     vuePrivee: (etat, joueur) => ({

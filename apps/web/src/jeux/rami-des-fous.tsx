@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue, nomDeCarte, nomDeValeur } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { MainLibre } from './main-libre';
 
 interface Pose {
     carte: Carte;
@@ -382,16 +383,16 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                     })}
                 </div>
             )}
-            <div
-                class={
+            <MainLibre
+                cartes={libres}
+                cle={`${salle.code}-rami-des-fous`}
+                classe={
                     libres.length > 10
                         ? 'grid grid-cols-7 gap-1 pt-2'
                         : 'flex flex-wrap gap-1 pt-2'
                 }
-            >
-                {libres.map((carte) => (
+                rendu={(carte) => (
                     <CarteVue
-                        key={carte.id}
                         carte={carte}
                         taille={libres.length > 10 ? 'mini' : 'petite'}
                         choisie={choisies.includes(carte.id)}
@@ -399,8 +400,8 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                             basculer(carte.id);
                         }}
                     />
-                ))}
-            </div>
+                )}
+            />
             {monTour && phase === 'pioche' && (
                 <div class="grid grid-cols-2 gap-2">
                     <Bouton

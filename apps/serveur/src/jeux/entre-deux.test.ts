@@ -3,6 +3,7 @@ import {
     DELAI_INDICE_ED_MS,
     DELAI_PARI_MS,
     DELAI_REGLAGE_MS,
+    CARTES_ENSEMBLE,
     DELAI_REVELATION_ED_MS,
     type EtatEntreDeux,
     entreDeux as jeu,
@@ -31,6 +32,7 @@ function etatDe(surcharge: Partial<EtatEntreDeux> = {}): EtatEntreDeux {
         position: 50,
         pari: null,
         gains: [0, 0],
+        cartes: 0,
         ...surcharge,
     };
 }
@@ -339,5 +341,87 @@ describe('point de départ', () => {
         }) as EtatEntreDeux;
         expect(etat.tour).toBe(0);
         expect(etat.scores).toEqual([0, 1]);
+    });
+});
+
+describe('sans équipes, à deux ou trois', () => {
+    const trio = (surcharge: Partial<EtatEntreDeux> = {}) =>
+        etatDe({
+            ordre: ['a', 'b', 'c'],
+            equipes: { a: 0, b: 0, c: 0 },
+            scores: [5],
+            mediums: [1],
+            cartes: 3,
+            ...surcharge,
+        });
+    const enReglage = (position: number) =>
+        trio({ phase: 'reglage', indice: 'un café', position });
+
+    it('commence aussitôt, avec sept cartes et un seul score', () => {
+        const etat = jeu.creer(['a', 'b', 'c'], ALEA_FIXE) as EtatEntreDeux;
+        expect(etat).toMatchObject({
+            phase: 'indice',
+            scores: [0],
+            cartes: CARTES_ENSEMBLE,
+            equipes: { a: 0, b: 0, c: 0 },
+            medium: 'a',
+        });
+        expect(jeu.attendus(etat)).toEqual(['a']);
+        expect(jeu.vuePublique(etat)).toMatchObject({ cartes: 7 });
+        expect(jeu.vuePublique(etatDe())).toMatchObject({ cartes: null });
+        expect(jeu.classement(etat)).toBeNull();
+    });
+
+    it('fait deviner tous les autres ensemble, sans pari', () => {
+        const etat = enReglage(50);
+        expect(jeu.attendus(etat)).toEqual(['b', 'c']);
+        expect(refus(etat, 'a', { type: 'valider' })).toBe('pas_ton_tour');
+        const regle = suite(etat, 'c', { type: 'regler', position: 64 });
+        const revele = suite(regle, 'b', { type: 'valider' });
+        expect(revele).toMatchObject({
+            phase: 'revelation',
+            gains: [3],
+            scores: [8],
+            cartes: 2,
+        });
+        expect(suite(enReglage(60), ARBITRE, TEMPS)).toMatchObject({
+            phase: 'revelation',
+            gains: [2],
+            scores: [7],
+        });
+    });
+
+    it('donne trois points et garde la carte en plein centre', () => {
+        expect(suite(enReglage(70), 'b', { type: 'valider' })).toMatchObject({
+            gains: [3],
+            scores: [8],
+            cartes: 3,
+        });
+    });
+
+    it('fait tourner le médium et perd une carte quand il passe', () => {
+        const suivante = suite(trio({ phase: 'revelation', cartes: 2 }), 'b', {
+            type: 'suite',
+        });
+        expect(suivante).toMatchObject({
+            phase: 'indice',
+            medium: 'b',
+            mediums: [2],
+            cartes: 2,
+        });
+        expect(suite(suivante, 'b', { type: 'passer' })).toMatchObject({
+            phase: 'indice',
+            medium: 'c',
+            cartes: 1,
+        });
+        expect(suite(trio({ cartes: 1 }), ARBITRE, TEMPS).phase).toBe('fini');
+    });
+
+    it('finit à la dernière carte et classe tout le monde ensemble', () => {
+        const fin = suite(trio({ phase: 'revelation', cartes: 0 }), 'c', {
+            type: 'suite',
+        });
+        expect(fin.phase).toBe('fini');
+        expect(jeu.classement(fin)).toEqual(['a', 'b', 'c']);
     });
 });
