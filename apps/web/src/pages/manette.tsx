@@ -21,6 +21,7 @@ const MOTIF_PSEUDO = '[\\p{L}\\p{N}_\\-]{3,20}';
 export function Manette({ profil }: { profil: Profil }) {
     const { lien, salle, moi, jeux, erreur, refus, raison, envoyer } =
         useSalle();
+    const [menu, setMenu] = useState(false);
     const [code, setCode] = useState(
         window.location.hash.slice(1).toUpperCase(),
     );
@@ -123,57 +124,91 @@ export function Manette({ profil }: { profil: Profil }) {
         const jeu = ECRANS_DE_JEU[salle.partie.jeu];
         const { classement } = salle.partie;
         return (
-            <Page>
-                <PleinEcran />
-                <header class="flex items-baseline justify-between gap-4">
-                    <Titre>
+            <main class="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
+                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-3 py-1.5">
+                    <p class="min-w-0 truncate font-titre text-base font-extrabold">
                         {jeux.find((offert) => offert.id === salle.partie?.jeu)
                             ?.nom ?? 'Partie'}
-                    </Titre>
-                    <span class="text-sm text-ardoise">
+                    </p>
+                    <span class="shrink-0 text-xs text-ardoise">
                         {lien === 'ouvert' ? salle.code : 'Reconnexion…'}
                     </span>
-                </header>
-                {classement ? (
-                    <Classement
-                        joueurs={salle.partie.joueurs}
-                        classement={classement}
-                        grand={false}
-                    />
-                ) : jeu ? (
-                    <jeu.Manette
-                        salle={{ ...salle, partie: salle.partie }}
-                        moi={moi}
-                        envoyer={envoyer}
-                        refus={refus}
-                    />
-                ) : (
-                    <Carte>
-                        <p>
-                            Ce jeu demande une version plus récente : recharge
-                            la page.
-                        </p>
-                    </Carte>
-                )}
-                <Alerte message={erreur} />
-                {!classement && <ReglesCellulaire jeu={salle.partie.jeu} />}
-                {hote ? (
-                    <Bouton
-                        variante={classement ? 'principal' : 'discret'}
-                        surClic={() => {
-                            envoyer({ type: 'terminer' });
+                    <button
+                        type="button"
+                        class="shrink-0 rounded-full border-2 border-encre bg-surface px-3 py-0.5 text-sm font-semibold"
+                        aria-expanded={menu}
+                        onClick={() => {
+                            setMenu(true);
                         }}
                     >
-                        {classement ? 'Retour au salon' : 'Arrêter la partie'}
-                    </Bouton>
-                ) : (
-                    classement && (
-                        <p class="text-sm text-ardoise">
-                            Le retour aux jeux se fait au téléviseur.
-                        </p>
-                    )
+                        Menu
+                    </button>
+                </header>
+                <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto p-2 [&>div]:gap-2 [&>div]:p-3">
+                    {classement ? (
+                        <Classement
+                            joueurs={salle.partie.joueurs}
+                            classement={classement}
+                            grand={false}
+                        />
+                    ) : jeu ? (
+                        <jeu.Manette
+                            salle={{ ...salle, partie: salle.partie }}
+                            moi={moi}
+                            envoyer={envoyer}
+                            refus={refus}
+                        />
+                    ) : (
+                        <Carte>
+                            <p>
+                                Ce jeu demande une version plus récente :
+                                recharge la page.
+                            </p>
+                        </Carte>
+                    )}
+                    <Alerte message={erreur} />
+                    {classement &&
+                        (hote ? (
+                            <Bouton
+                                surClic={() => {
+                                    envoyer({ type: 'terminer' });
+                                }}
+                            >
+                                Retour au salon
+                            </Bouton>
+                        ) : (
+                            <p class="text-sm text-ardoise">
+                                Le retour aux jeux se fait au téléviseur.
+                            </p>
+                        ))}
+                </div>
+                {menu && (
+                    <div class="fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto bg-ciel p-4">
+                        <Bouton
+                            surClic={() => {
+                                setMenu(false);
+                            }}
+                        >
+                            Revenir au jeu
+                        </Bouton>
+                        <PleinEcran />
+                        {!classement && (
+                            <ReglesCellulaire jeu={salle.partie.jeu} />
+                        )}
+                        {hote && !classement && (
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    setMenu(false);
+                                    envoyer({ type: 'terminer' });
+                                }}
+                            >
+                                Arrêter la partie
+                            </Bouton>
+                        )}
+                    </div>
                 )}
-            </Page>
+            </main>
         );
     }
 

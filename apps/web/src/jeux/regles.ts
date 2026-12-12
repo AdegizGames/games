@@ -60,7 +60,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Un pli, pas à pas',
             points: [
-                'Tout le paquet est distribué. À la première manche, le joueur qui a le 3 de trèfle commence.',
+                'Tout le paquet est distribué. Les rôles (président, vice-président, secrétaire, trou d’cul) sont tirés au sort avant la première manche, et le président commence.',
                 'Celui qui ouvre pose ce qu’il veut : une seule carte, une paire (deux cartes de même valeur), un brelan (trois) ou un carré (quatre).',
                 'Chacun à son tour doit poser le même nombre de cartes, d’une valeur strictement plus forte, ou passer.',
                 'Si tu passes, tu ne joues plus jusqu’à la fin de ce pli.',
@@ -71,8 +71,8 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Les titres et l’échange de cartes',
             points: [
-                'Le premier à vider sa main est président, le dernier trou d’cul. À quatre joueurs ou plus, le deuxième est vice-président et l’avant-dernier vice-trou.',
-                'Au début de la manche suivante, le trou d’cul donne ses 2 meilleures cartes au président, et le vice-trou sa meilleure carte au vice-président. Le jeu le fait tout seul.',
+                'Le premier à vider sa main est président, le dernier trou d’cul. À quatre joueurs ou plus, le deuxième est vice-président et l’avant-dernier secrétaire.',
+                'Au début de chaque manche, le trou d’cul donne ses 2 meilleures cartes au président, et le secrétaire sa meilleure carte au vice-président. Le jeu le fait tout seul.',
                 'Le président et le vice-président rendent ensuite le même nombre de cartes, celles qu’ils veulent : en général leurs plus mauvaises.',
                 'Le président ouvre la manche.',
             ],

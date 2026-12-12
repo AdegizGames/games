@@ -67,17 +67,22 @@ describe('force des cartes', () => {
 });
 
 describe('première manche', () => {
-    it('distribue tout le paquet et donne la main au 3 de trèfle', () => {
+    it('tire les rôles au sort et commence par les échanges', () => {
         const etat = jeu.creer(['a', 'b', 'c', 'd'], ALEA_FIXE) as EtatTrou;
-        expect(Object.values(etat.mains).map((main) => main.length)).toEqual([
-            13, 13, 13, 13,
-        ]);
-        const porteur = etat.ordre.find((joueur) =>
-            etat.mains[joueur]?.some((carte) => carte.id === '3T'),
-        );
-        expect(etat.tour).toBe(porteur);
-        expect(etat.phase).toBe('jeu');
-        expect(jeu.attendus(etat)).toEqual([porteur]);
+        expect([...etat.rangs].sort()).toEqual(['a', 'b', 'c', 'd']);
+        const [president, vice, secretaire, trou] = etat.rangs as [
+            string,
+            string,
+            string,
+            string,
+        ];
+        expect(etat.phase).toBe('echange');
+        expect(etat.tour).toBe(president);
+        expect(jeu.attendus(etat)).toEqual([president, vice]);
+        expect(etat.mains[president]).toHaveLength(15);
+        expect(etat.mains[vice]).toHaveLength(14);
+        expect(etat.mains[secretaire]).toHaveLength(12);
+        expect(etat.mains[trou]).toHaveLength(11);
         expect(jeu.classement(etat)).toBeNull();
         const main = etat.mains.a as Carte[];
         expect(main.map(force)).toEqual(
@@ -85,11 +90,22 @@ describe('première manche', () => {
         );
     });
 
-    it('donne des mains inégales quand le paquet ne se partage pas', () => {
+    it('donne toutes les cartes, même quand le paquet ne se partage pas', () => {
         const etat = jeu.creer(['a', 'b', 'c'], ALEA_FIXE) as EtatTrou;
-        expect(Object.values(etat.mains).map((main) => main.length)).toEqual([
-            18, 17, 17,
-        ]);
+        expect(
+            Object.values(etat.mains).reduce(
+                (total, main) => total + main.length,
+                0,
+            ),
+        ).toBe(52);
+        expect(etat.dons).toHaveLength(1);
+    });
+
+    it('laisse commencer le 3 de trèfle quand on joue seul', () => {
+        const etat = jeu.creer(['a'], ALEA_FIXE) as EtatTrou;
+        expect(etat.rangs).toEqual([]);
+        expect(etat.phase).toBe('jeu');
+        expect(etat.tour).toBe('a');
     });
 });
 
