@@ -1,5 +1,13 @@
 import { melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export type Ressource = 'bois' | 'argile' | 'laine' | 'ble' | 'minerai';
 export type Terrain = Ressource | 'desert';
@@ -188,7 +196,21 @@ export interface Offre extends Termes {
     reponses: Record<string, Reponse>;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'objectif',
+        nom: 'Points pour gagner',
+        choix: [
+            { valeur: 8, nom: '8' },
+            { valeur: 10, nom: '10' },
+            { valeur: 12, nom: '12' },
+        ],
+        defaut: OBJECTIF,
+    },
+];
+
 export interface EtatHavre {
+    regles: Reglages;
     ordre: string[];
     terrains: Terrain[];
     numeros: number[];
@@ -965,7 +987,11 @@ function agir(etat: EtatHavre, coup: unknown): Tour<EtatHavre> {
 }
 
 function conclure(tour: Tour<EtatHavre>): Tour<EtatHavre> {
-    if ('erreur' in tour || points(tour.etat, tour.etat.tour) < OBJECTIF) {
+    if (
+        'erreur' in tour ||
+        points(tour.etat, tour.etat.tour) <
+            (tour.etat.regles.objectif as number)
+    ) {
         return tour;
     }
     return { etat: { ...tour.etat, phase: 'fini', gagnant: tour.etat.tour } };
@@ -1079,12 +1105,14 @@ export const havre = definirJeu<EtatHavre>({
     nom: 'Havre',
     joueursMin: 3,
     joueursMax: 4,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const terrains = melanger(TERRAINS, alea);
         const jetons = [...JETONS];
         const partout = <Valeur>(valeur: () => Valeur) =>
             Object.fromEntries(joueurs.map((joueur) => [joueur, valeur()]));
         return {
+            regles: reglages,
             ordre: joueurs,
             terrains,
             numeros: terrains.map((terrain) =>

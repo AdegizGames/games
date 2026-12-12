@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { LISTES } from './listes.ts';
 import {
     CATEGORIES_PAR_MANCHE,
@@ -17,6 +17,7 @@ const ALEA_FIXE: Alea = { entier: () => 0 };
 
 function etatDe(surcharge: Partial<EtatBac> = {}): EtatBac {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         phase: 'ecriture',
         manche: 1,
@@ -356,5 +357,30 @@ describe('coup automatique', () => {
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'resultats' }), 'a'),
         ).toEqual({ type: 'suite' });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { manches: 1, duree: 120000, categories: 6 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAIS_SONGE,
     type EtatSonge,
@@ -14,6 +14,7 @@ const TEMPS = { type: 'temps' };
 
 function etatDe(surcharge: Partial<EtatSonge> = {}): EtatSonge {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c', 'd'],
         phase: 'recit',
         tour: 1,
@@ -295,5 +296,30 @@ describe('suite et fin', () => {
             suite(bilan({ pioche: [40, 41, 42] }), 'a', { type: 'suite' })
                 .phase,
         ).toBe('fini');
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { points: 20, main: 5 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

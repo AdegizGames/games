@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Alea } from './jeu.ts';
+import { type Alea, lireReglages } from './jeu.ts';
 import {
     type CarteSP,
     type CouleurSP,
@@ -23,6 +23,7 @@ function k(couleur: CouleurSP | null, genre: Genre, valeur = 0): CarteSP {
 
 function etatDe(surcharge: Partial<EtatSP> = {}): EtatSP {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         actifs: ['a', 'b', 'c'],
         mains: { a: [], b: [], c: [] },
@@ -578,5 +579,30 @@ describe('coup automatique', () => {
         expect(
             jeu.coupAutomatique?.(etatDe({ mains, roulette: 'b' }), 'b'),
         ).toEqual({ type: 'couleur', couleur: 'peche' });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { main: 5, limite: 15 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

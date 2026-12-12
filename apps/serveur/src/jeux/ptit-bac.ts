@@ -8,6 +8,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { LISTES } from './listes.ts';
 
@@ -22,7 +25,41 @@ export const LETTRES_BAC = [...'ABCDEFGHIJLMNOPRSTV'];
 export type EtatReponse =
     'vide' | 'hors_lettre' | 'refusee' | 'doublon' | 'valide';
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+        ],
+        defaut: MANCHES_BAC,
+    },
+    {
+        id: 'duree',
+        nom: 'Temps d’écriture',
+        choix: [
+            { valeur: 120000, nom: '2 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_ECRITURE_MS,
+    },
+    {
+        id: 'categories',
+        nom: 'Catégories',
+        choix: [
+            { valeur: 6, nom: '6' },
+            { valeur: 9, nom: '9' },
+            { valeur: 12, nom: '12' },
+        ],
+        defaut: CATEGORIES_PAR_MANCHE,
+    },
+];
+
 export interface EtatBac {
+    regles: Reglages;
     ordre: string[];
     phase: 'ecriture' | 'jugement' | 'vote' | 'resultats' | 'fini';
     manche: number;
@@ -88,7 +125,7 @@ function nouvelleManche(etat: EtatBac, alea: Alea): EtatBac {
     const categories = melanger(
         LISTES.filter((liste) => !etat.categoriesVues.includes(liste)),
         alea,
-    ).slice(0, CATEGORIES_PAR_MANCHE);
+    ).slice(0, etat.regles.categories as number);
     return {
         ...etat,
         phase: 'ecriture',
@@ -260,7 +297,7 @@ function jouer(
         }
         return {
             etat:
-                etat.manche === MANCHES_BAC
+                etat.manche === (etat.regles.manches as number)
                     ? { ...etat, phase: 'fini' }
                     : nouvelleManche(etat, alea),
         };
@@ -288,7 +325,7 @@ function attendus(etat: EtatBac): string[] {
 
 function echeance(etat: EtatBac): Echeance | null {
     const delais = {
-        ecriture: [DELAI_ECRITURE_MS, 'temps'],
+        ecriture: [etat.regles.duree as number, 'temps'],
         vote: [DELAI_VOTE_BAC_MS, 'depouiller'],
         resultats: [DELAI_RESULTATS_BAC_MS, 'suite'],
     } as const;
@@ -324,9 +361,11 @@ export const ptitBac = definirJeu<EtatBac>({
     nom: 'Le P’tit Bac',
     joueursMin: 2,
     joueursMax: 8,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'ecriture',
                 manche: 0,
@@ -360,7 +399,7 @@ export const ptitBac = definirJeu<EtatBac>({
         return {
             phase: etat.phase,
             manche: etat.manche,
-            manches: MANCHES_BAC,
+            manches: etat.regles.manches as number,
             lettre: etat.lettre,
             categories: etat.categories,
             prets: etat.prets,

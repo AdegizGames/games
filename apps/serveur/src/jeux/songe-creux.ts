@@ -6,6 +6,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 
 export const IMAGES = 84;
@@ -19,7 +22,31 @@ export const DELAIS_SONGE = {
     bilan: 20_000,
 };
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'points',
+        nom: 'Points pour gagner',
+        choix: [
+            { valeur: 20, nom: '20' },
+            { valeur: 30, nom: '30' },
+            { valeur: 40, nom: '40' },
+        ],
+        defaut: POINTS_SONGE,
+    },
+    {
+        id: 'main',
+        nom: 'Images en main',
+        choix: [
+            { valeur: 5, nom: '5' },
+            { valeur: 6, nom: '6' },
+            { valeur: 7, nom: '7' },
+        ],
+        defaut: MAIN_SONGE,
+    },
+];
+
 export interface EtatSonge {
+    regles: Reglages;
     ordre: string[];
     phase: 'recit' | 'choix' | 'vote' | 'bilan' | 'fini';
     tour: number;
@@ -133,7 +160,8 @@ function compter(etat: EtatSonge): EtatSonge {
 
 function continuer(etat: EtatSonge): EtatSonge {
     const gagne = etat.ordre.some(
-        (joueur) => (etat.points[joueur] as number) >= POINTS_SONGE,
+        (joueur) =>
+            (etat.points[joueur] as number) >= (etat.regles.points as number),
     );
     if (gagne || etat.pioche.length < etat.ordre.length) {
         return { ...etat, phase: 'fini' };
@@ -274,13 +302,15 @@ export const songeCreux = definirJeu<EtatSonge>({
     nom: 'Songe-Creux',
     joueursMin: 3,
     joueursMax: 8,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const paquet = melanger(
             Array.from({ length: IMAGES }, (_, image) => image),
             alea,
         );
         return nouveauTour(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'recit',
                 tour: 0,
@@ -289,12 +319,14 @@ export const songeCreux = definirJeu<EtatSonge>({
                     joueurs.map((joueur, rang) => [
                         joueur,
                         paquet.slice(
-                            rang * MAIN_SONGE,
-                            (rang + 1) * MAIN_SONGE,
+                            rang * (reglages.main as number),
+                            (rang + 1) * (reglages.main as number),
                         ),
                     ]),
                 ),
-                pioche: paquet.slice(joueurs.length * MAIN_SONGE),
+                pioche: paquet.slice(
+                    joueurs.length * (reglages.main as number),
+                ),
                 recit: '',
                 image: null,
                 choix: {},
@@ -332,7 +364,7 @@ export const songeCreux = definirJeu<EtatSonge>({
             votes: revele ? etat.votes : null,
             points: etat.points,
             gains: etat.gains,
-            objectif: POINTS_SONGE,
+            objectif: etat.regles.points as number,
             pioche: etat.pioche.length,
         };
     },

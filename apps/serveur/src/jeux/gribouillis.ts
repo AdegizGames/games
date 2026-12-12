@@ -7,6 +7,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { MOTS_A_DESSINER } from './mots-a-dessiner.ts';
 
@@ -27,7 +30,21 @@ export interface Trait {
     epaisseur: number;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'duree',
+        nom: 'Temps pour dessiner',
+        choix: [
+            { valeur: 60000, nom: '60 s' },
+            { valeur: 80000, nom: '80 s' },
+            { valeur: 120000, nom: '120 s' },
+        ],
+        defaut: DELAI_DESSIN_MS,
+    },
+];
+
 export interface EtatGribouillis {
+    regles: Reglages;
     ordre: string[];
     phase: 'choix' | 'dessin' | 'bilan' | 'fini';
     tour: number;
@@ -263,7 +280,7 @@ function echeance(etat: EtatGribouillis): Echeance | null {
     if (etat.phase === 'dessin') {
         return {
             cle,
-            delaiMs: DELAI_DESSIN_MS,
+            delaiMs: etat.regles.duree as number,
             joueur: ARBITRE,
             coup: { type: 'temps' },
         };
@@ -284,9 +301,11 @@ export const gribouillis = definirJeu<EtatGribouillis>({
     nom: 'Gribouillis',
     joueursMin: 3,
     joueursMax: 8,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         proposer(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'choix',
                 tour: 0,

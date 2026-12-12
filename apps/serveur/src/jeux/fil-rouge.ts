@@ -7,6 +7,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { MOTS_DU_FIL } from './mots-du-fil.ts';
 
@@ -29,7 +32,31 @@ export interface EvenementFil {
     mot?: string;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'indice',
+        nom: 'Temps pour l’indice',
+        choix: [
+            { valeur: 60000, nom: '1 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_INDICE_MS,
+    },
+    {
+        id: 'devine',
+        nom: 'Temps pour deviner',
+        choix: [
+            { valeur: 60000, nom: '1 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_DEVINE_MS,
+    },
+];
+
 export interface EtatFil {
+    regles: Reglages;
     ordre: string[];
     phase: 'equipes' | 'indice' | 'devine' | 'fini';
     equipes: Record<string, number>;
@@ -274,7 +301,10 @@ function echeance(etat: EtatFil): Echeance | null {
     }
     return {
         cle: `${etat.phase}-${String(etat.manche)}`,
-        delaiMs: etat.phase === 'indice' ? DELAI_INDICE_MS : DELAI_DEVINE_MS,
+        delaiMs:
+            etat.phase === 'indice'
+                ? (etat.regles.indice as number)
+                : (etat.regles.devine as number),
         joueur: ARBITRE,
         coup: { type: 'temps' },
     };
@@ -285,7 +315,9 @@ export const filRouge = definirJeu<EtatFil>({
     nom: 'Fil Rouge',
     joueursMin: 4,
     joueursMax: 10,
-    creer: (joueurs, alea) => ({
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        regles: reglages,
         ordre: joueurs,
         phase: 'equipes',
         ...repartir(joueurs, alea),

@@ -8,13 +8,14 @@ import {
     entreDeux as jeu,
     pointsDeLEcart,
 } from './entre-deux.ts';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { SPECTRES } from './spectres.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
 
 function etatDe(surcharge: Partial<EtatEntreDeux> = {}): EtatEntreDeux {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c', 'd'],
         phase: 'indice',
         equipes: { a: 0, b: 1, c: 0, d: 1 },
@@ -303,5 +304,30 @@ describe('coup automatique', () => {
         expect(auto('reglage')).toBeNull();
         expect(auto('pari')).toBeNull();
         expect(auto('revelation')).toEqual({ type: 'suite' });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { points: 7, reglage: 60000 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

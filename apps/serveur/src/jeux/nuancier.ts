@@ -6,6 +6,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 
 export const COLONNES = 30;
@@ -17,7 +20,31 @@ export const DELAI_INDICE_NUANCIER_MS = 90_000;
 export const DELAI_POSE_MS = 60_000;
 export const DELAI_REVELATION_NUANCIER_MS = 15_000;
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'pose',
+        nom: 'Temps pour poser un pion',
+        choix: [
+            { valeur: 30000, nom: '30 s' },
+            { valeur: 60000, nom: '60 s' },
+            { valeur: 90000, nom: '90 s' },
+        ],
+        defaut: DELAI_POSE_MS,
+    },
+    {
+        id: 'choix',
+        nom: 'Nuances proposées au donneur',
+        choix: [
+            { valeur: 2, nom: '2' },
+            { valeur: 4, nom: '4' },
+            { valeur: 6, nom: '6' },
+        ],
+        defaut: OPTIONS,
+    },
+];
+
 export interface EtatNuancier {
+    regles: Reglages;
     ordre: string[];
     phase: 'indice' | 'pose' | 'revelation' | 'fini';
     tour: number;
@@ -55,7 +82,7 @@ function nouveauTour(etat: EtatNuancier, alea: Alea): EtatNuancier {
     const options = melanger(
         Array.from({ length: NUANCES }, (_, rang) => rang),
         alea,
-    ).slice(0, OPTIONS);
+    ).slice(0, etat.regles.choix as number);
     return {
         ...etat,
         phase: 'indice',
@@ -216,7 +243,7 @@ function attendus(etat: EtatNuancier): string[] {
 function echeance(etat: EtatNuancier): Echeance | null {
     const delais = {
         indice: DELAI_INDICE_NUANCIER_MS,
-        pose: DELAI_POSE_MS,
+        pose: etat.regles.pose as number,
         revelation: DELAI_REVELATION_NUANCIER_MS,
     };
     if (etat.phase === 'fini') {
@@ -235,9 +262,11 @@ export const nuancier = definirJeu<EtatNuancier>({
     nom: 'Nuancier',
     joueursMin: 3,
     joueursMax: 10,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouveauTour(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'indice',
                 tour: 0,

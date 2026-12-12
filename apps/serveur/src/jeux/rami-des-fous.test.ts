@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Couleur } from './cartes.ts';
-import type { Alea } from './jeu.ts';
+import { type Alea, lireReglages } from './jeu.ts';
 import {
     type CarteRami,
     type Combinaison,
@@ -44,6 +44,7 @@ function combinaisonDe(...codes: string[]): Combinaison {
 
 function etatDe(surcharge: Partial<EtatRami> = {}): EtatRami {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         mains: { a: [], b: [c('2P')], c: [c('3P')] },
         pioche: [c('9K'), c('8K')],
@@ -487,5 +488,30 @@ describe('vues et coup automatique', () => {
         expect(
             jeu.coupAutomatique?.({ ...etat, mains: { a: [] } }, 'a'),
         ).toEqual({ type: 'defausser', carte: undefined });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { manches: 1, ouverture: 30 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

@@ -354,8 +354,8 @@ function Salon({ profil }: { profil: Profil }) {
                 surOuverture={setOuvert}
                 regles={regles}
                 surRegles={setRegles}
-                surJouer={(jeu) => {
-                    envoyer({ type: 'lancer', jeu });
+                surJouer={(jeu, options) => {
+                    envoyer({ type: 'lancer', jeu, options });
                 }}
             />
             {menu && (

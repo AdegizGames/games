@@ -15,7 +15,7 @@ import {
     normaliser,
     sansArticle,
 } from './abece-choc.ts';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { LISTES } from './listes.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -44,6 +44,7 @@ function action(valeur: Action): CarteAbece {
 
 function etatDe(surcharge: Partial<EtatAbece> = {}): EtatAbece {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         mains: {
             a: [lettre('A'), lettre('B')],
@@ -619,5 +620,30 @@ describe('vues et coup automatique', () => {
             type: 'voter',
             pour: true,
         });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { main: 5, manches: 1, duree: 20000 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });
