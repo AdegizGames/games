@@ -158,9 +158,21 @@ export function posesPossibles(
     return poses;
 }
 
+export interface Bilan {
+    points: number;
+    territoire: number;
+    couronnes: number;
+}
+
 export function compter(domaine: Domaine): number {
+    return bilan(domaine).points;
+}
+
+export function bilan(domaine: Domaine): Bilan {
     const vues = new Set<string>();
     let total = 0;
+    let territoire = 0;
+    let toutes = 0;
     for (const depart of Object.keys(domaine)) {
         if (vues.has(depart)) {
             continue;
@@ -185,8 +197,10 @@ export function compter(domaine: Domaine): number {
             }
         }
         total += taille * couronnes;
+        territoire = Math.max(territoire, taille);
+        toutes += couronnes;
     }
-    return total;
+    return { points: total, territoire, couronnes: toutes };
 }
 
 function dominoDe(numero: number): Domino {
@@ -376,10 +390,20 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
         if (etat.phase !== 'fini') {
             return null;
         }
-        const points = scores(etat);
-        return [...etat.ordre].sort(
-            (a, b) => (points[b] as number) - (points[a] as number),
+        const bilans = Object.fromEntries(
+            etat.ordre.map((joueur) => [
+                joueur,
+                bilan(etat.domaines[joueur] as Domaine),
+            ]),
         );
+        return [...etat.ordre].sort((a, b) => {
+            const [premier, second] = [bilans[a] as Bilan, bilans[b] as Bilan];
+            return (
+                second.points - premier.points ||
+                second.territoire - premier.territoire ||
+                second.couronnes - premier.couronnes
+            );
+        });
     },
     vuePublique: (etat) => ({
         phase: etat.phase,

@@ -6,6 +6,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 
 export const ESSAIS_MAX = 6;
@@ -21,7 +24,31 @@ export interface Essai {
     indices: Indice[];
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'essais',
+        nom: 'Essais',
+        choix: [
+            { valeur: 5, nom: '5' },
+            { valeur: 6, nom: '6' },
+            { valeur: 8, nom: '8' },
+        ],
+        defaut: ESSAIS_MAX,
+    },
+    {
+        id: 'duree',
+        nom: 'Temps par manche',
+        choix: [
+            { valeur: 120000, nom: '2 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_MANCHE_MS,
+    },
+];
+
 export interface EtatMot {
+    regles: Reglages;
     ordre: string[];
     phase: 'options' | 'devine' | 'revelation' | 'fini';
     longueur: number;
@@ -64,7 +91,7 @@ function aFini(etat: EtatMot, joueur: string): boolean {
     return (
         etat.abandons.includes(joueur) ||
         aTrouve(etat, joueur) ||
-        essaisDe(etat, joueur).length === ESSAIS_MAX
+        essaisDe(etat, joueur).length === (etat.regles.essais as number)
     );
 }
 
@@ -89,7 +116,9 @@ function conclure(etat: EtatMot): EtatMot {
         etat.ordre.map((joueur) => [
             joueur,
             aTrouve(etat, joueur)
-                ? ESSAIS_MAX + 1 - essaisDe(etat, joueur).length
+                ? (etat.regles.essais as number) +
+                  1 -
+                  essaisDe(etat, joueur).length
                 : 0,
         ]),
     );
@@ -227,7 +256,7 @@ function echeance(etat: EtatMot): Echeance | null {
     if (etat.phase === 'devine') {
         return {
             cle: `manche-${String(etat.manche)}`,
-            delaiMs: DELAI_MANCHE_MS,
+            delaiMs: etat.regles.duree as number,
             joueur: ARBITRE,
             coup: { type: 'temps' },
         };
@@ -248,7 +277,9 @@ export const motMystere = definirJeu<EtatMot>({
     nom: 'Mot Mystère',
     joueursMin: 1,
     joueursMax: 8,
-    creer: (joueurs) => ({
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        regles: reglages,
         ordre: joueurs,
         phase: 'options',
         longueur: LONGUEURS[0] as number,
@@ -281,7 +312,7 @@ export const motMystere = definirJeu<EtatMot>({
             manches: etat.manches,
             choixManches: MANCHES,
             manche: etat.manche,
-            essaisMax: ESSAIS_MAX,
+            essaisMax: etat.regles.essais as number,
             grilles: Object.fromEntries(
                 Object.entries(etat.essais).map(([joueur, essais]) => [
                     joueur,

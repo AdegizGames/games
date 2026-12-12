@@ -6,6 +6,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { SPECTRES } from './spectres.ts';
 
@@ -19,7 +22,31 @@ export const DELAI_REVELATION_ED_MS = 15_000;
 
 export type Cote = 'gauche' | 'droite';
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'points',
+        nom: 'Points pour gagner',
+        choix: [
+            { valeur: 7, nom: '7' },
+            { valeur: 10, nom: '10' },
+            { valeur: 15, nom: '15' },
+        ],
+        defaut: POINTS_POUR_GAGNER,
+    },
+    {
+        id: 'reglage',
+        nom: 'Temps pour le curseur',
+        choix: [
+            { valeur: 60000, nom: '1 min' },
+            { valeur: 120000, nom: '2 min' },
+            { valeur: 180000, nom: '3 min' },
+        ],
+        defaut: DELAI_REGLAGE_MS,
+    },
+];
+
 export interface EtatEntreDeux {
+    regles: Reglages;
     ordre: string[];
     phase: 'equipes' | 'indice' | 'reglage' | 'pari' | 'revelation' | 'fini';
     equipes: Record<string, number>;
@@ -115,7 +142,7 @@ function reveler(etat: EtatEntreDeux): EtatEntreDeux {
 function continuer(etat: EtatEntreDeux, alea: Alea): EtatEntreDeux {
     const meneuse = [0, 1].find(
         (equipe) =>
-            (etat.scores[equipe] as number) >= POINTS_POUR_GAGNER &&
+            (etat.scores[equipe] as number) >= (etat.regles.points as number) &&
             (etat.scores[equipe] as number) >
                 (etat.scores[1 - equipe] as number),
     );
@@ -241,7 +268,7 @@ function attendus(etat: EtatEntreDeux): string[] {
 function echeance(etat: EtatEntreDeux): Echeance | null {
     const delais = {
         indice: DELAI_INDICE_ED_MS,
-        reglage: DELAI_REGLAGE_MS,
+        reglage: etat.regles.reglage as number,
         pari: DELAI_PARI_MS,
         revelation: DELAI_REVELATION_ED_MS,
     };
@@ -261,11 +288,13 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
     nom: 'Entre Deux',
     joueursMin: 4,
     joueursMax: 12,
-    creer: (joueurs, alea) => ({
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        regles: reglages,
         ordre: joueurs,
         phase: 'equipes',
         equipes: repartir(joueurs, alea),
-        scores: [0, 0],
+        scores: [0, 1],
         tour: 0,
         manche: 0,
         mediums: [0, 0],
@@ -295,7 +324,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
             hote: etat.ordre[0],
             equipes: etat.equipes,
             scores: etat.scores,
-            objectif: POINTS_POUR_GAGNER,
+            objectif: etat.regles.points as number,
             tour: etat.tour,
             medium: etat.medium,
             spectre: etat.spectre,

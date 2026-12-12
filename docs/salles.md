@@ -38,6 +38,16 @@ Le jeu se choisit au téléviseur, à la télécommande, comme sur une console :
 - Favoris : `GET /api/favoris`, `PUT` et `DELETE /api/favoris/<jeu>`, par compte (table `favoris`). Le téléviseur partage ceux du compte qui l'a jumelé.
 - Médias : `apps/web/public/jeux/<jeu>.jpg` et `<jeu>.webm` (environ 4 Mo en tout, VP9, sans son), plus les vidéos des règles (environ 8 Mo). Ce sont des captures de vraies parties entre joueurs simulés sur un serveur local, à 960 × 540, enregistrées avec Playwright ; le script vit hors du dépôt, avec les joueurs simulés. Une vignette sans image garde la couleur de sa catégorie, une fiche sans vidéo garde son image. Après un changement visible d'un écran de jeu, refaire ses deux fichiers.
 
+## Son
+
+Tout le son est fabriqué par le navigateur (`apps/web/src/son.ts`, API Web Audio) : aucun fichier audio, aucune musique reprise d'ailleurs.
+
+- **Musique** : un petit séquenceur joue une ambiance par piste (`AMBIANCES`) : tempo, gamme, suite d'accords, motif de mélodie, percussions. `menu` accompagne le catalogue, et chaque jeu a la sienne (sombre et lente pour Nuit au Village, feutrée pour Poker de Cuisine, rêveuse pour Songe-Creux, etc.). Elle se tait pendant la vidéo des règles.
+- **Effets** (`effet`) : déplacement et validation dans le catalogue ; pendant une partie, `useEffetsDePartie` écoute l'état public et joue des dés quand ils changent, sinon un son propre à la catégorie du jeu (carte, pion, bulle), un tic dans les dix dernières secondes d'un compte à rebours et une fanfare au classement.
+- Le son ne joue qu'au téléviseur. Le cellulaire vibre brièvement quand c'est au joueur d'agir.
+- Musique et effets se coupent séparément dans le menu « Téléviseur de … » ; le choix est gardé dans le navigateur.
+- Un navigateur d'ordinateur ne laisse démarrer le son qu'après une première touche ou un premier clic ; la coquille du téléviseur l'autorise d'emblée.
+
 ## Plein écran au cellulaire
 
 Le cellulaire sert de manette : rien ne doit distraire de la partie.

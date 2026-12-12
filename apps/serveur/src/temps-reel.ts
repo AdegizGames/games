@@ -188,7 +188,10 @@ export function brancherTempsReel(
                 appliquer(compteId, salles.expulser(compteId, texte('joueur')));
                 break;
             case 'lancer':
-                appliquer(compteId, salles.lancer(compteId, texte('jeu')));
+                appliquer(
+                    compteId,
+                    salles.lancer(compteId, texte('jeu'), message.options),
+                );
                 break;
             case 'coup':
                 appliquer(compteId, salles.jouer(compteId, message.coup));

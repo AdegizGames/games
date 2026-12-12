@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAI_INDICE_NUANCIER_MS,
     DELAI_POSE_MS,
@@ -16,6 +16,7 @@ const TEMPS = { type: 'temps' };
 
 function etatDe(surcharge: Partial<EtatNuancier> = {}): EtatNuancier {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         phase: 'pose',
         tour: 1,
@@ -286,5 +287,30 @@ describe('coup automatique', () => {
         expect(auto({ phase: 'indice', etape: 2 })).toEqual({ type: 'passer' });
         expect(auto({ phase: 'indice', etape: 1 })).toBeNull();
         expect(auto({ phase: 'pose' })).toBeNull();
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { pose: 30000, choix: 2 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

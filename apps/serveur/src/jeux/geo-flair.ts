@@ -5,6 +5,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { LIEUX } from './lieux.ts';
 import { RUES, type Rue } from './rues.ts';
@@ -26,7 +29,31 @@ export type ModeGeo = 'photos' | 'rues';
 
 const LISTES: Record<ModeGeo, Rue[]> = { photos: LIEUX, rues: RUES };
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+            { valeur: 10, nom: '10' },
+        ],
+        defaut: MANCHES_GEO,
+    },
+    {
+        id: 'rythme',
+        nom: 'Temps pour deviner',
+        choix: [
+            { valeur: 50, nom: 'Court' },
+            { valeur: 100, nom: 'Normal' },
+            { valeur: 200, nom: 'Long' },
+        ],
+        defaut: 100,
+    },
+];
+
 export interface EtatGeo {
+    regles: Reglages;
     mode: ModeGeo;
     ordre: string[];
     phase: 'devine' | 'revelation' | 'fini';
@@ -108,7 +135,7 @@ function jouer(
         return { erreur: 'partie_terminee' };
     }
     const suivante = () =>
-        etat.manche === MANCHES_GEO
+        etat.manche === (etat.regles.manches as number)
             ? { ...etat, phase: 'fini' as const }
             : nouvelleManche(etat, alea);
     if (joueur === ARBITRE) {
@@ -168,7 +195,8 @@ function echeance(etat: EtatGeo): Echeance | null {
         cle: `${etat.phase}-${String(etat.manche)}`,
         delaiMs:
             etat.phase === 'devine'
-                ? DELAIS_DEVINE[etat.mode]
+                ? (DELAIS_DEVINE[etat.mode] * (etat.regles.rythme as number)) /
+                  100
                 : DELAI_REVELATION_GEO_MS,
         joueur: ARBITRE,
         coup: { type: 'temps' },
@@ -181,10 +209,12 @@ const definir = (mode: ModeGeo) =>
         nom: 'Géo-Flair',
         joueursMin: 1,
         joueursMax: 8,
-        creer: (joueurs, alea) =>
+        options: REGLAGES,
+        creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
             nouvelleManche(
                 {
                     mode,
+                    regles: reglages,
                     ordre: joueurs,
                     phase: 'devine',
                     manche: 0,
@@ -214,7 +244,7 @@ const definir = (mode: ModeGeo) =>
             return {
                 phase: etat.phase,
                 manche: etat.manche,
-                manches: MANCHES_GEO,
+                manches: etat.regles.manches as number,
                 mode: etat.mode,
                 photo: etat.mode === 'photos' ? etat.lieu : null,
                 rue:

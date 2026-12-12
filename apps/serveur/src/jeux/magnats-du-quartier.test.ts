@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Alea } from './jeu.ts';
+import { type Alea, lireReglages } from './jeu.ts';
 import {
     CASES,
     EFFETS,
@@ -30,6 +30,7 @@ const tous = <Valeur>(indices: number[], valeur: Valeur) =>
 
 function etatDe(surcharge: Partial<EtatMagnats> = {}): EtatMagnats {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         argent: { a: 1500, b: 1500, c: 1500 },
         positions: { a: 0, b: 0, c: 0 },
@@ -1200,5 +1201,30 @@ describe('les vues et les coups automatiques', () => {
             case: 1,
         });
         expect(auto(dette)).toEqual({ type: 'faillite' });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { capital: 1000, salaire: 100 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

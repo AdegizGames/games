@@ -275,7 +275,7 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 
 Un lieu à reconnaître, et une carte du monde sur chaque cellulaire : à chacun d'y planter son épingle le plus près possible. 1 à 8 joueurs, cinq manches. Le jeu a deux modes, choisis par le serveur au démarrage (`jeuxOfferts` dans `apps/serveur/src/app.ts`) :
 
-- **Rues** (`geoFlairRues`), quand `GOOGLE_MAPS_CLE` est définie : à la demande d'Ariane, on explore le lieu en Street View. Le téléviseur montre le panorama, qui tourne lentement ; chaque cellulaire a le sien, où l'on regarde autour et où l'on avance de proche en proche, puis passe à la carte pour répondre. 120 secondes par manche. Les points de départ sont dans `apps/serveur/src/jeux/rues.ts` (133 lieux) : l'écran cherche le panorama officiel de Google le plus proche, à 3 km au plus, sans noms de rues ni adresse. Les 133 points ont été vérifiés un à un le 2026-12-11 ; en ajouter demande la même vérification. Les points sont comptés depuis le point de départ.
+- **Rues** (`geoFlairRues`), quand `GOOGLE_MAPS_CLE` est définie : à la demande d'Ariane, on explore le lieu en Street View. Le téléviseur montre le panorama, qui tourne lentement ; chaque cellulaire a le sien, où l'on regarde autour et où l'on avance de proche en proche, puis passe à la carte pour répondre. 120 secondes par manche. Les points de départ sont dans `apps/serveur/src/jeux/rues.ts` (133 lieux) : l'écran cherche le panorama officiel de Google le plus proche, à 3 km au plus, sans noms de rues ni adresse. Les 133 points ont été vérifiés un à un le 2026-12-11 ; en ajouter demande la même vérification. Les points sont comptés depuis le point de départ. Dans ce mode, l'épingle se plante sur une vraie carte Google, qu'on déplace et qu'on agrandit avec les doigts (`CarteGoogle`), et le résultat s'affiche sur la même carte ; si Google ne répond pas, la carte dessinée du mode photos prend le relais. Chaque carte affichée compte, comme chaque panorama, dans la facturation de Google.
 - **Photos** (`geoFlair`), sans clé : une photo d'un lieu célèbre au téléviseur. 60 secondes par manche.
 
 En mode rues, les écrans reçoivent les coordonnées du point de départ pour charger le panorama : un joueur qui lit le trafic de son navigateur peut donc tricher. C'est accepté pour un jeu entre amis.
@@ -350,3 +350,53 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
+
+## Réglages d'une partie
+
+Un jeu peut déclarer des réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Le téléviseur les affiche sur la fiche du jeu, à la place du résumé en trois étapes (qui reste dans « Lire les règles ») ; la touche OK fait défiler les choix, et « Jouer » les envoie avec `lancer`. Le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`.
+
+| Jeu                  | Réglages                                                                       |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots |
+| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                |
+| Mot Mystère          | essais, temps par manche                                                       |
+| Gribouillis          | temps pour dessiner                                                            |
+| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                             |
+| Fil Rouge            | temps pour l'indice, temps pour deviner                                        |
+| Entre Deux           | points pour gagner, temps pour le curseur                                      |
+| Nuancier             | temps pour poser, nuances proposées au donneur                                 |
+| Songe-Creux          | points pour gagner, images en main                                             |
+| Géo-Flair            | manches, temps pour deviner                                                    |
+| Sans Pitié           | cartes au départ, seuil d'élimination                                          |
+| Rami des Fous        | manches, points pour ouvrir                                                    |
+| Trou de Cul          | manches                                                                        |
+| Poker de Cuisine     | jetons au départ, rythme des blindes                                           |
+| Magnats du Quartier  | argent au départ, salaire                                                      |
+| Havre                | points pour gagner                                                             |
+| Serpents et Échelles | arrivée par lancer exact ou dépassement permis                                 |
+
+Tuiles et Lettres, Nuit au Village, Courtepointe et Panique au Chalet n'ont pas encore de réglages.
+
+Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.
+
+## Relecture de fidélité (décembre 2026)
+
+Les 21 jeux ont été relus contre les règles des jeux dont ils reprennent le fonctionnement. Corrigé à cette occasion :
+
+- **Courtepointe** : une égalité se départage par le plus grand territoire, puis par le nombre de couronnes.
+- **Entre Deux** : l’équipe qui joue en second commence avec un point.
+- **Fil Rouge** : un indice « 0 » ou « ∞ » laisse deviner autant de mots que l’équipe le veut.
+- **Le P’tit Bac** : une réponse de plusieurs mots rapporte un point par mot qui commence par la lettre.
+- **Songe-Creux** : à trois joueurs, la main est de sept images et chacun en pose deux.
+- **Secoue-Lettres** : la grille 4 × 4 utilise chacun des seize dés une seule fois.
+
+Écarts connus qui restent à corriger :
+
+- **Panique au Chalet** : les joueurs n’incarnent pas un suspect, et le pion du suspect nommé n’est pas amené dans la pièce.
+- **Magnats du Quartier** : vendre un hôtel est refusé quand la banque manque de maisons ; les échanges ne se proposent qu’à son tour et sans les laissez-passer.
+- **Poker de Cuisine** : un tapis inférieur à une relance complète rouvre les enchères.
+- **Sans Pitié** : pas d’annonce à la dernière carte ni de pénalité.
+- **Rami des Fous** : le fou se place toujours en haut d’une suite.
+- **Nuancier** : les pions se posent tous en même temps, pas chacun son tour.
+- **Gribouillis** : aucune lettre du mot n’est dévoilée au fil du temps.
+- Le premier joueur est le premier arrivé dans la salle, pas tiré au sort.

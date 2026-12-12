@@ -3,6 +3,8 @@ import { type Profil, api } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
 import { CodeQr } from '../qr';
+import { FICHES } from '../jeux/catalogue';
+import { useEffetsDePartie, useReglagesDuSon, useSon } from '../son';
 import { type SalleEnPartie, useSalle } from '../temps-reel';
 import {
     BoutonTele,
@@ -138,6 +140,12 @@ function Partie({
 }) {
     const jeu = ECRANS_DE_JEU[salle.partie.jeu];
     const { classement } = salle.partie;
+    useEffetsDePartie(
+        salle.partie.publique,
+        FICHES[salle.partie.jeu]?.categorie ?? 'ambiance',
+        salle.partie.resteMs,
+        classement !== null,
+    );
     return (
         <main class="flex h-dvh flex-col gap-6 overflow-hidden p-8">
             <header class="flex items-baseline justify-between gap-8">
@@ -180,6 +188,8 @@ function Salon({ profil }: { profil: Profil }) {
     const [arret, setArret] = useState(false);
     const [menu, setMenu] = useState(false);
     const partie = salle?.partie ?? null;
+    const son = useReglagesDuSon();
+    useSon(regles === 'video' ? null : (partie?.jeu ?? 'menu'));
     const enJeu = partie !== null;
     const fini = partie?.classement != null;
 
@@ -344,8 +354,8 @@ function Salon({ profil }: { profil: Profil }) {
                 surOuverture={setOuvert}
                 regles={regles}
                 surRegles={setRegles}
-                surJouer={(jeu) => {
-                    envoyer({ type: 'lancer', jeu });
+                surJouer={(jeu, options) => {
+                    envoyer({ type: 'lancer', jeu, options });
                 }}
             />
             {menu && (
@@ -357,6 +367,20 @@ function Salon({ profil }: { profil: Profil }) {
                         }}
                     >
                         Retour aux jeux
+                    </BoutonTele>
+                    <BoutonTele
+                        surClic={() => {
+                            son.basculer('musique');
+                        }}
+                    >
+                        Musique : {son.musiqueActive ? 'oui' : 'non'}
+                    </BoutonTele>
+                    <BoutonTele
+                        surClic={() => {
+                            son.basculer('effets');
+                        }}
+                    >
+                        Effets sonores : {son.effetsActifs ? 'oui' : 'non'}
                     </BoutonTele>
                     <BoutonTele surClic={() => void deconnecter()}>
                         Déconnecter ce téléviseur

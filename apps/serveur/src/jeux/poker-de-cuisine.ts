@@ -1,5 +1,13 @@
 import { type Carte, COULEURS, creerPaquet, melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export const JETONS_DEPART = 1000;
 export const PETITE_BLINDE = 10;
@@ -15,7 +23,31 @@ export interface ResultatMain {
     montrees: Record<string, { cartes: Carte[]; categorie: number }>;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'jetons',
+        nom: 'Jetons au départ',
+        choix: [
+            { valeur: 500, nom: '500' },
+            { valeur: 1000, nom: '1000' },
+            { valeur: 2000, nom: '2000' },
+        ],
+        defaut: JETONS_DEPART,
+    },
+    {
+        id: 'niveau',
+        nom: 'Les blindes doublent toutes les',
+        choix: [
+            { valeur: 3, nom: '3 mains' },
+            { valeur: 5, nom: '5 mains' },
+            { valeur: 10, nom: '10 mains' },
+        ],
+        defaut: MAINS_PAR_NIVEAU,
+    },
+];
+
 export interface EtatPoker {
+    regles: Reglages;
     ordre: string[];
     jetons: Record<string, number>;
     elimines: string[];
@@ -115,9 +147,11 @@ export function comparer(a: number[], b: number[]): number {
     return 0;
 }
 
-export function blindes(main: number): { petite: number; grosse: number } {
-    const petite =
-        PETITE_BLINDE * 2 ** Math.floor((main - 1) / MAINS_PAR_NIVEAU);
+export function blindes(
+    main: number,
+    niveau = MAINS_PAR_NIVEAU,
+): { petite: number; grosse: number } {
+    const petite = PETITE_BLINDE * 2 ** Math.floor((main - 1) / niveau);
     return { petite, grosse: petite * 2 };
 }
 
@@ -125,7 +159,9 @@ function de(table: Record<string, number>, joueur: string): number {
     return table[joueur] as number;
 }
 
-function enLice(etat: Pick<EtatPoker, 'ordre' | 'elimines'>): string[] {
+function enLice(
+    etat: Pick<EtatPoker, 'regles' | 'ordre' | 'elimines'>,
+): string[] {
     return etat.ordre.filter((joueur) => !etat.elimines.includes(joueur));
 }
 
@@ -243,7 +279,7 @@ function poursuivre(etat: EtatPoker, depuis: string): EtatPoker {
                 enLice(etat).map((joueur) => [joueur, 0]),
             ),
             miseCourante: 0,
-            relanceMin: blindes(etat.main).grosse,
+            relanceMin: blindes(etat.main, etat.regles.niveau as number).grosse,
             ontParle: [],
         },
         etat.donneur,
@@ -251,12 +287,15 @@ function poursuivre(etat: EtatPoker, depuis: string): EtatPoker {
 }
 
 function donner(
-    base: Pick<EtatPoker, 'ordre' | 'jetons' | 'elimines' | 'donneur' | 'main'>,
+    base: Pick<
+        EtatPoker,
+        'regles' | 'ordre' | 'jetons' | 'elimines' | 'donneur' | 'main'
+    >,
     alea: Alea,
 ): EtatPoker {
     const vivants = enLice(base);
     const paquet = melanger(creerPaquet(), alea);
-    const { petite, grosse } = blindes(base.main);
+    const { petite, grosse } = blindes(base.main, base.regles.niveau as number);
     const petit =
         vivants.length === 2
             ? base.donneur
@@ -410,6 +449,7 @@ function jouer(
         return {
             etat: donner(
                 {
+                    regles: etat.regles,
                     ordre: etat.ordre,
                     jetons: etat.jetons,
                     elimines: etat.elimines,
@@ -438,12 +478,17 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
     nom: 'Poker de Cuisine',
     joueursMin: 2,
     joueursMax: 8,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         donner(
             {
+                regles: reglages,
                 ordre: joueurs,
                 jetons: Object.fromEntries(
-                    joueurs.map((joueur) => [joueur, JETONS_DEPART]),
+                    joueurs.map((joueur) => [
+                        joueur,
+                        reglages.jetons as number,
+                    ]),
                 ),
                 elimines: [],
                 donneur: joueurs[0] as string,
@@ -460,7 +505,7 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
     vuePublique: (etat) => ({
         phase: etat.phase,
         main: etat.main,
-        blindes: blindes(etat.main),
+        blindes: blindes(etat.main, etat.regles.niveau as number),
         donneur: etat.donneur,
         tour: etat.tour,
         communes: etat.communes,

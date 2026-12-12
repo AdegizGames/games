@@ -83,9 +83,20 @@ const jeuChrono = definirJeu<EtatChrono>({
     nom: 'Jeu chronométré',
     joueursMin: 1,
     joueursMax: 2,
-    creer: (joueurs) => ({
+    options: [
+        {
+            id: 'depart',
+            nom: 'Manche de départ',
+            choix: [
+                { valeur: 1, nom: 'Première' },
+                { valeur: 3, nom: 'Troisième' },
+            ],
+            defaut: 1,
+        },
+    ],
+    creer: (joueurs, _alea, reglages) => ({
         ordre: joueurs,
-        manche: 1,
+        manche: reglages?.depart ?? 1,
         coups: 0,
         attente: false,
         verdicts: undefined,
@@ -235,18 +246,36 @@ describe('aides', () => {
 
     it('liste les jeux offerts', () => {
         expect(creerSalles().salles.catalogue()).toEqual([
-            { id: 'factice', nom: 'Jeu factice', joueursMin: 2, joueursMax: 3 },
+            {
+                id: 'factice',
+                nom: 'Jeu factice',
+                joueursMin: 2,
+                joueursMax: 3,
+                options: [],
+            },
             {
                 id: 'sans-automate',
                 nom: 'Jeu sans automate',
                 joueursMin: 1,
                 joueursMax: 2,
+                options: [],
             },
             {
                 id: 'chrono',
                 nom: 'Jeu chronométré',
                 joueursMin: 1,
                 joueursMax: 2,
+                options: [
+                    {
+                        id: 'depart',
+                        nom: 'Manche de départ',
+                        choix: [
+                            { valeur: 1, nom: 'Première' },
+                            { valeur: 3, nom: 'Troisième' },
+                        ],
+                        defaut: 1,
+                    },
+                ],
             },
         ]);
     });
@@ -489,6 +518,22 @@ describe('connexions', () => {
         minuteries[0]?.action();
         expect(fermees).toEqual([salle]);
         expect(salles.position('ines')).toBeNull();
+    });
+});
+
+describe('réglages d’une partie', () => {
+    const mancheAvec = (options?: unknown) => {
+        const { salles } = salon(['ines']);
+        const { salle } = reussite(salles.lancer('tele', 'chrono', options));
+        return (salle.partie?.etat as EtatChrono).manche;
+    };
+
+    it('applique les choix permis et garde la valeur par défaut sinon', () => {
+        expect(mancheAvec()).toBe(1);
+        expect(mancheAvec({ depart: 3 })).toBe(3);
+        expect(mancheAvec({ depart: 7 })).toBe(1);
+        expect(mancheAvec({ depart: '3' })).toBe(1);
+        expect(mancheAvec('n’importe quoi')).toBe(1);
     });
 });
 

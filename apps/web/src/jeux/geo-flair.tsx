@@ -3,7 +3,7 @@ import type { PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
 import { TERRES } from './monde';
-import { Rue } from './rue';
+import { CarteGoogle, Rue } from './rue';
 
 interface Position {
     lat: number;
@@ -174,7 +174,20 @@ export function EcranGeo({ salle }: PropsEcran) {
                 )}
                 {vue.lieu && (
                     <div class="min-w-0 flex-1">
-                        <Carte cadrage={MONDE} epingles={epingles} />
+                        {vue.rue ? (
+                            <CarteGoogle
+                                epingles={epingles}
+                                classe="h-[27rem] w-full rounded-2xl"
+                                repli={
+                                    <Carte
+                                        cadrage={MONDE}
+                                        epingles={epingles}
+                                    />
+                                }
+                            />
+                        ) : (
+                            <Carte cadrage={MONDE} epingles={epingles} />
+                        )}
                     </div>
                 )}
                 {!vue.lieu && (
@@ -279,9 +292,37 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
         />
     );
     const explore = vue.rue !== null && !surCarte;
+    const vueDuMonde = (
+        <Bouton
+            variante="discret"
+            desactive={cadrage.zoom === 1}
+            surClic={() => {
+                setCadrage(MONDE);
+            }}
+        >
+            Vue du monde
+        </Bouton>
+    );
+    const carteSimple = (
+        <Carte
+            cadrage={cadrage}
+            epingles={choix ? [{ ...choix, couleur: '#2b59ff' }] : []}
+            surTouche={(position) => {
+                setChoix(position);
+                setCadrage({
+                    ...position,
+                    zoom: Math.min(ZOOM_MAX, cadrage.zoom * 2),
+                });
+            }}
+        />
+    );
 
     if (vue.lieu) {
         const reponse = vue.reponses?.[id];
+        const pins = [
+            ...(reponse ? [{ ...reponse, couleur: '#2b59ff' }] : []),
+            { ...vue.lieu, couleur: '#ff5c8a', cible: true },
+        ];
         return (
             <Cadre>
                 {entete}
@@ -292,15 +333,15 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                         : 'Tu n’as pas répondu.'}
                 </p>
                 {photo}
-                <Carte
-                    cadrage={MONDE}
-                    epingles={[
-                        ...(reponse
-                            ? [{ ...reponse, couleur: '#2b59ff' }]
-                            : []),
-                        { ...vue.lieu, couleur: '#ff5c8a', cible: true },
-                    ]}
-                />
+                {vue.rue ? (
+                    <CarteGoogle
+                        epingles={pins}
+                        classe="h-80 w-full rounded-xl"
+                        repli={<Carte cadrage={MONDE} epingles={pins} />}
+                    />
+                ) : (
+                    <Carte cadrage={MONDE} epingles={pins} />
+                )}
                 <p class="text-xs text-ardoise">
                     <Credit lieu={vue.lieu} />
                 </p>
@@ -341,17 +382,40 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
             <p class="font-semibold">
                 {explore
                     ? 'Explore : glisse pour regarder autour, touche les flèches pour avancer.'
-                    : 'Touche la carte pour placer ton épingle : chaque touche rapproche la vue.'}
+                    : vue.rue
+                      ? 'Déplace et agrandis la carte, puis touche l’endroit pour y planter ton épingle.'
+                      : 'Touche la carte pour placer ton épingle : chaque touche rapproche la vue.'}
             </p>
             {photo}
             {vue.rue && (
-                <div class={explore ? '' : 'hidden'}>
-                    <Rue
-                        lat={vue.rue.lat}
-                        lon={vue.rue.lon}
-                        interactif
-                        classe="h-96 w-full rounded-xl"
-                    />
+                <div class="relative h-96 w-full">
+                    <div
+                        class={`absolute inset-0 ${explore ? '' : 'invisible'}`}
+                    >
+                        <Rue
+                            lat={vue.rue.lat}
+                            lon={vue.rue.lon}
+                            interactif
+                            classe="h-full w-full rounded-xl"
+                        />
+                    </div>
+                    <div
+                        class={`absolute inset-0 ${explore ? 'invisible' : ''}`}
+                    >
+                        <CarteGoogle
+                            epingles={
+                                choix ? [{ ...choix, couleur: '#2b59ff' }] : []
+                            }
+                            surTouche={setChoix}
+                            classe="h-full w-full rounded-xl"
+                            repli={
+                                <div class="flex h-full flex-col gap-2 overflow-auto">
+                                    {carteSimple}
+                                    {vueDuMonde}
+                                </div>
+                            }
+                        />
+                    </div>
                 </div>
             )}
             {vue.rue && (
@@ -364,30 +428,10 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                     {explore ? 'Placer mon épingle' : 'Retourner explorer'}
                 </Bouton>
             )}
-            {!explore && (
-                <Carte
-                    cadrage={cadrage}
-                    epingles={choix ? [{ ...choix, couleur: '#2b59ff' }] : []}
-                    surTouche={(position) => {
-                        setChoix(position);
-                        setCadrage({
-                            ...position,
-                            zoom: Math.min(ZOOM_MAX, cadrage.zoom * 2),
-                        });
-                    }}
-                />
-            )}
+            {!explore && !vue.rue && carteSimple}
             {!explore && (
                 <div class="flex gap-2">
-                    <Bouton
-                        variante="discret"
-                        desactive={cadrage.zoom === 1}
-                        surClic={() => {
-                            setCadrage(MONDE);
-                        }}
-                    >
-                        Vue du monde
-                    </Bouton>
+                    {!vue.rue && vueDuMonde}
                     <div class="flex flex-1 flex-col">
                         <Bouton
                             desactive={choix === null}

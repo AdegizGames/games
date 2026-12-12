@@ -6,6 +6,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 
 export const IMAGES = 84;
@@ -19,7 +22,31 @@ export const DELAIS_SONGE = {
     bilan: 20_000,
 };
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'points',
+        nom: 'Points pour gagner',
+        choix: [
+            { valeur: 20, nom: '20' },
+            { valeur: 30, nom: '30' },
+            { valeur: 40, nom: '40' },
+        ],
+        defaut: POINTS_SONGE,
+    },
+    {
+        id: 'main',
+        nom: 'Images en main',
+        choix: [
+            { valeur: 5, nom: '5' },
+            { valeur: 6, nom: '6' },
+            { valeur: 7, nom: '7' },
+        ],
+        defaut: MAIN_SONGE,
+    },
+];
+
 export interface EtatSonge {
+    regles: Reglages;
     ordre: string[];
     phase: 'recit' | 'choix' | 'vote' | 'bilan' | 'fini';
     tour: number;
@@ -30,9 +57,26 @@ export interface EtatSonge {
     image: number | null;
     choix: Record<string, number>;
     table: number[];
+    seconds: Record<string, number>;
     votes: Record<string, number>;
     points: Record<string, number>;
     gains: Record<string, number>;
+}
+
+function aTrois(etat: Pick<EtatSonge, 'ordre'>): boolean {
+    return etat.ordre.length === 3;
+}
+
+function tailleDeMain(etat: EtatSonge): number {
+    return (etat.regles.main as number) + (aTrois(etat) ? 1 : 0);
+}
+
+function aFini(etat: EtatSonge, joueur: string): boolean {
+    return joueur in (aTrois(etat) ? etat.seconds : etat.choix);
+}
+
+function estDe(etat: EtatSonge, joueur: string, image: number): boolean {
+    return etat.choix[joueur] === image || etat.seconds[joueur] === image;
 }
 
 function mainDe(etat: EtatSonge, joueur: string): number[] {
@@ -57,6 +101,7 @@ function nouveauTour(etat: EtatSonge, conteur: string): EtatSonge {
         recit: '',
         image: null,
         choix: {},
+        seconds: {},
         table: [],
         votes: {},
         gains: {},
@@ -78,7 +123,11 @@ function devoiler(etat: EtatSonge, alea: Alea): EtatSonge {
         ...etat,
         phase: 'vote',
         table: melanger(
-            [etat.image as number, ...Object.values(etat.choix)],
+            [
+                etat.image as number,
+                ...Object.values(etat.choix),
+                ...Object.values(etat.seconds),
+            ],
             alea,
         ),
     };
@@ -90,11 +139,12 @@ function proposer(
     image: number,
     alea: Alea,
 ): EtatSonge {
-    const propose = {
-        ...retirer(etat, joueur, image),
-        choix: { ...etat.choix, [joueur]: image },
-    };
-    return Object.keys(propose.choix).length === etat.ordre.length - 1
+    const retire = retirer(etat, joueur, image);
+    const propose =
+        joueur in etat.choix
+            ? { ...retire, seconds: { ...etat.seconds, [joueur]: image } }
+            : { ...retire, choix: { ...etat.choix, [joueur]: image } };
+    return autres(propose).every((autre) => aFini(propose, autre))
         ? devoiler(propose, alea)
         : propose;
 }
@@ -107,8 +157,8 @@ function compter(etat: EtatSonge): EtatSonge {
     const partage = trouveurs.length > 0 && trouveurs.length < devineurs.length;
     const gains = Object.fromEntries(
         devineurs.map((joueur) => {
-            const voix = Object.values(etat.votes).filter(
-                (image) => image === etat.choix[joueur],
+            const voix = Object.values(etat.votes).filter((image) =>
+                estDe(etat, joueur, image),
             ).length;
             const base = partage ? (trouveurs.includes(joueur) ? 3 : 0) : 2;
             return [joueur, base + Math.min(3, voix)];
@@ -133,22 +183,29 @@ function compter(etat: EtatSonge): EtatSonge {
 
 function continuer(etat: EtatSonge): EtatSonge {
     const gagne = etat.ordre.some(
-        (joueur) => (etat.points[joueur] as number) >= POINTS_SONGE,
+        (joueur) =>
+            (etat.points[joueur] as number) >= (etat.regles.points as number),
     );
-    if (gagne || etat.pioche.length < etat.ordre.length) {
+    const manques = etat.ordre.map(
+        (joueur) => tailleDeMain(etat) - mainDe(etat, joueur).length,
+    );
+    const besoin = manques.reduce((total, manque) => total + manque, 0);
+    if (gagne || etat.pioche.length < besoin) {
         return { ...etat, phase: 'fini' };
     }
+    let pris = 0;
+    const mains = Object.fromEntries(
+        etat.ordre.map((joueur, rang) => {
+            const debut = pris;
+            pris += manques[rang] as number;
+            return [
+                joueur,
+                [...mainDe(etat, joueur), ...etat.pioche.slice(debut, pris)],
+            ];
+        }),
+    );
     return nouveauTour(
-        {
-            ...etat,
-            pioche: etat.pioche.slice(etat.ordre.length),
-            mains: Object.fromEntries(
-                etat.ordre.map((joueur, rang) => [
-                    joueur,
-                    [...mainDe(etat, joueur), etat.pioche[rang] as number],
-                ]),
-            ),
-        },
+        { ...etat, pioche: etat.pioche.slice(besoin), mains },
         suivantDe(etat),
     );
 }
@@ -166,14 +223,16 @@ function jouerEnArbitre(
     }
     if (etat.phase === 'choix') {
         return {
-            etat: attendus(etat).reduce(
+            etat: [...attendus(etat), ...attendus(etat)].reduce(
                 (courant, joueur) =>
-                    proposer(
-                        courant,
-                        joueur,
-                        mainDe(courant, joueur)[0] as number,
-                        alea,
-                    ),
+                    courant.phase === 'choix' && !aFini(courant, joueur)
+                        ? proposer(
+                              courant,
+                              joueur,
+                              mainDe(courant, joueur)[0] as number,
+                              alea,
+                          )
+                        : courant,
                 etat,
             ),
         };
@@ -207,7 +266,7 @@ function jouer(
         if (
             type !== 'voter' ||
             !etat.table.includes(image as number) ||
-            image === etat.choix[joueur]
+            estDe(etat, joueur, image as number)
         ) {
             return { erreur: 'coup_invalide' };
         }
@@ -249,7 +308,7 @@ function attendus(etat: EtatSonge): string[] {
         return [etat.conteur];
     }
     if (etat.phase === 'choix') {
-        return autres(etat).filter((joueur) => !(joueur in etat.choix));
+        return autres(etat).filter((joueur) => !aFini(etat, joueur));
     }
     if (etat.phase === 'vote') {
         return autres(etat).filter((joueur) => !(joueur in etat.votes));
@@ -274,13 +333,16 @@ export const songeCreux = definirJeu<EtatSonge>({
     nom: 'Songe-Creux',
     joueursMin: 3,
     joueursMax: 8,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
+        const main = (reglages.main as number) + (joueurs.length === 3 ? 1 : 0);
         const paquet = melanger(
             Array.from({ length: IMAGES }, (_, image) => image),
             alea,
         );
         return nouveauTour(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'recit',
                 tour: 0,
@@ -288,16 +350,14 @@ export const songeCreux = definirJeu<EtatSonge>({
                 mains: Object.fromEntries(
                     joueurs.map((joueur, rang) => [
                         joueur,
-                        paquet.slice(
-                            rang * MAIN_SONGE,
-                            (rang + 1) * MAIN_SONGE,
-                        ),
+                        paquet.slice(rang * main, (rang + 1) * main),
                     ]),
                 ),
-                pioche: paquet.slice(joueurs.length * MAIN_SONGE),
+                pioche: paquet.slice(joueurs.length * main),
                 recit: '',
                 image: null,
                 choix: {},
+                seconds: {},
                 table: [],
                 votes: {},
                 points: Object.fromEntries(
@@ -325,14 +385,15 @@ export const songeCreux = definirJeu<EtatSonge>({
             conteur: etat.conteur,
             recit: etat.recit,
             table: etat.table,
-            proposes: Object.keys(etat.choix),
+            proposes: autres(etat).filter((joueur) => aFini(etat, joueur)),
             votants: Object.keys(etat.votes),
             image: revele ? etat.image : null,
             auteurs: revele ? etat.choix : null,
+            seconds: revele ? etat.seconds : null,
             votes: revele ? etat.votes : null,
             points: etat.points,
             gains: etat.gains,
-            objectif: POINTS_SONGE,
+            objectif: etat.regles.points as number,
             pioche: etat.pioche.length,
         };
     },
@@ -340,6 +401,7 @@ export const songeCreux = definirJeu<EtatSonge>({
         main: etat.mains[joueur] ?? [],
         mienne:
             joueur === etat.conteur ? etat.image : (etat.choix[joueur] ?? null),
+        seconde: etat.seconds[joueur] ?? null,
     }),
     coupAutomatique: (etat) =>
         etat.phase === 'bilan' ? { type: 'suite' } : null,

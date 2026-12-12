@@ -25,12 +25,22 @@ interface VuePrivee {
 }
 
 function Grille({ lettres, grande }: { lettres: string[]; grande: boolean }) {
+    const large = lettres.length > 16;
+    const taille = grande
+        ? large
+            ? 'h-20 w-20 rounded-2xl text-5xl'
+            : 'h-24 w-24 rounded-2xl text-6xl'
+        : large
+          ? 'h-12 w-12 rounded-xl text-2xl'
+          : 'h-14 w-14 rounded-xl text-3xl';
     return (
-        <div class={`grid grid-cols-4 ${grande ? 'gap-3' : 'gap-2'}`}>
+        <div
+            class={`grid ${large ? 'grid-cols-5' : 'grid-cols-4'} ${grande ? 'gap-3' : 'gap-2'}`}
+        >
             {lettres.map((lettre, rang) => (
                 <span
                     key={rang}
-                    class={`flex items-center justify-center border-2 border-[#0f2240] bg-white font-titre font-extrabold text-[#0f2240] ${grande ? 'h-24 w-24 rounded-2xl text-6xl' : 'h-14 w-14 rounded-xl text-3xl'}`}
+                    class={`flex items-center justify-center border-2 border-[#0f2240] bg-white font-titre font-extrabold text-[#0f2240] ${taille}`}
                 >
                     {lettre}
                 </span>

@@ -11,7 +11,7 @@ import {
     geoFlairRues,
     pointsPour,
 } from './geo-flair.ts';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { LIEUX } from './lieux.ts';
 import { RUES } from './rues.ts';
 
@@ -21,6 +21,7 @@ const PREMIER = LIEUX[0] as (typeof LIEUX)[number];
 
 function etatDe(surcharge: Partial<EtatGeo> = {}): EtatGeo {
     return {
+        regles: lireReglages(jeu.options, null),
         mode: 'photos',
         ordre: ['a', 'b'],
         phase: 'devine',
@@ -242,5 +243,30 @@ describe('mode rues', () => {
             ALEA_FIXE,
         );
         expect((tour as { etat: EtatGeo }).etat.points.a).toBe(POINTS_MAX);
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { manches: 3 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

@@ -7,6 +7,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { MOTS_DU_FIL } from './mots-du-fil.ts';
 
@@ -17,6 +20,12 @@ export const DELAI_INDICE_MS = 180_000;
 export const DELAI_DEVINE_MS = 180_000;
 export const INDICE_MAX = 25;
 export const MOT_COURT = 4;
+
+export const ILLIMITE = 10;
+
+export function sansLimite(nombre: number): boolean {
+    return nombre === 0 || nombre === ILLIMITE;
+}
 
 export interface Indice {
     mot: string;
@@ -29,7 +38,31 @@ export interface EvenementFil {
     mot?: string;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'indice',
+        nom: 'Temps pour l’indice',
+        choix: [
+            { valeur: 60000, nom: '1 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_INDICE_MS,
+    },
+    {
+        id: 'devine',
+        nom: 'Temps pour deviner',
+        choix: [
+            { valeur: 60000, nom: '1 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_DEVINE_MS,
+    },
+];
+
 export interface EtatFil {
+    regles: Reglages;
     ordre: string[];
     phase: 'equipes' | 'indice' | 'devine' | 'fini';
     equipes: Record<string, number>;
@@ -125,7 +158,7 @@ function donnerIndice(
         typeof saisie !== 'string' ||
         !Number.isInteger(nombre) ||
         (nombre as number) < 0 ||
-        (nombre as number) > 9
+        (nombre as number) > ILLIMITE
     ) {
         return { erreur: 'coup_invalide' };
     }
@@ -216,6 +249,7 @@ function deviner(etat: EtatFil, joueur: string, coup: unknown): Tour<EtatFil> {
     const trouve: EvenementFil = { joueur, action: 'trouve', mot };
     return {
         etat:
+            !sansLimite((etat.indice as Indice).nombre) &&
             revele.essais > (etat.indice as Indice).nombre
                 ? passerLaMain(revele, trouve)
                 : { ...revele, dernier: trouve },
@@ -274,7 +308,10 @@ function echeance(etat: EtatFil): Echeance | null {
     }
     return {
         cle: `${etat.phase}-${String(etat.manche)}`,
-        delaiMs: etat.phase === 'indice' ? DELAI_INDICE_MS : DELAI_DEVINE_MS,
+        delaiMs:
+            etat.phase === 'indice'
+                ? (etat.regles.indice as number)
+                : (etat.regles.devine as number),
         joueur: ARBITRE,
         coup: { type: 'temps' },
     };
@@ -285,7 +322,9 @@ export const filRouge = definirJeu<EtatFil>({
     nom: 'Fil Rouge',
     joueursMin: 4,
     joueursMax: 10,
-    creer: (joueurs, alea) => ({
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        regles: reglages,
         ordre: joueurs,
         phase: 'equipes',
         ...repartir(joueurs, alea),

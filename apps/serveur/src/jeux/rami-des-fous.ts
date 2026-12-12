@@ -4,7 +4,15 @@ import {
     lireIdentifiants,
     melanger,
 } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export const MAIN_RAMI = 13;
 export const OUVERTURE = 51;
@@ -33,7 +41,31 @@ export interface EvenementRami {
     action: 'pioche' | 'reprend' | 'etale' | 'ajoute' | 'echange' | 'jette';
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+        ],
+        defaut: MANCHES_RAMI,
+    },
+    {
+        id: 'ouverture',
+        nom: 'Points pour ouvrir',
+        choix: [
+            { valeur: 30, nom: '30' },
+            { valeur: 40, nom: '40' },
+            { valeur: 51, nom: '51' },
+        ],
+        defaut: OUVERTURE,
+    },
+];
+
 export interface EtatRami {
+    regles: Reglages;
     ordre: string[];
     mains: Record<string, CarteRami[]>;
     pioche: CarteRami[];
@@ -188,7 +220,7 @@ function apres(etat: EtatRami, joueur: string): string {
 }
 
 function debuterManche(
-    base: Pick<EtatRami, 'ordre' | 'manche' | 'scores'>,
+    base: Pick<EtatRami, 'regles' | 'ordre' | 'manche' | 'scores'>,
     alea: Alea,
 ): EtatRami {
     const paquet = melanger(creerPaquetRami(), alea);
@@ -303,7 +335,7 @@ function etaler(etat: EtatRami, joueur: string, coup: unknown): Tour<EtatRami> {
         (total, combinaison) => total + pointsDeCombinaison(combinaison),
         0,
     );
-    if (!ouvert && points < OUVERTURE) {
+    if (!ouvert && points < (etat.regles.ouverture as number)) {
         return { erreur: 'ouverture_insuffisante' };
     }
     return {
@@ -436,13 +468,18 @@ function defausser(
             (etat.scores[autre] as number) + penalite(mainDe(jete, autre)),
         ]),
     );
-    if (etat.manche === MANCHES_RAMI) {
+    if (etat.manche === (etat.regles.manches as number)) {
         return { etat: { ...jete, scores, phase: 'fini' } };
     }
     return {
         etat: {
             ...debuterManche(
-                { ordre: etat.ordre, manche: etat.manche + 1, scores },
+                {
+                    regles: etat.regles,
+                    ordre: etat.ordre,
+                    manche: etat.manche + 1,
+                    scores,
+                },
                 alea,
             ),
             dernier: jete.dernier,
@@ -455,10 +492,12 @@ export const ramiDesFous = definirJeu<EtatRami>({
     nom: 'Rami des Fous',
     joueursMin: 2,
     joueursMax: 6,
+    options: REGLAGES,
 
-    creer: (joueurs, alea) =>
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         debuterManche(
             {
+                regles: reglages,
                 ordre: joueurs,
                 manche: 1,
                 scores: Object.fromEntries(
@@ -504,7 +543,7 @@ export const ramiDesFous = definirJeu<EtatRami>({
 
     vuePublique: (etat) => ({
         manche: etat.manche,
-        manches: MANCHES_RAMI,
+        manches: etat.regles.manches as number,
         phase: etat.phase,
         tour: etat.tour,
         table: etat.table,
@@ -515,7 +554,7 @@ export const ramiDesFous = definirJeu<EtatRami>({
         ),
         ouverts: etat.ouverts,
         scores: etat.scores,
-        ouverture: OUVERTURE,
+        ouverture: etat.regles.ouverture as number,
         dernier: etat.dernier,
     }),
 

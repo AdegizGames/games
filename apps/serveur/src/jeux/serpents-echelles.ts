@@ -1,4 +1,10 @@
-import { definirJeu, lireChamp } from './jeu.ts';
+import {
+    type OptionJeu,
+    type Reglages,
+    definirJeu,
+    lireChamp,
+    lireReglages,
+} from './jeu.ts';
 
 export const ARRIVEE = 100;
 
@@ -86,7 +92,20 @@ export interface Lancer {
     saut: 'echelle' | 'serpent' | null;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'exacte',
+        nom: 'Arrivée',
+        choix: [
+            { valeur: 1, nom: 'Lancer exact' },
+            { valeur: 0, nom: 'Dépassement permis' },
+        ],
+        defaut: 1,
+    },
+];
+
 export interface EtatSerpents {
+    regles: Reglages;
     sauts: Record<number, number>;
     ordre: string[];
     positions: Record<string, number>;
@@ -108,7 +127,9 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
     joueursMin: 2,
     joueursMax: 6,
 
-    creer: (joueurs, alea) => ({
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => ({
+        regles: reglages,
         sauts: PLATEAUX[alea.entier(PLATEAUX.length)] as Record<number, number>,
         ordre: joueurs,
         positions: Object.fromEntries(joueurs.map((joueur) => [joueur, 1])),
@@ -129,7 +150,10 @@ export const serpentsEchelles = definirJeu<EtatSerpents>({
         }
         const de = 1 + alea.entier(6);
         const depart = etat.positions[joueurId] as number;
-        const cible = depart + de;
+        const cible =
+            etat.regles.exacte === 0
+                ? Math.min(depart + de, ARRIVEE)
+                : depart + de;
         const arrivee = cible > ARRIVEE ? depart : (etat.sauts[cible] ?? cible);
         const gagne = arrivee === ARRIVEE;
         return {
