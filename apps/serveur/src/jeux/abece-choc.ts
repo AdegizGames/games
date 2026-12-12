@@ -7,6 +7,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 import { LISTES } from './listes.ts';
 
@@ -42,7 +45,41 @@ export interface EvenementAbece {
     cible?: string;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'main',
+        nom: 'Cartes au départ',
+        choix: [
+            { valeur: 6, nom: '6' },
+            { valeur: 8, nom: '8' },
+            { valeur: 10, nom: '10' },
+        ],
+        defaut: MAIN_ABECE,
+    },
+    {
+        id: 'manches',
+        nom: 'Manches à gagner',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 2, nom: '2' },
+            { valeur: 3, nom: '3' },
+        ],
+        defaut: MANCHES_A_GAGNER,
+    },
+    {
+        id: 'duree',
+        nom: 'Temps par tour',
+        choix: [
+            { valeur: 20000, nom: '20 s' },
+            { valeur: 30000, nom: '30 s' },
+            { valeur: 45000, nom: '45 s' },
+        ],
+        defaut: DELAI_TOUR_MS,
+    },
+];
+
 export interface EtatAbece {
+    regles: Reglages;
     ordre: string[];
     mains: Record<string, CarteAbece[]>;
     pioche: CarteAbece[];
@@ -221,7 +258,7 @@ function proposer(etat: EtatAbece, alea: Alea): EtatAbece {
 }
 
 function distribuer(
-    base: Pick<EtatAbece, 'ordre' | 'gagnees' | 'vues' | 'compteur'>,
+    base: Pick<EtatAbece, 'regles' | 'ordre' | 'gagnees' | 'vues' | 'compteur'>,
     manche: number,
     premier: string,
     dernier: EvenementAbece | null,
@@ -234,10 +271,15 @@ function distribuer(
             mains: Object.fromEntries(
                 base.ordre.map((joueur, rang) => [
                     joueur,
-                    paquet.slice(rang * MAIN_ABECE, (rang + 1) * MAIN_ABECE),
+                    paquet.slice(
+                        rang * (base.regles.main as number),
+                        (rang + 1) * (base.regles.main as number),
+                    ),
                 ]),
             ),
-            pioche: paquet.slice(base.ordre.length * MAIN_ABECE),
+            pioche: paquet.slice(
+                base.ordre.length * (base.regles.main as number),
+            ),
             defausse: [],
             sens: 1,
             tour: premier,
@@ -291,7 +333,7 @@ function accepter(etat: EtatAbece, alea: Alea): EtatAbece {
             ...etat.gagnees,
             [joueur]: (etat.gagnees[joueur] as number) + 1,
         };
-        if (gagnees[joueur] === MANCHES_A_GAGNER) {
+        if (gagnees[joueur] === (etat.regles.manches as number)) {
             return {
                 ...pose,
                 gagnees,
@@ -593,7 +635,7 @@ function echeance(etat: EtatAbece): Echeance | null {
             delaiMs:
                 mainDe(etat, etat.tour).length === 1
                     ? DELAI_DERNIERE_CARTE_MS
-                    : DELAI_TOUR_MS,
+                    : (etat.regles.duree as number),
             joueur: ARBITRE,
             coup: { type: 'temps' },
         };
@@ -609,7 +651,7 @@ function echeance(etat: EtatAbece): Echeance | null {
     if (etat.phase === 'choix' || etat.phase === 'don') {
         return {
             cle,
-            delaiMs: DELAI_TOUR_MS,
+            delaiMs: etat.regles.duree as number,
             joueur: etat.tour,
             coup: coupAutomatique(etat, etat.tour),
         };
@@ -651,9 +693,11 @@ export const abeceChoc = definirJeu<EtatAbece>({
     nom: 'Abécé-Choc',
     joueursMin: 2,
     joueursMax: 8,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         distribuer(
             {
+                regles: reglages,
                 ordre: joueurs,
                 gagnees: Object.fromEntries(
                     joueurs.map((joueur) => [joueur, 0]),
@@ -672,7 +716,7 @@ export const abeceChoc = definirJeu<EtatAbece>({
     vuePublique: (etat) => ({
         phase: etat.phase,
         manche: etat.manche,
-        objectif: MANCHES_A_GAGNER,
+        objectif: etat.regles.manches as number,
         liste: etat.liste,
         propositions: etat.propositions,
         tour: etat.tour,

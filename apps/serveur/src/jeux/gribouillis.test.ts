@@ -12,7 +12,7 @@ import {
     masquer,
     pointsDuRang,
 } from './gribouillis.ts';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { MOTS_A_DESSINER } from './mots-a-dessiner.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -20,6 +20,7 @@ const TRAIT: Trait = { points: [0, 0, 500, 1000], couleur: 2, epaisseur: 1 };
 
 function etatDe(surcharge: Partial<EtatGribouillis> = {}): EtatGribouillis {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         phase: 'dessin',
         tour: 1,
@@ -306,5 +307,30 @@ describe('coup automatique', () => {
         expect(jeu.coupAutomatique?.(etatDe({ phase: 'bilan' }), 'b')).toEqual({
             type: 'suite',
         });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { duree: 60000 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

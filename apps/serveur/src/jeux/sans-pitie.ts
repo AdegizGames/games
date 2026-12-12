@@ -1,5 +1,13 @@
 import { melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export const COULEURS_SP = ['azur', 'menthe', 'lavande', 'peche'] as const;
 export const MAIN_DE_DEPART = 7;
@@ -34,7 +42,31 @@ export interface EvenementSP {
     nombre: number;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'main',
+        nom: 'Cartes au départ',
+        choix: [
+            { valeur: 5, nom: '5' },
+            { valeur: 7, nom: '7' },
+            { valeur: 10, nom: '10' },
+        ],
+        defaut: MAIN_DE_DEPART,
+    },
+    {
+        id: 'limite',
+        nom: 'Éliminé à',
+        choix: [
+            { valeur: 15, nom: '15 cartes' },
+            { valeur: 25, nom: '25 cartes' },
+            { valeur: 40, nom: '40 cartes' },
+        ],
+        defaut: LIMITE_DE_CARTES,
+    },
+];
+
 export interface EtatSP {
+    regles: Reglages;
     ordre: string[];
     actifs: string[];
     mains: Record<string, CarteSP[]>;
@@ -172,7 +204,7 @@ function tirer(
 
 function appliquerLimite(etat: EtatSP, joueur: string): EtatSP {
     const main = mainDe(etat, joueur);
-    if (main.length < LIMITE_DE_CARTES) {
+    if (main.length < (etat.regles.limite as number)) {
         return etat;
     }
     const actifs = etat.actifs.filter((autre) => autre !== joueur);
@@ -363,21 +395,23 @@ export const sansPitie = definirJeu<EtatSP>({
     nom: 'Sans Pitié',
     joueursMin: 2,
     joueursMax: 10,
+    options: REGLAGES,
 
-    creer: (joueurs, alea) => {
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const paquet = melanger(creerPaquetSP(), alea);
         const mains: Record<string, CarteSP[]> = {};
         joueurs.forEach((joueur, rang) => {
             mains[joueur] = paquet.slice(
-                rang * MAIN_DE_DEPART,
-                (rang + 1) * MAIN_DE_DEPART,
+                rang * (reglages.main as number),
+                (rang + 1) * (reglages.main as number),
             );
         });
-        const reste = paquet.slice(joueurs.length * MAIN_DE_DEPART);
+        const reste = paquet.slice(joueurs.length * (reglages.main as number));
         const premiere = reste.find(
             (carte) => carte.genre === 'nombre',
         ) as CarteSP;
         return {
+            regles: reglages,
             ordre: joueurs,
             actifs: joueurs,
             mains,
@@ -442,7 +476,7 @@ export const sansPitie = definirJeu<EtatSP>({
             etat.ordre.map((joueur) => [joueur, mainDe(etat, joueur).length]),
         ),
         elimines: etat.elimines,
-        limite: LIMITE_DE_CARTES,
+        limite: etat.regles.limite as number,
         dernier: etat.dernier,
     }),
 

@@ -9,7 +9,7 @@ import {
     filRouge as jeu,
     restants,
 } from './fil-rouge.ts';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { MOTS_DU_FIL } from './mots-du-fil.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -23,6 +23,7 @@ const CLE = [
 
 function etatDe(surcharge: Partial<EtatFil> = {}): EtatFil {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c', 'd'],
         phase: 'indice',
         equipes: { a: 0, b: 1, c: 0, d: 1 },
@@ -284,5 +285,30 @@ describe('vues et coup automatique', () => {
             type: 'passer',
         });
         expect(jeu.coupAutomatique?.(enDevine(), 'c')).toBeNull();
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { indice: 60000, devine: 60000 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });

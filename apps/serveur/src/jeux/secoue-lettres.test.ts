@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARBITRE, type Alea } from './jeu.ts';
+import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAI_RECHERCHE_MS,
     DELAI_RESULTATS_MS,
@@ -17,6 +17,7 @@ const GRILLE = [...'CHATIENSROUEMALX'];
 
 function etatDe(surcharge: Partial<EtatSecoue> = {}): EtatSecoue {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b'],
         phase: 'recherche',
         manche: 1,
@@ -213,5 +214,44 @@ describe('coup automatique', () => {
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'resultats' }), 'a'),
         ).toEqual({ type: 'suite' });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { manches: 1, duree: 120000, lettres: 3 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('grille de cinq sur cinq', () => {
+    it('tire vingt-cinq lettres et suit les voisines sur cinq colonnes', () => {
+        const etat = jeu.creer(['a', 'b'], ALEA_FIXE, {
+            ...lireReglages(jeu.options, null),
+            grille: 5,
+        }) as EtatSecoue;
+        expect(etat.grille).toHaveLength(25);
+        const grille = 'ABCDEFGHIJKLMNOPQRSTUVWXY'.split('');
+        expect(estSurLaGrille(grille, 'AGM')).toBe(true);
+        expect(estSurLaGrille(grille, 'EF')).toBe(false);
+        expect(estSurLaGrille(grille, 'DE')).toBe(true);
     });
 });

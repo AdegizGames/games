@@ -13,6 +13,7 @@ function aleaScripte(valeurs: number[]): Alea {
 
 function etatDe(surcharge: Partial<EtatSerpents> = {}): EtatSerpents {
     return {
+        regles: { exacte: 1 },
         sauts: { 4: 25, 27: 5 },
         ordre: ['a', 'b'],
         positions: { a: 1, b: 1 },
@@ -158,5 +159,42 @@ describe('partie', () => {
         expect(jeu.jouer(etatDe(), 'a', null, alea)).toEqual({
             erreur: 'coup_invalide',
         });
+    });
+});
+
+describe('réglages', () => {
+    it('retient le réglage choisi au lancement', () => {
+        expect(
+            (jeu.creer(['a', 'b'], ALEA_REEL, { exacte: 0 }) as EtatSerpents)
+                .regles,
+        ).toEqual({
+            exacte: 0,
+        });
+        expect(
+            (jeu.creer(['a', 'b'], ALEA_REEL) as EtatSerpents).regles,
+        ).toEqual({ exacte: 1 });
+    });
+
+    it('laisse gagner en dépassant quand le lancer exact n’est pas exigé', () => {
+        const pres = { a: ARRIVEE - 2, b: 1 };
+        const six = { entier: () => 5 };
+        const exact = jeu.jouer(
+            etatDe({ positions: pres }),
+            'a',
+            { type: 'lancer' },
+            six,
+        );
+        const libre = jeu.jouer(
+            etatDe({ positions: pres, regles: { exacte: 0 } }),
+            'a',
+            { type: 'lancer' },
+            six,
+        );
+        expect('etat' in exact && (exact.etat as EtatSerpents).gagnant).toBe(
+            null,
+        );
+        expect('etat' in libre && (libre.etat as EtatSerpents).gagnant).toBe(
+            'a',
+        );
     });
 });

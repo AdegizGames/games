@@ -4,7 +4,15 @@ import {
     lireIdentifiants,
     melanger,
 } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export const MANCHES = 3;
 export const FORCE_DU_DEUX = 15;
@@ -26,7 +34,21 @@ export interface Evenement {
     action: 'joue' | 'passe' | 'nettoie' | 'donne';
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+        ],
+        defaut: MANCHES,
+    },
+];
+
 export interface EtatTrou {
+    regles: Reglages;
     ordre: string[];
     mains: Record<string, Carte[]>;
     manche: number;
@@ -76,7 +98,7 @@ function tributs(rangs: string[]): Don[] {
 }
 
 function debuterManche(
-    base: Pick<EtatTrou, 'ordre' | 'manche' | 'rangs' | 'points'>,
+    base: Pick<EtatTrou, 'regles' | 'ordre' | 'manche' | 'rangs' | 'points'>,
     alea: Alea,
 ): EtatTrou {
     const paquet = melanger(creerPaquet(), alea);
@@ -142,12 +164,18 @@ function finirManche(etat: EtatTrou, alea: Alea): EtatTrou {
                 rangs.indexOf(joueur),
         ]),
     );
-    if (etat.manche === MANCHES) {
+    if (etat.manche === (etat.regles.manches as number)) {
         return { ...etat, phase: 'fini', rangs, points, pli: null, passes: [] };
     }
     return {
         ...debuterManche(
-            { ordre: etat.ordre, manche: etat.manche + 1, rangs, points },
+            {
+                regles: etat.regles,
+                ordre: etat.ordre,
+                manche: etat.manche + 1,
+                rangs,
+                points,
+            },
             alea,
         ),
         dernier: etat.dernier,
@@ -248,10 +276,12 @@ export const trouDeCul = definirJeu<EtatTrou>({
     nom: "Le Trou d'cul",
     joueursMin: 3,
     joueursMax: 8,
+    options: REGLAGES,
 
-    creer: (joueurs, alea) =>
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         debuterManche(
             {
+                regles: reglages,
                 ordre: joueurs,
                 manche: 1,
                 rangs: [],
@@ -311,7 +341,7 @@ export const trouDeCul = definirJeu<EtatTrou>({
 
     vuePublique: (etat) => ({
         manche: etat.manche,
-        manches: MANCHES,
+        manches: etat.regles.manches as number,
         phase: etat.phase,
         pli: etat.pli,
         passes: etat.passes,

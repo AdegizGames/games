@@ -350,3 +350,31 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 ## Dictionnaire
 
 `apps/serveur/src/dictionnaire.ts` charge deux listes au démarrage (`apps/serveur/donnees/`) : tous les mots acceptés, formes conjuguées et accordées comprises, et les mots courants parmi lesquels les jeux tirent leurs mots à deviner. Elles viennent de Lexique 3.83, sous licence CC BY-SA 4.0 ; leur provenance et la commande qui les régénère sont dans `apps/serveur/donnees/LISEZMOI.md`. Les mots y sont en majuscules et sans accents : les jeux normalisent la saisie avec `normaliserMot`.
+
+## Réglages d'une partie
+
+Un jeu peut déclarer des réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Le téléviseur les affiche sur la fiche du jeu ; la touche OK fait défiler les choix, et « Jouer » les envoie avec `lancer`. Le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`.
+
+| Jeu                  | Réglages                                                                       |
+| -------------------- | ------------------------------------------------------------------------------ |
+| Secoue-Lettres       | grille 4 × 4 ou 5 × 5, manches, temps de recherche, longueur minimale des mots |
+| Le P'tit Bac         | manches, temps d'écriture, nombre de catégories                                |
+| Mot Mystère          | essais, temps par manche                                                       |
+| Gribouillis          | temps pour dessiner                                                            |
+| Abécé-Choc           | cartes au départ, manches à gagner, temps par tour                             |
+| Fil Rouge            | temps pour l'indice, temps pour deviner                                        |
+| Entre Deux           | points pour gagner, temps pour le curseur                                      |
+| Nuancier             | temps pour poser, nuances proposées au donneur                                 |
+| Songe-Creux          | points pour gagner, images en main                                             |
+| Géo-Flair            | manches, temps pour deviner                                                    |
+| Sans Pitié           | cartes au départ, seuil d'élimination                                          |
+| Rami des Fous        | manches, points pour ouvrir                                                    |
+| Trou de Cul          | manches                                                                        |
+| Poker de Cuisine     | jetons au départ, rythme des blindes                                           |
+| Magnats du Quartier  | argent au départ, salaire                                                      |
+| Havre                | points pour gagner                                                             |
+| Serpents et Échelles | arrivée par lancer exact ou dépassement permis                                 |
+
+Tuiles et Lettres, Nuit au Village, Courtepointe et Panique au Chalet n'ont pas encore de réglages.
+
+Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.

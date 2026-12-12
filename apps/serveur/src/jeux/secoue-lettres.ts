@@ -7,6 +7,9 @@ import {
     type Tour,
     definirJeu,
     lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
 } from './jeu.ts';
 
 export const COTE = 4;
@@ -34,7 +37,49 @@ export const DES = [
     'ENHRIS',
 ];
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'grille',
+        nom: 'Grille',
+        choix: [
+            { valeur: 4, nom: '4 × 4' },
+            { valeur: 5, nom: '5 × 5' },
+        ],
+        defaut: COTE,
+    },
+    {
+        id: 'manches',
+        nom: 'Manches',
+        choix: [
+            { valeur: 1, nom: '1' },
+            { valeur: 3, nom: '3' },
+            { valeur: 5, nom: '5' },
+        ],
+        defaut: MANCHES_SECOUE,
+    },
+    {
+        id: 'duree',
+        nom: 'Temps de recherche',
+        choix: [
+            { valeur: 120000, nom: '2 min' },
+            { valeur: 180000, nom: '3 min' },
+            { valeur: 300000, nom: '5 min' },
+        ],
+        defaut: DELAI_RECHERCHE_MS,
+    },
+    {
+        id: 'lettres',
+        nom: 'Mots d’au moins',
+        choix: [
+            { valeur: 3, nom: '3 lettres' },
+            { valeur: 4, nom: '4 lettres' },
+        ],
+        defaut: LETTRES_MIN,
+    },
+];
+
 export interface EtatSecoue {
+    regles: Reglages;
     ordre: string[];
     phase: 'recherche' | 'resultats' | 'fini';
     manche: number;
@@ -55,15 +100,16 @@ export function pointsDuMot(mot: string): number {
     return mot.length === 7 ? 5 : 11;
 }
 
-function voisines(a: number, b: number): boolean {
+function voisines(cote: number, a: number, b: number): boolean {
     return (
         a !== b &&
-        Math.abs((a % COTE) - (b % COTE)) <= 1 &&
-        Math.abs(Math.floor(a / COTE) - Math.floor(b / COTE)) <= 1
+        Math.abs((a % cote) - (b % cote)) <= 1 &&
+        Math.abs(Math.floor(a / cote) - Math.floor(b / cote)) <= 1
     );
 }
 
 export function estSurLaGrille(grille: string[], mot: string): boolean {
+    const cote = Math.round(Math.sqrt(grille.length));
     const chercher = (rang: number, chemin: number[]): boolean =>
         rang === mot.length ||
         grille.some(
@@ -71,16 +117,16 @@ export function estSurLaGrille(grille: string[], mot: string): boolean {
                 lettre === mot[rang] &&
                 !chemin.includes(position) &&
                 (chemin.length === 0 ||
-                    voisines(chemin.at(-1) as number, position)) &&
+                    voisines(cote, chemin.at(-1) as number, position)) &&
                 chercher(rang + 1, [...chemin, position]),
         );
     return chercher(0, []);
 }
 
-function secouer(alea: Alea): string[] {
-    return melanger(DES, alea).map(
-        (de) => de[alea.entier(de.length)] as string,
-    );
+function secouer(alea: Alea, cote: number): string[] {
+    return melanger([...DES, ...DES], alea)
+        .slice(0, cote * cote)
+        .map((de) => de[alea.entier(de.length)] as string);
 }
 
 function nouvelleManche(etat: EtatSecoue, alea: Alea): EtatSecoue {
@@ -88,7 +134,7 @@ function nouvelleManche(etat: EtatSecoue, alea: Alea): EtatSecoue {
         ...etat,
         phase: 'recherche',
         manche: etat.manche + 1,
-        grille: secouer(alea),
+        grille: secouer(alea, etat.regles.grille as number),
         trouves: Object.fromEntries(etat.ordre.map((joueur) => [joueur, []])),
         prets: [],
         gains: {},
@@ -146,7 +192,7 @@ function chercher(
     }
     const mot = normaliserMot(saisie);
     const trouves = etat.trouves[joueur] as string[];
-    if (mot.length < LETTRES_MIN) {
+    if (mot.length < (etat.regles.lettres as number)) {
         return { erreur: 'mot_trop_court' };
     }
     if (trouves.includes(mot)) {
@@ -194,7 +240,7 @@ function jouer(
     }
     return {
         etat:
-            etat.manche === MANCHES_SECOUE
+            etat.manche === (etat.regles.manches as number)
                 ? { ...etat, phase: 'fini' }
                 : nouvelleManche(etat, alea),
     };
@@ -211,7 +257,7 @@ function echeance(etat: EtatSecoue): Echeance | null {
     if (etat.phase === 'recherche') {
         return {
             cle: `recherche-${String(etat.manche)}`,
-            delaiMs: DELAI_RECHERCHE_MS,
+            delaiMs: etat.regles.duree as number,
             joueur: ARBITRE,
             coup: { type: 'temps' },
         };
@@ -232,9 +278,11 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     nom: 'Secoue-Lettres',
     joueursMin: 1,
     joueursMax: 8,
-    creer: (joueurs, alea) =>
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
         nouvelleManche(
             {
+                regles: reglages,
                 ordre: joueurs,
                 phase: 'recherche',
                 manche: 0,
@@ -260,7 +308,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
     vuePublique: (etat) => ({
         phase: etat.phase,
         manche: etat.manche,
-        manches: MANCHES_SECOUE,
+        manches: etat.regles.manches as number,
         grille: etat.grille,
         prets: etat.prets,
         nombres: Object.fromEntries(

@@ -1,5 +1,13 @@
 import { melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    type OptionJeu,
+    type Reglages,
+    lireReglages,
+} from './jeu.ts';
 
 export const CAPITAL = 1500;
 export const SALAIRE = 200;
@@ -194,7 +202,31 @@ export interface Offre {
 
 export type Retour = 'lancer' | 'fin';
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'capital',
+        nom: 'Argent au départ',
+        choix: [
+            { valeur: 1000, nom: '1000' },
+            { valeur: 1500, nom: '1500' },
+            { valeur: 2000, nom: '2000' },
+        ],
+        defaut: CAPITAL,
+    },
+    {
+        id: 'salaire',
+        nom: 'Salaire au Départ',
+        choix: [
+            { valeur: 100, nom: '100' },
+            { valeur: 200, nom: '200' },
+            { valeur: 400, nom: '400' },
+        ],
+        defaut: SALAIRE,
+    },
+];
+
 export interface EtatMagnats {
+    regles: Reglages;
     ordre: string[];
     argent: Record<string, number>;
     positions: Record<string, number>;
@@ -295,7 +327,11 @@ function deplacer(etat: EtatMagnats, vers: number): EtatMagnats {
         positions: { ...etat.positions, [joueur]: vers },
     };
     return vers < (etat.positions[joueur] as number)
-        ? crediter(noter(place, { type: 'salaire', joueur }), joueur, SALAIRE)
+        ? crediter(
+              noter(place, { type: 'salaire', joueur }),
+              joueur,
+              etat.regles.salaire as number,
+          )
         : place;
 }
 
@@ -1116,13 +1152,15 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
     nom: 'Magnats du Quartier',
     joueursMin: 2,
     joueursMax: 6,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const partout = <Valeur>(valeur: Valeur) =>
             Object.fromEntries(joueurs.map((joueur) => [joueur, valeur]));
         const rangs = EFFETS.chance.map((_, rang) => rang);
         return {
+            regles: reglages,
             ordre: joueurs,
-            argent: partout(CAPITAL),
+            argent: partout(reglages.capital as number),
             positions: partout(0),
             proprietaires: {},
             niveaux: {},

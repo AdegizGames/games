@@ -18,7 +18,7 @@ import {
     taux,
     victimes,
 } from './havre.ts';
-import type { Alea } from './jeu.ts';
+import { type Alea, lireReglages } from './jeu.ts';
 
 function alea(...valeurs: number[]): Alea {
     const file = [...valeurs];
@@ -76,6 +76,7 @@ const routesSur = (joueur: string, sommets: number[]) =>
 
 function etatDe(surcharge: Partial<EtatHavre> = {}): EtatHavre {
     return {
+        regles: lireReglages(jeu.options, null),
         ordre: ['a', 'b', 'c'],
         terrains: TERRAINS,
         numeros: [...JETONS, 0],
@@ -1250,5 +1251,30 @@ describe('les coups automatiques', () => {
                 'b',
             ),
         ).toEqual({ type: 'defausser', cartes: main({ bois: 3, ble: 1 }) });
+    });
+});
+
+describe('réglages de la partie', () => {
+    it('propose des choix dont celui par défaut', () => {
+        for (const option of jeu.options ?? []) {
+            expect(option.choix.map((choix) => choix.valeur)).toContain(
+                option.defaut,
+            );
+        }
+        expect(lireReglages(jeu.options, null)).toEqual(
+            Object.fromEntries(
+                (jeu.options ?? []).map((option) => [option.id, option.defaut]),
+            ),
+        );
+    });
+
+    it('retient les réglages choisis au lancement', () => {
+        const reglages = { objectif: 8 };
+        const etat = jeu.creer(
+            ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
+            { entier: () => 0 },
+            reglages,
+        ) as { regles: unknown };
+        expect(etat.regles).toEqual(reglages);
     });
 });
