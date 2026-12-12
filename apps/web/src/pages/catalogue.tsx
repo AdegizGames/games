@@ -291,13 +291,15 @@ function Detail({
     presents: number;
     favori: boolean;
     erreur: string;
-    surJouer: () => void;
+    surJouer: (reglages: Record<string, number>) => void;
     surFavori: () => void;
     surRegles: () => void;
     surVideo: () => void;
     surFermeture: () => void;
 }) {
     const [sansVideo, setSansVideo] = useState(false);
+    const [reglages, setReglages] = useState<Record<string, number>>({});
+    const options = jeu.options ?? [];
     const possible = presents >= jeu.joueursMin && presents <= jeu.joueursMax;
     const joueurs =
         jeu.joueursMin === jeu.joueursMax
@@ -345,16 +347,60 @@ function Detail({
                         />
                     )}
                 </div>
-                <ol class="flex flex-col gap-[0.5rem] text-xl">
-                    {fiche.etapes.map((etape, rang) => (
-                        <li key={rang} class="flex gap-[0.8rem]">
-                            <span class="font-titre font-extrabold text-lien">
-                                {rang + 1}
-                            </span>
-                            <span>{etape}</span>
-                        </li>
-                    ))}
-                </ol>
+                {options.length > 0 ? (
+                    <div class="flex flex-col gap-[0.5rem]">
+                        <p class="text-lg text-ardoise">
+                            Réglages de la partie (OK pour changer)
+                        </p>
+                        <div class="grid grid-cols-2 gap-[0.5rem]">
+                            {options.map((option) => {
+                                const valeur =
+                                    reglages[option.id] ?? option.defaut;
+                                const rang = option.choix.findIndex(
+                                    (choix) => choix.valeur === valeur,
+                                );
+                                const suivant =
+                                    option.choix[
+                                        (rang + 1) % option.choix.length
+                                    ];
+                                return (
+                                    <button
+                                        key={option.id}
+                                        type="button"
+                                        data-nav
+                                        onClick={() => {
+                                            setReglages({
+                                                ...reglages,
+                                                [option.id]:
+                                                    suivant?.valeur ??
+                                                    option.defaut,
+                                            });
+                                        }}
+                                        class={`flex flex-col rounded-[0.7rem] border-[0.12rem] border-encre bg-surface px-[0.9rem] py-[0.35rem] text-left ${ANNEAU}`}
+                                    >
+                                        <span class="text-base text-ardoise">
+                                            {option.nom}
+                                        </span>
+                                        <span class="font-titre text-xl font-extrabold">
+                                            {option.choix[rang]?.nom}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </div>
+                ) : (
+                    <ol class="flex flex-col gap-[0.5rem] text-xl">
+                        {fiche.etapes.map((etape, rang) => (
+                            <li key={rang} class="flex gap-[0.8rem]">
+                                <span class="font-titre font-extrabold text-lien">
+                                    {rang + 1}
+                                </span>
+                                <span>{etape}</span>
+                            </li>
+                        ))}
+                    </ol>
+                )}
             </div>
             <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.8rem]">
                 <div class="flex min-h-0 flex-1 flex-col gap-[0.8rem] overflow-hidden">
@@ -378,7 +424,9 @@ function Detail({
                         nom="jouer"
                         principal
                         inactif={!possible}
-                        surClic={surJouer}
+                        surClic={() => {
+                            surJouer(reglages);
+                        }}
                     >
                         ▶ Jouer
                     </BoutonTele>
@@ -423,7 +471,7 @@ export function Catalogue({
     surOuverture: (jeu: string | null) => void;
     regles: ModeRegles;
     surRegles: (mode: ModeRegles) => void;
-    surJouer: (jeu: string) => void;
+    surJouer: (jeu: string, reglages: Record<string, number>) => void;
 }) {
     const dernier = useRef<string | null>(null);
     const connus = jeux.filter((jeu) => FICHES[jeu.id]);
@@ -497,8 +545,8 @@ export function Catalogue({
                     presents={presents}
                     favori={favoris.includes(choisi.id)}
                     erreur={erreur}
-                    surJouer={() => {
-                        surJouer(choisi.id);
+                    surJouer={(reglages) => {
+                        surJouer(choisi.id, reglages);
                     }}
                     surFavori={() => {
                         surFavori(choisi.id);

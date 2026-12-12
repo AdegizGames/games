@@ -31,11 +31,19 @@ export interface SalleVue {
     partie: PartieVue | null;
 }
 
+export interface OptionJeu {
+    id: string;
+    nom: string;
+    choix: { valeur: number; nom: string }[];
+    defaut: number;
+}
+
 export interface JeuOffert {
     id: string;
     nom: string;
     joueursMin: number;
     joueursMax: number;
+    options?: OptionJeu[];
 }
 
 export type SalleEnPartie = SalleVue & { partie: PartieVue };
