@@ -2,8 +2,8 @@
 set -euo pipefail
 
 dossier=/srv/games
-depot=AdegizGames/games
-image=ghcr.io/adegizgames/games
+depot=ariane-de-guise/GameJam
+image=ghcr.io/ariane-de-guise/gamejam
 
 refuser() {
     echo "Commande refusée : $1" >&2
