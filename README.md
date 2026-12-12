@@ -1,4 +1,4 @@
-# games.adegiz.com
+# GameJam (games.adegiz.com)
 
 Plateforme de jeux privée : le téléviseur affiche l'écran partagé, chaque cellulaire sert de manette et d'écran privé. Accès sur invitation.
 

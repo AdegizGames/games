@@ -62,7 +62,7 @@ export function Manette({ profil }: { profil: Profil }) {
     if (lien === 'remplace') {
         return (
             <Page>
-                <Titre>Adegiz Games</Titre>
+                <Titre>GameJam</Titre>
                 <Carte>
                     <p>
                         Ta manette est ouverte dans un autre onglet ou sur un

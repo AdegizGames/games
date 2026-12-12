@@ -20,6 +20,7 @@ const FONDS: Record<string, string> = {
     plateaux: 'bg-azur',
 };
 const DELAI_REPOSE_MS = 80;
+const TOLERANCE = 0.3;
 const ANNEAU =
     'outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien';
 
@@ -45,24 +46,41 @@ function deplacer(direction: Direction): void {
     }
     const [horizontal, sens] = SENS[direction];
     const depart = actuel.getBoundingClientRect();
-    const centre = (cadre: DOMRect) => [
-        cadre.left + cadre.width / 2,
-        cadre.top + cadre.height / 2,
-    ];
-    const [x, y] = centre(depart) as [number, number];
+    const debut = (cadre: DOMRect, large: boolean) =>
+        large ? cadre.left : cadre.top;
+    const fin = (cadre: DOMRect, large: boolean) =>
+        large ? cadre.right : cadre.bottom;
+    const taille = (cadre: DOMRect, large: boolean) =>
+        large ? cadre.width : cadre.height;
     let meilleur: HTMLElement | undefined;
     let record = Infinity;
     for (const candidat of candidats) {
-        const [cx, cy] = centre(candidat.getBoundingClientRect()) as [
-            number,
-            number,
-        ];
-        const avant = (horizontal ? cx - x : cy - y) * sens;
-        const cote = Math.abs(horizontal ? cy - y : cx - x);
-        const score = horizontal ? avant : avant * 10 + cote;
+        if (candidat === actuel) {
+            continue;
+        }
+        const cadre = candidat.getBoundingClientRect();
+        const ecart =
+            sens > 0
+                ? debut(cadre, horizontal) - fin(depart, horizontal)
+                : debut(depart, horizontal) - fin(cadre, horizontal);
+        const marge =
+            Math.min(taille(cadre, horizontal), taille(depart, horizontal)) *
+            TOLERANCE;
+        const travers = Math.max(
+            0,
+            debut(cadre, !horizontal) - fin(depart, !horizontal),
+            debut(depart, !horizontal) - fin(cadre, !horizontal),
+        );
+        const decalage = Math.abs(
+            debut(cadre, !horizontal) +
+                taille(cadre, !horizontal) / 2 -
+                debut(depart, !horizontal) -
+                taille(depart, !horizontal) / 2,
+        );
+        const score = Math.max(ecart, 0) + travers * 3 + decalage / 100;
         if (
-            avant > 1 &&
-            (!horizontal || cote < depart.height / 2) &&
+            ecart > -marge &&
+            (!horizontal || travers === 0) &&
             score < record
         ) {
             meilleur = candidat;
@@ -329,7 +347,7 @@ function Detail({
             aria-label={jeu.nom}
             class="fixed inset-0 z-10 flex gap-[2.5rem] overflow-hidden bg-ciel p-[2rem]"
         >
-            <div class="flex min-h-0 w-[42rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden">
+            <div class="-m-[0.6rem] flex min-h-0 w-[43.2rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden p-[0.6rem]">
                 <div
                     class={`relative aspect-video overflow-hidden rounded-[1.2rem] border-[0.15rem] border-encre ${FONDS[fiche.categorie] ?? ''}`}
                 >
