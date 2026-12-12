@@ -64,7 +64,13 @@ function charger(): Promise<Cartes | null> {
                   }),
         () => null,
     );
-    return chargement;
+    const essai = chargement;
+    void essai.then((cartes) => {
+        if (cartes === null && chargement === essai) {
+            chargement = null;
+        }
+    });
+    return essai;
 }
 
 export function Rue({
