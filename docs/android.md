@@ -2,10 +2,10 @@
 
 Les deux applications sont des coquilles : une fenêtre de navigateur plein écran (WebView) qui ouvre `https://games.adegiz.com`. Elles ne contiennent ni jeu ni logique : une livraison du site suffit pour mettre les jeux à jour, sans réinstaller quoi que ce soit.
 
-| Application               | Identifiant                   | Ouvre      | Écran                                                              |
-| ------------------------- | ----------------------------- | ---------- | ------------------------------------------------------------------ |
-| Adegiz Games (cellulaire) | `com.adegiz.games.cellulaire` | `/manette` | Portrait                                                           |
-| Adegiz Games (téléviseur) | `com.adegiz.games.tele`       | `/tele`    | Paysage, écran toujours allumé, bannière dans l'accueil du Fire TV |
+| Application          | Identifiant                   | Ouvre      | Écran                                                              |
+| -------------------- | ----------------------------- | ---------- | ------------------------------------------------------------------ |
+| GameJam (cellulaire) | `com.adegiz.games.cellulaire` | `/manette` | Portrait                                                           |
+| GameJam (téléviseur) | `com.adegiz.games.tele`       | `/tele`    | Paysage, écran toujours allumé, bannière dans l'accueil du Fire TV |
 
 Un seul projet Gradle, `apps/android`, avec deux variantes (`cellulaire` et `tele`) du même code (`MainActivity.java`).
 

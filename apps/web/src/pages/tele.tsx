@@ -95,7 +95,7 @@ function Jumelage({
 
     return (
         <Cadre>
-            <h1 class="font-titre text-7xl font-extrabold">Adegiz Games</h1>
+            <h1 class="font-titre text-7xl font-extrabold">GameJam</h1>
             <p class="font-main text-5xl text-lien">connecte ce téléviseur</p>
             {code === '' ? (
                 <p class="text-2xl text-ardoise">
@@ -262,7 +262,7 @@ function Salon({ profil }: { profil: Profil }) {
                     salle={{ ...salle, partie: salle.partie }}
                     nom={
                         jeux.find((jeu) => jeu.id === salle.partie?.jeu)?.nom ??
-                        'Adegiz Games'
+                        'GameJam'
                     }
                     surRetour={() => {
                         envoyer({ type: 'terminer' });
@@ -297,9 +297,7 @@ function Salon({ profil }: { profil: Profil }) {
         <main class="flex h-dvh flex-col gap-[1rem] overflow-y-auto pb-[2.5rem]">
             <header class="flex items-center justify-between gap-[2rem] px-[2.5rem] pt-[1.8rem]">
                 <div class="flex min-w-0 flex-col gap-[0.4rem]">
-                    <h1 class="font-titre text-4xl font-extrabold">
-                        Adegiz Games
-                    </h1>
+                    <h1 class="font-titre text-4xl font-extrabold">GameJam</h1>
                     {salle.joueurs.length === 0 ? (
                         <p class="font-main text-3xl text-lien">
                             rejoins la salle avec ton cellulaire

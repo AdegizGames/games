@@ -8,9 +8,13 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
-    <application android:banner="@drawable/banniere">
+    <application
+        android:banner="@drawable/banniere"
+        android:logo="@drawable/banniere">
         <activity
             android:name=".MainActivity"
+            android:banner="@drawable/banniere"
+            android:logo="@drawable/banniere"
             android:exported="true"
             android:screenOrientation="landscape">
             <intent-filter>
