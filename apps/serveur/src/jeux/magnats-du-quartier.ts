@@ -959,7 +959,7 @@ function faillite(etat: EtatMagnats, alea: Alea): EtatMagnats {
         prison: liberer(etat, joueur).prison,
         exemptes:
             heritier === undefined
-                ? etat.exemptes
+                ? etat.exemptes.filter((indice) => !biens.includes(indice))
                 : [
                       ...etat.exemptes,
                       ...biens.filter((indice) =>
