@@ -378,7 +378,7 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
             </div>
             {enJeu && (
                 <div
-                    class="-mx-3 flex flex-col gap-1.5 max-[359px]:-mx-[1.125rem]"
+                    class="-mx-3 flex flex-col gap-1.5 max-[399px]:-mx-[1.125rem]"
                     aria-label="Clavier"
                 >
                     {RANGEES.map((rangee, rang) => (
