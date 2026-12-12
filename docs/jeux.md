@@ -98,19 +98,16 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 jo
 
 ## Rami des Fous
 
-Rami à combinaisons étalées, avec des fous qui remplacent n'importe quelle carte. 2 à 6 joueurs, trois manches.
+Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les combinaisons à réunir, et le premier à en réussir cinq gagne. 2 à 6 joueurs. Les programmes (`PROGRAMMES` dans `rami-des-fous.ts`) sont les nôtres : 36 contrats et 2 soleils.
 
-- Deux jeux de 52 cartes et 4 fous, soit 108 cartes. Chacun en reçoit 13 ; une carte est retournée pour former la défausse.
-- Un tour : piocher une carte (dans la pioche, ou celle du dessus de la défausse), étaler ou compléter si on le veut, puis jeter une carte.
-- **Groupe** : 3 ou 4 cartes de même valeur, de couleurs toutes différentes. **Suite** : au moins 3 cartes qui se suivent dans une même couleur. L'as se place avant le 2 ou après le roi, jamais les deux à la fois.
-- Un **fou** remplace n'importe quelle carte ; une combinaison contient au moins deux cartes qui ne sont pas des fous.
-- **Ouverture** : la première fois qu'on étale, les combinaisons posées d'un coup valent au moins 51 points. Chiffres à leur valeur, figures 10, as 11 (1 au début d'une suite) ; un fou vaut la carte qu'il remplace.
-- Une fois ouvert, on peut étaler d'autres combinaisons sans minimum, ajouter des cartes aux combinaisons de la table, et reprendre un fou de la table en posant à sa place la carte qu'il remplace.
-- On garde toujours une carte à jeter : la manche se gagne en jetant sa dernière carte.
-- Les autres joueurs marquent alors en pénalité les cartes qui leur restent : fou 20, as 11, figures 10, chiffres à leur valeur.
-- Quand la pioche est vide, la défausse est remélangée, sauf la carte du dessus.
-- Après trois manches, le plus petit total gagne.
-- Coup automatique : piocher (la carte de la défausse seulement s'il ne reste aucune autre carte à tirer), puis jeter sa carte la plus coûteuse.
+- 108 cartes : deux jeux de 52 et quatre jokers. Douze fous : les jokers et les huit 2, qui ne servent jamais de vrais 2. 13 cartes chacun, une carte retournée à côté de la pioche.
+- Un programme est une liste d'exigences : suite (cartes qui se suivent, même couleur) ou pareilles (même valeur), avec un nombre exact de cartes et un multiplicateur. Restrictions possibles : valeur imposée (ou point de départ d'une suite), couleurs permises, couleurs mêlées, fous interdits. Une combinaison contient toujours au moins une vraie carte. L'as se place en bas ou en haut d'une suite.
+- À son tour : piocher (carte cachée, ou carte visible sauf avec une seule carte en main), puis jeter une carte. Entre les deux, on peut révéler son programme en posant toutes ses combinaisons d'un coup (`reveler`, un groupe de cartes par exigence).
+- Après avoir révélé : nouveaux groupes de 3 pareilles ou plus (`grouper`), ajout aux combinaisons de la table, les siennes ou celles des autres (`ajouter`, avec `debut` pour placer un fou en bas d'une suite). Pas de nouvelle suite. Les cartes posées ne bougent plus, et un fou garde sa valeur.
+- La manche finit quand un joueur n'a plus de cartes ou quand tous ont révélé. Ceux qui ont réussi tirent un nouveau programme ; les autres gardent le leur. Un soleil compte aussitôt comme un programme réussi et fait tirer une autre carte.
+- Victoire dès le cinquième programme, même avec des cartes en main.
+- Coup automatique : piocher la carte cachée, jeter la dernière carte de la main.
+- Non repris : le changement de programme proposé après trois manches ratées.
 
 ## Poker de Cuisine
 
@@ -368,7 +365,7 @@ Un jeu peut déclarer des réglages (`options` dans sa définition, type `Option
 | Songe-Creux          | points pour gagner, images en main                                             |
 | Géo-Flair            | manches, temps pour deviner                                                    |
 | Sans Pitié           | cartes au départ, seuil d'élimination                                          |
-| Rami des Fous        | manches, points pour ouvrir                                                    |
+| Rami des Fous        | programmes pour gagner                                                         |
 | Trou de Cul          | manches                                                                        |
 | Poker de Cuisine     | jetons au départ, rythme des blindes                                           |
 | Magnats du Quartier  | argent au départ, salaire                                                      |
@@ -396,7 +393,7 @@ Deuxième lot :
 - **Magnats du Quartier** : un hôtel se vend même quand la banque manque de maisons (argent à la place des maisons manquantes) ; échanges ouverts à tous, laissez-passer compris ; cartes Cagnotte de l'édition actuelle.
 - **Poker de Cuisine** : un tapis inférieur à une relance complète ne rouvre pas les enchères à ceux qui ont déjà parlé.
 - **Sans Pitié** : annonce à l'avant-dernière carte, deux cartes de pénalité si un adversaire relève l'oubli.
-- **Rami des Fous** : le joueur choisit la carte que le fou remplace dans une suite.
+- **Rami des Fous** : refait en rami à programmes (cartes-programmes secrètes, jokers et 2 comme fous, soleils), à la demande d'Ariane.
 - **Nuancier** : pose des pions chacun son tour, puis en sens inverse.
 - **Gribouillis** : une lettre dévoilée à la moitié du temps, une autre aux trois quarts ; mot au hasard si le dessinateur tarde.
 - Le premier joueur est tiré au sort au lancement (`salles.ts`), pour tous les jeux.

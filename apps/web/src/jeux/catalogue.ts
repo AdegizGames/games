@@ -186,14 +186,14 @@ export const FICHES: Record<string, Fiche> = {
     },
     'rami-des-fous': {
         categorie: 'cartes',
-        duree: 30,
-        accroche: 'Groupes, suites et fous.',
+        duree: 40,
+        accroche: 'Un programme secret, cinq à réussir.',
         description:
-            'Un rami à combinaisons étalées, où les fous remplacent n’importe quelle carte. Trois manches, et le plus petit total gagne.',
+            'Un rami où chacun reçoit un programme secret : des suites et des pareilles à réunir. Les jokers et les 2 remplacent tout. Le premier à cinq programmes gagne.',
         etapes: [
-            'Pioche une carte, étale ou complète des combinaisons, puis jette une carte.',
-            'Pour ouvrir, tes premières combinaisons doivent valoir au moins 51 points.',
-            'La manche finit quand un joueur jette sa dernière carte : les autres comptent ce qui leur reste.',
+            'Pioche une carte, puis jette-en une : tu cherches les cartes de ton programme.',
+            'Quand tu les as toutes, révèle ton programme et pose tes combinaisons.',
+            'Ensuite, vide ta main sur la table. Programme réussi : tu en reçois un nouveau.',
         ],
     },
     'poker-de-cuisine': {

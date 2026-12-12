@@ -1,121 +1,113 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
-import { type Carte, CarteVue } from './cartes';
+import { type Carte, CarteVue, nomDeCarte, nomDeValeur } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
 
+interface Pose {
+    carte: Carte;
+    valeur: number;
+    couleur: Carte['couleur'];
+}
+
 interface Combinaison {
-    genre: 'suite' | 'groupe';
-    poses: { carte: Carte; valeur: number }[];
+    genre: 'suite' | 'pareilles';
+    de: string;
+    mixte: boolean;
+    poses: Pose[];
 }
 
-interface Preparee {
-    cartes: string[];
-    debut: number | null;
+interface Exigence {
+    genre: 'suite' | 'pareilles';
+    taille: number;
+    fois: number;
+    valeur?: number;
+    couleurs?: NonNullable<Carte['couleur']>[];
+    mixte?: boolean;
+    sansFou?: boolean;
 }
 
-interface Lecture {
-    debut: number;
-    fous: number[];
-}
-
-const AS_HAUT = 14;
-
-function lectures(cartes: Carte[], ancienne?: Combinaison): Lecture[] {
-    const naturelles = cartes.filter((carte) => carte.couleur !== null);
-    const couleurs = new Set(naturelles.map((carte) => carte.couleur));
-    if (
-        cartes.length < 3 ||
-        naturelles.length < 2 ||
-        naturelles.length === cartes.length ||
-        couleurs.size !== 1
-    ) {
-        return [];
-    }
-    const anciennes = ancienne?.poses ?? [];
-    const plancher = anciennes[0]?.valeur ?? AS_HAUT;
-    const plafond = anciennes[anciennes.length - 1]?.valeur ?? 1;
-    const connues = anciennes
-        .filter((pose) => pose.carte.couleur === null)
-        .map((pose) => pose.valeur);
-    const trouvees: Lecture[] = [];
-    for (let debut = 1; debut <= plancher; debut++) {
-        const fin = debut + cartes.length - 1;
-        for (const asHaut of [false, true]) {
-            const rangs = naturelles.map((carte) =>
-                carte.valeur === 1 && asHaut ? AS_HAUT : carte.valeur,
-            );
-            if (
-                fin <= AS_HAUT &&
-                fin >= plafond &&
-                new Set(rangs).size === rangs.length &&
-                rangs.every((rang) => rang >= debut && rang <= fin) &&
-                trouvees.every((lecture) => lecture.debut !== debut)
-            ) {
-                const fous: number[] = [];
-                for (let valeur = debut; valeur <= fin; valeur++) {
-                    if (!rangs.includes(valeur) && !connues.includes(valeur)) {
-                        fous.push(valeur);
-                    }
-                }
-                trouvees.push({ debut, fous });
-            }
-        }
-    }
-    return trouvees.length > 1 ? trouvees : [];
-}
-
-const NOMS_RANGS: Record<number, string> = {
-    1: 'l’as',
-    11: 'le valet',
-    12: 'la dame',
-    13: 'le roi',
-    14: 'l’as',
-};
-
-function nomDeRang(valeur: number): string {
-    return NOMS_RANGS[valeur] ?? String(valeur);
-}
-
-function nomDeLecture(lecture: Lecture): string {
-    const noms = lecture.fous.map(nomDeRang);
-    const dernier = noms.pop() ?? '';
-    return noms.length === 0
-        ? `Le fou vaut ${dernier}`
-        : `Les fous valent ${noms.join(', ')} et ${dernier}`;
+interface Programme {
+    id: string;
+    exigences: Exigence[];
 }
 
 interface VuePublique {
-    manche: number;
-    manches: number;
     phase: 'pioche' | 'jeu' | 'fini';
-    tour: string;
+    tour: string | null;
+    manche: number;
+    objectif: number;
     table: Combinaison[];
     defausse: Carte | null;
     pioche: number;
     tailles: Record<string, number>;
-    ouverts: string[];
-    scores: Record<string, number>;
-    ouverture: number;
+    reussis: Record<string, number>;
+    reveles: string[];
+    programmes: Record<string, Programme>;
+    gagnant: string | null;
     dernier: { joueur: string; action: string } | null;
 }
 
 interface VuePrivee {
     main: Carte[];
+    programme: Programme | null;
+}
+
+const SYMBOLES = { P: '♠', C: '♥', K: '♦', T: '♣' };
+
+function texteExigence(exigence: Exigence): string {
+    const details: string[] = [];
+    if (exigence.couleurs) {
+        details.push(
+            `en ${exigence.couleurs.map((couleur) => SYMBOLES[couleur]).join(' ou ')}`,
+        );
+    }
+    if (exigence.mixte) {
+        details.push('couleurs mêlées');
+    }
+    if (exigence.sansFou) {
+        details.push('sans fou');
+    }
+    const suffixe = details.length > 0 ? ` (${details.join(', ')})` : '';
+    if (exigence.genre === 'pareilles') {
+        const valeur = exigence.valeur
+            ? ` : des ${nomDeValeur(exigence.valeur, true)}`
+            : '';
+        return `${String(exigence.taille)} pareilles${valeur}${suffixe}`;
+    }
+    const depart = exigence.valeur
+        ? ` à partir du ${nomDeValeur(exigence.valeur, false)}`
+        : '';
+    return `Suite de ${String(exigence.taille)}${depart}${suffixe}`;
+}
+
+function detailler(programme: Programme | null): Exigence[] {
+    return (programme?.exigences ?? []).flatMap((exigence) =>
+        Array.from({ length: exigence.fois }, () => exigence),
+    );
+}
+
+function texteProgramme(programme: Programme): string {
+    return programme.exigences
+        .map(
+            (exigence) =>
+                `${exigence.fois > 1 ? `${String(exigence.fois)} × ` : ''}${texteExigence(exigence).toLowerCase()}`,
+        )
+        .join(' + ');
 }
 
 const ACTIONS: Record<string, string> = {
     pioche: 'pioche une carte',
-    reprend: 'reprend la carte de la défausse',
-    etale: 'étale ses cartes',
+    reprend: 'prend la carte visible',
+    revele: 'révèle son programme',
+    groupe: 'pose des pareilles',
     ajoute: 'complète une combinaison',
-    echange: 'reprend un fou',
     jette: 'jette une carte',
 };
 
 function recit(joueurs: Participant[], vue: VuePublique): string {
     if (!vue.dernier) {
-        return 'La manche commence.';
+        return 'Chacun a un programme secret à réaliser avec ses cartes.';
     }
     return `${pseudoDe(joueurs, vue.dernier.joueur)} ${ACTIONS[vue.dernier.action] ?? 'joue'}.`;
 }
@@ -127,33 +119,53 @@ export function EcranRami({ salle }: PropsEcran) {
         (somme, combinaison) => somme + combinaison.poses.length,
         0,
     );
-    const taille = posees > 36 ? 'petite' : 'moyenne';
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-5">
             <div class="flex items-baseline justify-between gap-6">
                 <p class="font-main text-5xl text-lien">
-                    {pseudoDe(joueurs, vue.tour)}{' '}
-                    {vue.phase === 'pioche' ? 'doit piocher' : 'joue'}
+                    {vue.tour
+                        ? `${pseudoDe(joueurs, vue.tour)} ${vue.phase === 'pioche' ? 'doit piocher' : 'joue'}`
+                        : 'Partie terminée'}
                 </p>
                 <p class="text-2xl text-ardoise">
-                    Manche {vue.manche} de {vue.manches} · pioche : {vue.pioche}
+                    Manche {vue.manche} · pioche : {vue.pioche}
                 </p>
             </div>
             <div class="flex min-h-0 flex-1 gap-8">
-                <div class="flex min-w-0 flex-1 flex-wrap content-start gap-x-8 gap-y-4 overflow-hidden">
+                <div class="flex min-w-0 flex-1 flex-wrap content-start gap-x-6 gap-y-3 overflow-hidden">
                     {vue.table.length === 0 ? (
                         <p class="text-3xl text-ardoise">
-                            Personne n'a encore ouvert. Il faut {vue.ouverture}{' '}
-                            points pour étaler ses premières combinaisons.
+                            Personne n’a encore révélé son programme. Les jokers
+                            et les 2 remplacent n’importe quelle carte.
                         </p>
                     ) : (
                         vue.table.map((combinaison, rang) => (
-                            <div key={rang} class="flex">
+                            <div
+                                key={rang}
+                                class="flex rounded-[0.8rem] border-[0.2rem] p-[0.3rem]"
+                                style={{
+                                    borderColor:
+                                        COULEURS_JOUEURS[
+                                            joueurs.findIndex(
+                                                (joueur) =>
+                                                    joueur.id ===
+                                                    combinaison.de,
+                                            ) % COULEURS_JOUEURS.length
+                                        ],
+                                }}
+                            >
                                 {combinaison.poses.map((pose) => (
-                                    <span key={pose.carte.id} class="-mr-3">
+                                    <span
+                                        key={pose.carte.id}
+                                        class="-mr-[1.2rem] last:mr-0"
+                                    >
                                         <CarteVue
                                             carte={pose.carte}
-                                            taille={taille}
+                                            taille={
+                                                posees > 40
+                                                    ? 'petite'
+                                                    : 'moyenne'
+                                            }
                                         />
                                     </span>
                                 ))}
@@ -161,144 +173,186 @@ export function EcranRami({ salle }: PropsEcran) {
                         ))
                     )}
                 </div>
-                <div class="flex w-56 shrink-0 flex-col items-center gap-3">
-                    <p class="text-xl text-ardoise">Défausse</p>
-                    {vue.defausse ? (
-                        <CarteVue carte={vue.defausse} taille="grande" />
-                    ) : (
-                        <p class="text-xl text-ardoise">vide</p>
+                <div class="flex w-[26rem] shrink-0 flex-col gap-3">
+                    <ul class="flex flex-col gap-2">
+                        {joueurs.map((joueur, rang) => {
+                            const programme = vue.programmes[joueur.id];
+                            return (
+                                <li
+                                    key={joueur.id}
+                                    class={`flex flex-col rounded-[0.9rem] border-[0.15rem] px-4 py-2 ${joueur.id === vue.tour ? 'border-lien bg-surface' : 'border-brume'}`}
+                                >
+                                    <span class="flex items-center gap-3 text-2xl font-bold">
+                                        <span
+                                            class="h-4 w-4 rounded-full"
+                                            style={{
+                                                background:
+                                                    COULEURS_JOUEURS[
+                                                        rang %
+                                                            COULEURS_JOUEURS.length
+                                                    ],
+                                            }}
+                                        />
+                                        <span class="min-w-0 flex-1 truncate">
+                                            {joueur.pseudo}
+                                        </span>
+                                        <span class="font-titre">
+                                            {vue.reussis[joueur.id] ?? 0} /{' '}
+                                            {vue.objectif}
+                                        </span>
+                                    </span>
+                                    <span class="text-lg text-ardoise">
+                                        {vue.tailles[joueur.id] ?? 0} cartes
+                                        {programme
+                                            ? ` · révélé : ${texteProgramme(programme)}`
+                                            : ' · programme secret'}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {vue.defausse && (
+                        <div class="flex items-center gap-4 text-xl text-ardoise">
+                            <CarteVue carte={vue.defausse} taille="moyenne" />
+                            Carte visible
+                        </div>
                     )}
-                    <p class="text-center text-2xl">{recit(joueurs, vue)}</p>
+                    <p class="text-xl text-ardoise">{recit(joueurs, vue)}</p>
                 </div>
             </div>
-            <ul
-                class="grid gap-4"
-                style={{
-                    gridTemplateColumns: `repeat(${String(joueurs.length)}, minmax(0, 1fr))`,
-                }}
-            >
-                {joueurs.map((joueur, rang) => {
-                    const cartes = vue.tailles[joueur.id] ?? 0;
-                    return (
-                        <li
-                            key={joueur.id}
-                            class={`flex flex-col gap-1 rounded-2xl border-2 bg-surface p-4 ${vue.tour === joueur.id ? 'border-lien' : 'border-brume'} ${joueur.connecte ? '' : 'opacity-60'}`}
-                        >
-                            <span class="flex items-center gap-3">
-                                <svg
-                                    aria-hidden="true"
-                                    viewBox="0 0 2 2"
-                                    class="h-5 w-5 shrink-0"
-                                >
-                                    <circle
-                                        cx="1"
-                                        cy="1"
-                                        r="1"
-                                        fill={
-                                            COULEURS_JOUEURS[
-                                                rang % COULEURS_JOUEURS.length
-                                            ]
-                                        }
-                                    />
-                                </svg>
-                                <span class="truncate text-2xl font-bold">
-                                    {joueur.pseudo}
-                                </span>
-                            </span>
-                            <span class="text-lg text-ardoise">
-                                {cartes} carte{cartes > 1 ? 's' : ''} ·{' '}
-                                {vue.ouverts.includes(joueur.id)
-                                    ? 'a ouvert'
-                                    : "n'a pas ouvert"}
-                            </span>
-                            <span class="text-lg text-ardoise">
-                                {vue.scores[joueur.id] ?? 0} points de pénalité
-                            </span>
-                        </li>
-                    );
-                })}
-            </ul>
         </div>
     );
 }
 
 export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
-    const { main } = salle.partie.privee as VuePrivee;
+    const { main, programme } = salle.partie.privee as VuePrivee;
     const { joueurs } = salle.partie;
+    const id = moi.id ?? '';
+    const exigences = detailler(programme);
     const [choisies, setChoisies] = useState<string[]>([]);
-    const [preparees, setPreparees] = useState<Preparee[]>([]);
-    const { manche } = vue;
+    const [cases, setCases] = useState<string[][]>([]);
+    const empreinte = main.map((carte) => carte.id).join(',');
+    const { tour, phase, manche } = vue;
     useEffect(() => {
         setChoisies([]);
-        setPreparees([]);
-    }, [manche]);
-    const id = moi.id ?? '';
-    const monTour = vue.tour === id;
-    const ouvert = vue.ouverts.includes(id);
-    const enMain = (carteId: string) =>
-        main.some((carte) => carte.id === carteId);
-    const groupes = preparees
-        .map((groupe) => ({
-            ...groupe,
-            cartes: groupe.cartes.filter(enMain),
-        }))
-        .filter((groupe) => groupe.cartes.length >= 3);
-    const reservees = groupes.flatMap((groupe) => groupe.cartes);
-    const choix = choisies.filter(
-        (carteId) => enMain(carteId) && !reservees.includes(carteId),
-    );
-    const cartesChoisies = main.filter((carte) => choix.includes(carte.id));
-    const lecturesDuChoix = lectures(cartesChoisies);
+    }, [tour, phase, empreinte]);
+    useEffect(() => {
+        setCases([]);
+    }, [manche, programme?.id]);
 
-    function lecturesDAjout(combinaison: Combinaison): Lecture[] {
-        return combinaison.genre === 'suite' && cartesChoisies.length > 0
-            ? lectures(
-                  [
-                      ...combinaison.poses.map((pose) => pose.carte),
-                      ...cartesChoisies,
-                  ],
-                  combinaison,
-              )
-            : [];
-    }
-
-    function preparer(debut: number | null) {
-        setPreparees([...groupes, { cartes: choix, debut }]);
-        setChoisies([]);
-    }
-
-    function coup(contenu: object) {
-        envoyer({ type: 'coup', coup: contenu });
-        setChoisies([]);
-    }
-
-    function basculer(carte: Carte) {
-        setChoisies(
-            choix.includes(carte.id)
-                ? choix.filter((autre) => autre !== carte.id)
-                : [...choix, carte.id],
+    const monTour = tour === id;
+    const revele = vue.reveles.includes(id);
+    const placees = cases.flat();
+    const libres = main.filter((carte) => !placees.includes(carte.id));
+    const complet =
+        exigences.length > 0 &&
+        exigences.every(
+            (exigence, rang) => cases[rang]?.length === exigence.taille,
         );
-    }
+    const coup = (contenu: object) => {
+        envoyer({ type: 'coup', coup: contenu });
+    };
+    const basculer = (carte: string) => {
+        setChoisies(
+            choisies.includes(carte)
+                ? choisies.filter((autre) => autre !== carte)
+                : [...choisies, carte],
+        );
+    };
+    const remplir = (rang: number) => {
+        const suivantes = exigences.map((_, autre) =>
+            autre === rang ? choisies : (cases[autre] ?? []),
+        );
+        setCases(suivantes);
+        setChoisies([]);
+    };
 
-    let consigne = `Au tour de ${pseudoDe(joueurs, vue.tour)}.`;
-    if (monTour && vue.phase === 'pioche') {
-        consigne = 'À toi : pioche une carte ou reprends celle de la défausse.';
+    let consigne = `Au tour de ${pseudoDe(joueurs, tour ?? '')}.`;
+    if (monTour && phase === 'pioche') {
+        consigne = 'À toi : pioche une carte.';
+    } else if (monTour && revele) {
+        consigne =
+            'Pose des pareilles, complète la table, puis jette une carte.';
     } else if (monTour) {
-        consigne = ouvert
-            ? 'Étale, complète la table, puis jette une carte pour finir ton tour.'
-            : `Pour ouvrir, étale au moins ${String(vue.ouverture)} points d'un coup. Sinon, jette une carte.`;
+        consigne =
+            'Range tes cartes dans ton programme, révèle-le, ou jette une carte.';
     }
 
     return (
         <Cadre>
             <p class="text-sm text-ardoise">
-                Manche {vue.manche} de {vue.manches} · {vue.scores[id] ?? 0}{' '}
-                points de pénalité
+                Programmes : {vue.reussis[id] ?? 0} / {vue.objectif} · manche{' '}
+                {manche} · jokers et 2 = fous
             </p>
             <p class="font-semibold">{consigne}</p>
-            {monTour && vue.phase === 'pioche' && (
-                <div class="flex flex-col gap-2">
+            {!revele && programme && (
+                <div class="flex flex-col gap-1">
+                    {exigences.map((exigence, rang) => {
+                        const rangees = cases[rang] ?? [];
+                        return (
+                            <button
+                                key={rang}
+                                type="button"
+                                class={`flex items-center justify-between gap-2 rounded-xl border-2 px-3 py-1.5 text-left text-sm font-semibold ${rangees.length === exigence.taille ? 'border-encre bg-[#6ee7c5] text-[#0f2240]' : 'border-encre bg-surface'}`}
+                                onClick={() => {
+                                    remplir(rang);
+                                }}
+                            >
+                                <span>{texteExigence(exigence)}</span>
+                                <span class="shrink-0 text-xs">
+                                    {rangees.length > 0
+                                        ? rangees
+                                              .map((carte) => {
+                                                  const trouvee = main.find(
+                                                      (autre) =>
+                                                          autre.id === carte,
+                                                  );
+                                                  return trouvee
+                                                      ? nomDeCarte(trouvee)
+                                                            .replace(
+                                                                ' de ',
+                                                                ' ',
+                                                            )
+                                                            .replace(
+                                                                /pique|cœur|carreau|trèfle/,
+                                                                (nom) =>
+                                                                    ({
+                                                                        pique: '♠',
+                                                                        cœur: '♥',
+                                                                        carreau:
+                                                                            '♦',
+                                                                        trèfle: '♣',
+                                                                    })[nom] ??
+                                                                    nom,
+                                                            )
+                                                      : '';
+                                              })
+                                              .join(' · ')
+                                        : choisies.length > 0
+                                          ? 'Ranger ici'
+                                          : 'vide'}
+                                </span>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+            <div class="flex flex-wrap gap-1">
+                {libres.map((carte) => (
+                    <CarteVue
+                        key={carte.id}
+                        carte={carte}
+                        taille="petite"
+                        choisie={choisies.includes(carte.id)}
+                        surClic={() => {
+                            basculer(carte.id);
+                        }}
+                    />
+                ))}
+            </div>
+            {monTour && phase === 'pioche' && (
+                <div class="grid grid-cols-2 gap-2">
                     <Bouton
                         surClic={() => {
                             coup({ type: 'piocher', source: 'pioche' });
@@ -306,200 +360,80 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                     >
                         Piocher
                     </Bouton>
-                    {vue.defausse && (
-                        <div class="flex items-center gap-3">
-                            <CarteVue carte={vue.defausse} taille="petite" />
-                            <div class="flex flex-1 flex-col">
-                                <Bouton
-                                    variante="discret"
-                                    surClic={() => {
-                                        coup({
-                                            type: 'piocher',
-                                            source: 'defausse',
-                                        });
-                                    }}
-                                >
-                                    Prendre la défausse
-                                </Bouton>
-                            </div>
-                        </div>
-                    )}
-                </div>
-            )}
-            <div class="flex flex-wrap gap-2 pt-3">
-                {main.map((carte) =>
-                    reservees.includes(carte.id) ? (
-                        <span key={carte.id} class="opacity-40">
-                            <CarteVue carte={carte} taille="petite" />
-                        </span>
-                    ) : (
-                        <CarteVue
-                            key={carte.id}
-                            carte={carte}
-                            taille="petite"
-                            choisie={choix.includes(carte.id)}
-                            surClic={() => {
-                                basculer(carte);
-                            }}
-                        />
-                    ),
-                )}
-            </div>
-            {monTour && vue.phase === 'jeu' && (
-                <div class="flex flex-col gap-2">
-                    {lecturesDuChoix.length === 0 ? (
-                        <Bouton
-                            variante="discret"
-                            desactive={choix.length < 3}
-                            surClic={() => {
-                                preparer(null);
-                            }}
-                        >
-                            Préparer cette combinaison
-                        </Bouton>
-                    ) : (
-                        <>
-                            <p class="text-sm font-semibold">
-                                Cette suite peut se lire de plusieurs façons.
-                                Prépare-la en choisissant la carte que le fou
-                                remplace.
-                            </p>
-                            {lecturesDuChoix.map((lecture) => (
-                                <Bouton
-                                    key={lecture.debut}
-                                    variante="discret"
-                                    surClic={() => {
-                                        preparer(lecture.debut);
-                                    }}
-                                >
-                                    {nomDeLecture(lecture)}
-                                </Bouton>
-                            ))}
-                        </>
-                    )}
-                    {groupes.length > 0 && (
-                        <div class="flex gap-2">
-                            <div class="flex flex-1 flex-col">
-                                <Bouton
-                                    surClic={() => {
-                                        coup({
-                                            type: 'etaler',
-                                            combinaisons: groupes.map(
-                                                (groupe) => groupe.cartes,
-                                            ),
-                                            debuts: groupes.map(
-                                                (groupe) => groupe.debut,
-                                            ),
-                                        });
-                                    }}
-                                >
-                                    Étaler {groupes.length} combinaison
-                                    {groupes.length > 1 ? 's' : ''}
-                                </Bouton>
-                            </div>
-                            <Bouton
-                                variante="discret"
-                                surClic={() => {
-                                    setPreparees([]);
-                                }}
-                            >
-                                Annuler
-                            </Bouton>
-                        </div>
-                    )}
                     <Bouton
-                        desactive={choix.length !== 1}
+                        variante="discret"
+                        desactive={!vue.defausse || main.length === 1}
                         surClic={() => {
-                            coup({ type: 'defausser', carte: choix[0] });
-                            setPreparees([]);
+                            coup({ type: 'piocher', source: 'defausse' });
                         }}
                     >
-                        Jeter la carte choisie
+                        {vue.defausse
+                            ? `Prendre : ${nomDeCarte(vue.defausse)}`
+                            : 'Rien à prendre'}
                     </Bouton>
                 </div>
             )}
-            {monTour &&
-                vue.phase === 'jeu' &&
-                ouvert &&
-                vue.table.length > 0 && (
-                    <div class="flex flex-col gap-3">
-                        <p class="text-sm font-semibold">
-                            Sur la table : choisis tes cartes, puis une
-                            combinaison.
-                        </p>
-                        {vue.table.map((combinaison, rang) => (
-                            <div key={rang} class="flex flex-col gap-1">
-                                <div class="flex flex-wrap">
-                                    {combinaison.poses.map((pose) => (
-                                        <span key={pose.carte.id} class="-mr-4">
-                                            <CarteVue
-                                                carte={pose.carte}
-                                                taille="petite"
-                                            />
-                                        </span>
-                                    ))}
-                                </div>
-                                <div class="flex flex-wrap gap-2">
-                                    {lecturesDAjout(combinaison).length ===
-                                    0 ? (
-                                        <Bouton
-                                            variante="discret"
-                                            desactive={choix.length === 0}
-                                            surClic={() => {
-                                                coup({
-                                                    type: 'ajouter',
-                                                    combinaison: rang,
-                                                    cartes: choix,
-                                                });
-                                            }}
-                                        >
-                                            Ajouter ici
-                                        </Bouton>
-                                    ) : (
-                                        lecturesDAjout(combinaison).map(
-                                            (lecture) => (
-                                                <Bouton
-                                                    key={lecture.debut}
-                                                    variante="discret"
-                                                    surClic={() => {
-                                                        coup({
-                                                            type: 'ajouter',
-                                                            combinaison: rang,
-                                                            cartes: choix,
-                                                            debut: lecture.debut,
-                                                        });
-                                                    }}
-                                                >
-                                                    Ajouter ici :{' '}
-                                                    {nomDeLecture(
-                                                        lecture,
-                                                    ).toLowerCase()}
-                                                </Bouton>
-                                            ),
-                                        )
-                                    )}
-                                    {combinaison.poses.some(
-                                        (pose) => pose.carte.couleur === null,
-                                    ) && (
-                                        <Bouton
-                                            variante="discret"
-                                            desactive={choix.length !== 1}
-                                            surClic={() => {
-                                                coup({
-                                                    type: 'echanger',
-                                                    combinaison: rang,
-                                                    carte: choix[0],
-                                                });
-                                            }}
-                                        >
-                                            Prendre le fou
-                                        </Bouton>
-                                    )}
-                                </div>
-                            </div>
-                        ))}
+            {monTour && phase === 'jeu' && (
+                <>
+                    {revele && vue.table.length > 0 && choisies.length > 0 && (
+                        <div class="flex gap-2 overflow-x-auto pb-1">
+                            {vue.table.map((combinaison, rang) => (
+                                <button
+                                    key={rang}
+                                    type="button"
+                                    class="shrink-0 rounded-xl border-2 border-encre bg-surface px-2 py-1 text-xs font-semibold"
+                                    onClick={() => {
+                                        coup({
+                                            type: 'ajouter',
+                                            cartes: choisies,
+                                            cible: rang,
+                                        });
+                                    }}
+                                >
+                                    Ajouter à :{' '}
+                                    {combinaison.genre === 'pareilles'
+                                        ? `${String(combinaison.poses.length)} ${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, true)}`
+                                        : `${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, false)} → ${nomDeValeur((((combinaison.poses.at(-1)?.valeur ?? 0) - 1) % 13) + 1, false)} ${combinaison.mixte ? '' : (SYMBOLES[combinaison.poses[0]?.couleur ?? 'P'] ?? '')}`}
+                                </button>
+                            ))}
+                        </div>
+                    )}
+                    <div class="grid grid-cols-2 gap-2">
+                        {revele ? (
+                            <Bouton
+                                desactive={choisies.length < 3}
+                                surClic={() => {
+                                    coup({ type: 'grouper', cartes: choisies });
+                                }}
+                            >
+                                Poser des pareilles
+                            </Bouton>
+                        ) : (
+                            <Bouton
+                                desactive={!complet}
+                                surClic={() => {
+                                    coup({
+                                        type: 'reveler',
+                                        combinaisons: cases,
+                                    });
+                                }}
+                            >
+                                Révéler
+                            </Bouton>
+                        )}
+                        <Bouton
+                            variante="discret"
+                            desactive={choisies.length !== 1}
+                            surClic={() => {
+                                coup({ type: 'jeter', carte: choisies[0] });
+                            }}
+                        >
+                            Jeter
+                        </Bouton>
                     </div>
-                )}
+                </>
+            )}
+            <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
         </Cadre>
     );
 }
