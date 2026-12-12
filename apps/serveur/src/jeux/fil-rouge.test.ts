@@ -123,7 +123,7 @@ describe('indice', () => {
             'coup_invalide',
         );
         expect(refus(etat, 'a', indice(7))).toBe('coup_invalide');
-        expect(refus(etat, 'a', indice('ciel', 10))).toBe('coup_invalide');
+        expect(refus(etat, 'a', indice('ciel', 11))).toBe('coup_invalide');
         expect(refus(etat, 'a', indice('ciel', -1))).toBe('coup_invalide');
         expect(refus(etat, 'a', indice('ciel', 1.5))).toBe('coup_invalide');
         expect(refus(etat, 'a', indice('deux mots'))).toBe('indice_invalide');
@@ -310,5 +310,26 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('indice zéro ou illimité', () => {
+    it.each([0, 10])('laisse deviner sans limite avec %i', (nombre) => {
+        let etat = enDevine({ indice: { mot: 'ciel', nombre } });
+        for (const rang of [0, 1, 2, 3]) {
+            etat = suite(etat, 'c', designer(rang));
+            expect(etat).toMatchObject({ phase: 'devine', tour: 0 });
+        }
+        expect(suite(etat, 'c', { type: 'passer' })).toMatchObject({
+            phase: 'indice',
+            tour: 1,
+        });
+    });
+
+    it('accepte l’indice illimité', () => {
+        expect(suite(etatDe(), 'a', indice('ciel', 10)).indice).toEqual({
+            mot: 'ciel',
+            nombre: 10,
+        });
     });
 });

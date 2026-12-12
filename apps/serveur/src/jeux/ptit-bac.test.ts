@@ -11,6 +11,7 @@ import {
     MANCHES_BAC,
     etatDeReponse,
     ptitBac as jeu,
+    pointsDeReponse,
 } from './ptit-bac.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -382,5 +383,24 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('allitérations', () => {
+    it('compte un point par mot qui commence par la lettre', () => {
+        expect(pointsDeReponse('Pomme', 'P')).toBe(1);
+        expect(pointsDeReponse('Petit pois', 'P')).toBe(2);
+        expect(pointsDeReponse('Pierre-Paul Poirier', 'P')).toBe(3);
+        expect(pointsDeReponse('Pomme de terre', 'P')).toBe(1);
+        const etat = suite(
+            enJugement({
+                a: ['Petit pois', ''],
+                b: ['Prune', ''],
+                c: ['', ''],
+            }),
+            ARBITRE,
+            { type: 'verdicts', verdicts: { 'a:0': true, 'b:0': true } },
+        );
+        expect(etat.gains).toEqual({ a: 2, b: 1, c: 0 });
     });
 });

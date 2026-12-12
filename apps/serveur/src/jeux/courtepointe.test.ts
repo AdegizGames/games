@@ -5,6 +5,7 @@ import {
     type Domaine,
     type Domino,
     type EtatCourtepointe,
+    bilan,
     compter,
     courtepointe as jeu,
     peutPoser,
@@ -322,5 +323,46 @@ describe('vues et coup automatique', () => {
                 'a',
             ),
         ).toEqual({ type: 'choisir', domino: 5 });
+    });
+});
+
+describe('égalité au classement', () => {
+    const fini = (domaines: Record<string, Domaine>) =>
+        jeu.classement(etatDe({ phase: 'fini', domaines }));
+
+    it('départage par le plus grand territoire, puis par les couronnes', () => {
+        const large: Domaine = {
+            '1,0': carre('lac', 1),
+            '2,0': carre('lac'),
+            '0,1': carre('mine'),
+        };
+        const riche: Domaine = {
+            '1,0': carre('lac', 2),
+            '0,1': carre('mine', 1),
+            '0,-1': carre('pre'),
+        };
+        const pauvre: Domaine = {
+            '1,0': carre('lac', 2),
+            '0,1': carre('mine'),
+            '0,-1': carre('pre'),
+        };
+        expect(bilan(large)).toEqual({
+            points: 2,
+            territoire: 2,
+            couronnes: 1,
+        });
+        expect(bilan(riche)).toEqual({
+            points: 3,
+            territoire: 1,
+            couronnes: 3,
+        });
+        expect(fini({ a: pauvre, b: large, c: {} })).toEqual(['b', 'a', 'c']);
+        const uni: Domaine = { '1,0': carre('lac', 1), '2,0': carre('lac') };
+        const orne: Domaine = {
+            '1,0': carre('lac', 2),
+            '0,1': carre('mine'),
+            '0,2': carre('mine'),
+        };
+        expect(fini({ a: uni, b: orne, c: {} })).toEqual(['b', 'a', 'c']);
     });
 });

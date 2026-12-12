@@ -378,3 +378,25 @@ Un jeu peut déclarer des réglages (`options` dans sa définition, type `Option
 Tuiles et Lettres, Nuit au Village, Courtepointe et Panique au Chalet n'ont pas encore de réglages.
 
 Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.
+
+## Relecture de fidélité (décembre 2026)
+
+Les 21 jeux ont été relus contre les règles des jeux dont ils reprennent le fonctionnement. Corrigé à cette occasion :
+
+- **Courtepointe** : une égalité se départage par le plus grand territoire, puis par le nombre de couronnes.
+- **Entre Deux** : l’équipe qui joue en second commence avec un point.
+- **Fil Rouge** : un indice « 0 » ou « ∞ » laisse deviner autant de mots que l’équipe le veut.
+- **Le P’tit Bac** : une réponse de plusieurs mots rapporte un point par mot qui commence par la lettre.
+- **Songe-Creux** : à trois joueurs, la main est de sept images et chacun en pose deux.
+- **Secoue-Lettres** : la grille 4 × 4 utilise chacun des seize dés une seule fois.
+
+Écarts connus qui restent à corriger :
+
+- **Panique au Chalet** : les joueurs n’incarnent pas un suspect, et le pion du suspect nommé n’est pas amené dans la pièce.
+- **Magnats du Quartier** : vendre un hôtel est refusé quand la banque manque de maisons ; les échanges ne se proposent qu’à son tour et sans les laissez-passer.
+- **Poker de Cuisine** : un tapis inférieur à une relance complète rouvre les enchères.
+- **Sans Pitié** : pas d’annonce à la dernière carte ni de pénalité.
+- **Rami des Fous** : le fou se place toujours en haut d’une suite.
+- **Nuancier** : les pions se posent tous en même temps, pas chacun son tour.
+- **Gribouillis** : aucune lettre du mot n’est dévoilée au fil du temps.
+- Le premier joueur est le premier arrivé dans la salle, pas tiré au sort.

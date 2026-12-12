@@ -331,3 +331,13 @@ describe('réglages de la partie', () => {
         expect(etat.regles).toEqual(reglages);
     });
 });
+
+describe('point de départ', () => {
+    it('donne un point d’avance à l’équipe qui joue en second', () => {
+        const etat = jeu.creer(['a', 'b', 'c', 'd'], {
+            entier: () => 0,
+        }) as EtatEntreDeux;
+        expect(etat.tour).toBe(0);
+        expect(etat.scores).toEqual([0, 1]);
+    });
+});
