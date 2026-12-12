@@ -299,12 +299,12 @@ Chacun assemble un domaine de cinq cases sur cinq autour de son château, domino
 Un drame au chalet : il faut trouver qui, avec quoi et dans quelle pièce. 3 à 6 joueurs. Les six suspects, les six objets et les neuf pièces sont les nôtres, comme le plan.
 
 - Une carte suspect, une carte objet et une carte pièce sont mises de côté : c'est la solution. Les dix-huit autres sont distribuées.
-- Le plan (`PLAN` dans `apps/serveur/src/jeux/panique-au-chalet.ts`) : neuf pièces reliées par des couloirs, des portes, et deux passages secrets entre pièces d'angle opposées (cuisine et cellier, véranda et atelier). Il est plus petit que celui du jeu dont on s'inspire : on lance donc un seul dé.
-- À son tour, on lance le dé, puis on choisit une pièce : on y entre si elle est à portée, sinon on s'en approche d'autant de cases. On ne rentre pas dans la pièce d'où l'on sort. Un passage secret remplace le lancer.
+- Le plan (`PLAN` dans `apps/serveur/src/jeux/panique-au-chalet.ts`) : 23 cases sur 19, neuf pièces reliées par des couloirs larges de deux cases, des portes (les minuscules du plan) et deux passages secrets entre pièces d'angle opposées (cuisine et cellier, véranda et atelier).
+- À son tour, on lance deux dés, puis on choisit une pièce : on y entre si elle est à portée, sinon on s'en approche d'autant de cases. On ne rentre pas dans la pièce d'où l'on sort. Un passage secret remplace le lancer.
 - En entrant dans une pièce, on formule une hypothèse : un suspect et un objet, dans cette pièce. Les joueurs suivants, dans l'ordre, cherchent dans leur main : le premier qui a une des trois cartes en montre une, à l'auteur de l'hypothèse seulement. S'il en a plusieurs, il choisit laquelle. Tout le monde voit qui a montré, ou que personne n'a pu.
 - Au début ou à la fin de son tour, on peut accuser : suspect, objet et pièce. Si c'est juste, on gagne. Sinon on est éliminé : on ne joue plus, mais on continue de montrer ses cartes. Si tout le monde se trompe, personne ne gagne.
 - Chaque cellulaire tient un carnet : ses propres cartes, celles qu'on lui a montrées, et celles qu'il écarte à la main.
-- Coup automatique : lancer le dé, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
+- Coup automatique : lancer les dés, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
 
 ## Magnats du Quartier
 
