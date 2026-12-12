@@ -404,15 +404,18 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                     Lettre {vue.lettre} : tu gagnes {vue.gains[id] ?? 0} point
                     {(vue.gains[id] ?? 0) > 1 ? 's' : ''}.
                 </p>
-                <ul class="flex flex-col gap-1">
+                <ul class="grid grid-cols-2 gap-x-3 gap-y-1">
                     {vue.categories.map((categorie, rang) => {
                         const etat = miennes[rang]?.etat ?? 'vide';
                         return (
-                            <li key={categorie} class="flex flex-col">
-                                <span class="text-sm text-ardoise">
+                            <li
+                                key={categorie}
+                                class="flex min-w-0 flex-col leading-tight"
+                            >
+                                <span class="truncate text-xs text-ardoise">
                                     {categorie}
                                 </span>
-                                <span>
+                                <span class="truncate text-sm">
                                     <span
                                         class={
                                             etat === 'valide'
@@ -422,7 +425,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                                     >
                                         {miennes[rang]?.texte || '—'}
                                     </span>{' '}
-                                    <span class="text-sm text-ardoise">
+                                    <span class="text-xs text-ardoise">
                                         {LEGENDES[etat]}
                                     </span>
                                 </span>

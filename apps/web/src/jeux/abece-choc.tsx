@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 
 type Action = 'inverse' | 'stop' | 'echange' | 'liste';
@@ -44,6 +44,20 @@ const NOMS_ACTIONS: Record<Action, string> = {
     stop: 'Halte',
     echange: 'Troc',
     liste: 'Nouvelle liste',
+};
+
+const NOMS_COURTS: Record<Action, string> = {
+    inverse: 'Demi-tour',
+    stop: 'Halte',
+    echange: 'Troc',
+    liste: 'Liste',
+};
+
+const SIGNES_ACTIONS: Record<Action, string> = {
+    inverse: '↺',
+    stop: '×',
+    echange: '⇄',
+    liste: '★',
 };
 
 const AIDES_ACTIONS: Record<Action, string> = {
@@ -208,10 +222,12 @@ export function EcranAbece({ salle }: PropsEcran) {
 function Tuile({
     carte,
     choisie,
+    serre,
     surClic,
 }: {
     carte: CarteAbece;
     choisie: boolean;
+    serre: boolean;
     surClic: () => void;
 }) {
     const fond = choisie
@@ -224,15 +240,24 @@ function Tuile({
             type="button"
             aria-pressed={choisie}
             onClick={surClic}
-            class={`flex h-16 min-w-12 flex-col items-center justify-center rounded-lg border-2 border-[#0f2240] px-2 font-titre leading-none font-extrabold text-[#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${fond}`}
+            class={`flex ${serre ? 'h-10' : 'h-12'} min-w-0 flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-[#0f2240] font-titre leading-none font-extrabold text-[#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${fond}`}
         >
             {carte.action ? (
-                <span class="text-sm">{NOMS_ACTIONS[carte.action]}</span>
+                <>
+                    <span class="text-lg" aria-hidden="true">
+                        {SIGNES_ACTIONS[carte.action]}
+                    </span>
+                    <span class="text-[0.55rem]">
+                        {NOMS_COURTS[carte.action]}
+                    </span>
+                </>
             ) : (
                 <>
-                    <span class="text-2xl">{carte.lettre}</span>
+                    <span class={serre ? 'text-lg' : 'text-xl'}>
+                        {carte.lettre}
+                    </span>
                     {carte.bonus > 0 && (
-                        <span class="text-xs">+{carte.bonus}</span>
+                        <span class="text-[0.65rem]">+{carte.bonus}</span>
                     )}
                 </>
             )}
@@ -279,7 +304,7 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
         consigne = 'Choisis la liste de cette manche.';
     } else if (vue.phase === 'tour' && monTour) {
         consigne =
-            'À toi : choisis une carte, puis écris un mot de la liste qui commence par sa lettre.';
+            'À toi : touche une carte, puis écris ton mot.';
     } else if (vue.phase === 'don' && monTour) {
         consigne = `Ta lettre rapporte un bonus : donne ${String(vue.aDonner - cibles.length)} carte${vue.aDonner - cibles.length > 1 ? 's' : ''} de la pioche.`;
     } else if (vue.phase === 'vote' && !monTour) {
@@ -296,7 +321,9 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
                 {secondes !== null && ` · ${String(secondes)} s`}
             </p>
             {vue.liste && (
-                <p class="font-titre text-2xl font-extrabold">{vue.liste}</p>
+                <p class="font-titre text-xl leading-tight font-extrabold">
+                    {vue.liste}
+                </p>
             )}
             <p class="font-semibold">{consigne}</p>
             {vue.enAttente && (
@@ -358,11 +385,14 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
                     ))}
                 </div>
             )}
-            <div class="flex flex-wrap gap-2 pt-2">
+            <div
+                class={`grid gap-1.5 pt-2 ${main.length > 21 ? 'grid-cols-8' : 'grid-cols-7'}`}
+            >
                 {main.map((carte) => (
                     <Tuile
                         key={carte.id}
                         carte={carte}
+                        serre={main.length > 21}
                         choisie={carte.id === choisieId}
                         surClic={() => {
                             setChoisieId(
@@ -375,22 +405,28 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
             </div>
             {vue.phase === 'tour' && monTour && choisie?.lettre && (
                 <form
-                    class="flex flex-col gap-2"
+                    class="flex gap-2"
                     onSubmit={(evenement) => {
                         evenement.preventDefault();
                         coup({ type: 'poser', carte: choisie.id, mot });
                     }}
                 >
-                    <Champ
-                        etiquette={`Un mot en ${choisie.lettre}`}
-                        nom="mot"
+                    <input
+                        class="min-w-0 flex-1 rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
+                        name="mot"
                         type="text"
-                        valeur={mot}
-                        surSaisie={setMot}
+                        aria-label={`Un mot en ${choisie.lettre}`}
+                        placeholder={`Un mot en ${choisie.lettre}…`}
+                        value={mot}
                         autoComplete="off"
+                        autoFocus
+                        required
                         maxLength={40}
+                        onInput={(evenement) => {
+                            setMot(evenement.currentTarget.value);
+                        }}
                     />
-                    <Bouton type="submit">Poser ma carte</Bouton>
+                    <Bouton type="submit">Poser</Bouton>
                 </form>
             )}
             {vue.phase === 'tour' && monTour && choisie?.action && (

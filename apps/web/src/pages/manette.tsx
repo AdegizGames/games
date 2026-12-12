@@ -22,6 +22,20 @@ export function Manette({ profil }: { profil: Profil }) {
     const { lien, salle, moi, jeux, erreur, refus, raison, envoyer } =
         useSalle();
     const [menu, setMenu] = useState(false);
+    const [alerteVue, setAlerteVue] = useState(false);
+    useEffect(() => {
+        if (!erreur) {
+            setAlerteVue(false);
+            return undefined;
+        }
+        setAlerteVue(true);
+        const minuterie = window.setTimeout(() => {
+            setAlerteVue(false);
+        }, 3500);
+        return () => {
+            window.clearTimeout(minuterie);
+        };
+    }, [erreur, refus.rang]);
     const enJeu = salle?.partie?.jeu ?? '';
     useEffect(() => {
         setMenu(false);
@@ -128,8 +142,8 @@ export function Manette({ profil }: { profil: Profil }) {
         const jeu = ECRANS_DE_JEU[salle.partie.jeu];
         const { classement } = salle.partie;
         return (
-            <main class="mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
-                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-3 py-1.5">
+            <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
+                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-3 py-1">
                     <p class="min-w-0 truncate font-titre text-base font-extrabold">
                         {jeux.find((offert) => offert.id === salle.partie?.jeu)
                             ?.nom ?? 'Partie'}
@@ -139,7 +153,7 @@ export function Manette({ profil }: { profil: Profil }) {
                     </span>
                     <button
                         type="button"
-                        class="shrink-0 rounded-full border-2 border-encre bg-surface px-3 py-0.5 text-sm font-semibold"
+                        class="min-h-9 shrink-0 rounded-full border-2 border-encre bg-surface px-4 text-sm font-semibold"
                         aria-expanded={menu}
                         onClick={() => {
                             setMenu(true);
@@ -170,7 +184,6 @@ export function Manette({ profil }: { profil: Profil }) {
                             </p>
                         </Carte>
                     )}
-                    <Alerte message={erreur} />
                     {classement &&
                         (hote ? (
                             <Bouton
@@ -186,6 +199,11 @@ export function Manette({ profil }: { profil: Profil }) {
                             </p>
                         ))}
                 </div>
+                {alerteVue && !classement && (
+                    <div class="pointer-events-none absolute inset-x-2 top-12 z-40">
+                        <Alerte message={erreur} />
+                    </div>
+                )}
                 {menu && (
                     <div class="fixed inset-0 z-50 flex flex-col gap-3 overflow-y-auto bg-ciel p-4">
                         <Bouton
