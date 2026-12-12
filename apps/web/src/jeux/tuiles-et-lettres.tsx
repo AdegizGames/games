@@ -96,7 +96,7 @@ function Plateau({
         : 'aspect-square text-[0.7rem]';
     return (
         <div
-            class={`grid gap-px ${grand ? '' : 'w-full'}`}
+            class={`grid gap-px ${grand ? '' : 'w-full max-w-[50dvh] self-center'}`}
             style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
         >
             {vue.plateau.map((posee, position) => {
@@ -324,7 +324,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     if (monTour) {
         consigne = echange
             ? 'Touche les tuiles à remettre dans le sac.'
-            : 'À toi : glisse une tuile sur le plateau, ou touche une tuile puis une case.';
+            : 'À toi : glisse tes tuiles sur le plateau.';
     }
 
     return (
@@ -361,7 +361,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     </div>
                 </div>
             )}
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap justify-center gap-1.5">
                 {libres.map((tuile) => {
                     const active =
                         tuile.id === choisie ||
@@ -421,7 +421,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                                 depart.current = null;
                                 setGlisse(null);
                             }}
-                            class={`relative flex h-11 w-10 touch-none items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
+                            class={`relative flex h-11 w-[2.4rem] touch-none items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
                         >
                             {tuile.lettre === JOKER ? '★' : tuile.lettre}
                             <span class="absolute right-0.5 bottom-0 text-[0.6rem] font-normal">
