@@ -136,7 +136,13 @@ function verdict(points: number): string {
 function bilan(vue: VuePublique): string {
     const points = vue.scores[0] ?? 0;
     const cartes = vue.cartes ?? 0;
-    return `${String(points)} point${points > 1 ? 's' : ''} · ${cartes === 0 ? 'dernière carte' : `${String(cartes)} carte${cartes > 1 ? 's' : ''} à jouer`}`;
+    const reste =
+        cartes > 1
+            ? `${String(cartes)} cartes à jouer`
+            : cartes === 1
+              ? 'dernière carte'
+              : 'terminé';
+    return `${String(points)} point${points > 1 ? 's' : ''} · ${reste}`;
 }
 
 export function resultatEnsemble(publique: unknown): string | null {

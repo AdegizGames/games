@@ -70,6 +70,22 @@ export function MainLibre<Element extends { id: string }>({
         garder(stockage, empreinte === '' ? [] : empreinte.split(','));
     }, [stockage, empreinte]);
 
+    const enMain = prise !== null;
+    useEffect(() => {
+        if (!enMain) {
+            return undefined;
+        }
+        const lacher = () => {
+            setPrise(null);
+        };
+        window.addEventListener('pointerup', lacher);
+        window.addEventListener('pointercancel', lacher);
+        return () => {
+            window.removeEventListener('pointerup', lacher);
+            window.removeEventListener('pointercancel', lacher);
+        };
+    }, [enMain]);
+
     const sous = (x: number, y: number, sauf: string): string | null => {
         for (const element of document.elementsFromPoint(x, y)) {
             const id = element
