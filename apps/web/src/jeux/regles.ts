@@ -847,7 +847,6 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'Chaque joueur incarne un suspect : ton pion, c’est lui. Les six suspects sont sur le plateau, même ceux que personne n’incarne.',
                 'Quand tu entres dans une pièce, tu peux formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé est amené dans la pièce. Tu peux aussi ne rien supposer et finir ton tour.',
-                'Si l’hypothèse d’un autre t’a amené dans une pièce, tu peux, à ton tour, y formuler la tienne sans lancer les dés.',
                 'Le joueur suivant regarde sa main. S’il a une de ces trois cartes, il doit t’en montrer une, à toi seul.',
                 'S’il n’en a aucune, c’est au joueur d’après, et ainsi de suite.',
                 'Tout le monde voit qui a montré une carte, ou que personne n’a pu, mais pas quelle carte.',
@@ -1051,6 +1050,9 @@ const REGLAGES =
     'Sur la fiche du jeu, le téléviseur peut changer les réglages avant de lancer (OK fait défiler les choix). Ces règles décrivent la partie classique, celle des réglages de départ.';
 
 const PRECISIONS: Record<string, string[]> = {
+    'panique-au-chalet': [
+        'Si l’hypothèse d’un autre t’a amené dans une pièce, tu peux, à ton tour, y formuler la tienne sans lancer les dés.',
+    ],
     'fil-rouge': [
         'Un indice suivi de 0 ou de ∞ laisse ton équipe toucher autant de mots qu’elle veut. Le 0 veut dire « aucun de nos mots n’a de rapport avec cet indice ».',
     ],
