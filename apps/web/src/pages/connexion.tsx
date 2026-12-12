@@ -23,7 +23,7 @@ export function Connexion({ suite }: { suite: string }) {
 
     return (
         <Page>
-            <Titre>Adegiz Games</Titre>
+            <Titre>GameJam</Titre>
             <Carte>
                 <form
                     class="flex flex-col gap-4"
