@@ -57,7 +57,7 @@ jobs:
       - name: Valider le Compose de production
         run: |
           cp deploy/env.production.example deploy/.env
-          sed -i 's#^GAMES_IMAGE=$#GAMES_IMAGE=ghcr.io/adegizgames/games@sha256:0000000000000000000000000000000000000000000000000000000000000000#' deploy/.env
+          sed -i 's#^GAMES_IMAGE=$#GAMES_IMAGE=ghcr.io/ariane-de-guise/gamejam@sha256:0000000000000000000000000000000000000000000000000000000000000000#' deploy/.env
           sed -i 's#^POSTGRES_PASSWORD=$#POSTGRES_PASSWORD=validation#' deploy/.env
           docker compose -f deploy/docker-compose.yml config -q
           rm deploy/.env

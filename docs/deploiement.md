@@ -45,7 +45,7 @@ La commande doit répondre `<IP>` avant la section 2.
 Installer le site :
 
 ```bash
-vps$ sudo curl -fsSL https://raw.githubusercontent.com/AdegizGames/games/$REF/deploy/nginx/games.conf -o /etc/nginx/sites-available/games.conf
+vps$ sudo curl -fsSL https://raw.githubusercontent.com/ariane-de-guise/GameJam/$REF/deploy/nginx/games.conf -o /etc/nginx/sites-available/games.conf
 vps$ sudo ln -s /etc/nginx/sites-available/games.conf /etc/nginx/sites-enabled/games.conf
 vps$ sudo nginx -t && sudo systemctl reload nginx
 ```
@@ -74,8 +74,8 @@ La réponse doit être `server: cloudflare`. Tant que l'application n'est pas d�
 ```bash
 vps$ sudo install -d -o ubuntu -g ubuntu -m 0750 /srv/games
 vps$ cd /srv/games
-vps$ curl -fsSLO https://raw.githubusercontent.com/AdegizGames/games/$REF/deploy/docker-compose.yml
-vps$ curl -fsSL https://raw.githubusercontent.com/AdegizGames/games/$REF/deploy/env.production.example -o .env
+vps$ curl -fsSLO https://raw.githubusercontent.com/ariane-de-guise/GameJam/$REF/deploy/docker-compose.yml
+vps$ curl -fsSL https://raw.githubusercontent.com/ariane-de-guise/GameJam/$REF/deploy/env.production.example -o .env
 vps$ chmod 600 .env
 vps$ sed -i "s#^POSTGRES_PASSWORD=.*#POSTGRES_PASSWORD=$(openssl rand -hex 32)#" .env
 ```
@@ -126,8 +126,8 @@ Créer et installer la clé (une seule fois) :
 ```bash
 poste$ ssh-keygen -t ed25519 -N '' -C github-actions-cd-games -f /tmp/cd-games
 poste$ printf 'restrict,command="/usr/local/bin/games-cd" %s\n' "$(cat /tmp/cd-games.pub)" | ssh ubuntu@<IP> 'cat >> ~/.ssh/authorized_keys'
-poste$ gh secret set CD_SSH_KEY --repo AdegizGames/games --env production < /tmp/cd-games
-poste$ ssh-keyscan -t ed25519 <IP> | gh secret set CD_SSH_KNOWN_HOSTS --repo AdegizGames/games --env production
+poste$ gh secret set CD_SSH_KEY --repo ariane-de-guise/GameJam --env production < /tmp/cd-games
+poste$ ssh-keyscan -t ed25519 <IP> | gh secret set CD_SSH_KNOWN_HOSTS --repo ariane-de-guise/GameJam --env production
 poste$ shred -u /tmp/cd-games /tmp/cd-games.pub
 ```
 
@@ -142,7 +142,7 @@ Comparer la clé d'hôte obtenue par `ssh-keyscan` avec celle du VPS (`ssh-keyge
 | `CD_SSH_KEY`          | Secret : clé privée du CD                                   |
 | `CD_SSH_KNOWN_HOSTS`  | Secret : clé d'hôte ED25519 du VPS, au format `known_hosts` |
 
-Le paquet `ghcr.io/adegizgames/games` doit être public pour que le VPS télécharge l'image sans jeton. GHCR le crée privé à la première publication : le rendre public une fois (sur GitHub, paquet `games` de l'organisation › Package settings › Change visibility), puis relancer **Déploiement**.
+Le paquet `ghcr.io/ariane-de-guise/gamejam` doit être public pour que le VPS télécharge l'image sans jeton. GHCR le crée privé à la première publication : le rendre public une fois (sur GitHub, paquet `gamejam` du profil › Package settings › Change visibility), puis relancer **Déploiement**.
 
 ### Suivre et intervenir
 
@@ -150,8 +150,8 @@ Le paquet `ghcr.io/adegizgames/games` doit être public pour que le VPS téléch
 - Redéployer la tête de `main`, ou revenir volontairement à un commit plus ancien de `main` déjà publié :
 
     ```bash
-    poste$ gh workflow run deploiement.yml --repo AdegizGames/games --ref main
-    poste$ gh workflow run deploiement.yml --repo AdegizGames/games --ref main -f commit=<sha> -f ancien=true
+    poste$ gh workflow run deploiement.yml --repo ariane-de-guise/GameJam --ref main
+    poste$ gh workflow run deploiement.yml --repo ariane-de-guise/GameJam --ref main -f commit=<sha> -f ancien=true
     ```
 
 - État et retour arrière depuis le VPS :

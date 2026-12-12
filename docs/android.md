@@ -41,7 +41,7 @@ La clé ne doit jamais entrer dans le dépôt (`*.jks` est ignoré dans `apps/an
 
 ## Installer sur un cellulaire Android
 
-1. Sur le cellulaire, ouvrir la dernière release : https://github.com/AdegizGames/games/releases/latest
+1. Sur le cellulaire, ouvrir la dernière release : https://github.com/ariane-de-guise/GameJam/releases/latest
 2. Télécharger `adegiz-games-cellulaire-v<x.y.z>.apk`.
 3. Ouvrir le fichier. Android demande d'autoriser le navigateur à installer des applications : accepter, puis installer.
 
