@@ -212,6 +212,7 @@ export interface EtatMagnats {
     dette: Dette | null;
     offre: Offre | null;
     faillis: string[];
+    aVendre: number[];
     journal: Evenement[];
 }
 
@@ -517,6 +518,36 @@ function attribuer(
     );
 }
 
+function ouvrirEnchere(
+    etat: EtatMagnats,
+    indice: number,
+    premier: string,
+): EtatMagnats {
+    const rang = etat.ordre.indexOf(premier);
+    const actifs = [
+        ...etat.ordre.slice(rang),
+        ...etat.ordre.slice(0, rang),
+    ].filter((autre) => !etat.faillis.includes(autre));
+    return {
+        ...etat,
+        phase: 'encheres',
+        enchere: {
+            case: indice,
+            mise: 0,
+            meneur: null,
+            actifs,
+            tourDe: premier,
+        },
+    };
+}
+
+function apresEnchere(etat: EtatMagnats): EtatMagnats {
+    const [suivante, ...reste] = etat.aVendre;
+    return suivante === undefined
+        ? { ...etat, enchere: null, phase: etat.retour }
+        : ouvrirEnchere({ ...etat, aVendre: reste }, suivante, etat.tour);
+}
+
 function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
     const enchere = etat.enchere as Enchere;
     const joueur = enchere.tourDe;
@@ -537,7 +568,9 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
         }
         if (apres.length === 0) {
             return {
-                etat: attribuer(etat, joueur, enchere.case, montant as number),
+                etat: apresEnchere(
+                    attribuer(etat, joueur, enchere.case, montant as number),
+                ),
             };
         }
         return {
@@ -556,11 +589,13 @@ function encherir(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
         return { erreur: 'coup_invalide' };
     }
     if (apres.length === 0) {
-        return { etat: { ...etat, enchere: null, phase: etat.retour } };
+        return { etat: apresEnchere(etat) };
     }
     if (apres.length === 1 && apres[0] === enchere.meneur) {
         return {
-            etat: attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
+            etat: apresEnchere(
+                attribuer(etat, enchere.meneur, enchere.case, enchere.mise),
+            ),
         };
     }
     return {
@@ -854,9 +889,13 @@ function faillite(etat: EtatMagnats): EtatMagnats {
         );
     }
     suite = noter(suite, { type: 'faillite', joueur });
-    return enJeu(suite).length === 1
-        ? { ...suite, phase: 'fini', dette: null }
-        : passerLaMain(suite);
+    if (enJeu(suite).length === 1) {
+        return { ...suite, phase: 'fini', dette: null };
+    }
+    const passe = passerLaMain(suite);
+    return heritier === undefined
+        ? apresEnchere({ ...passe, retour: 'lancer', aVendre: biens })
+        : passe;
 }
 
 function jouer(
@@ -917,24 +956,7 @@ function jouer(
         if (type !== 'encherir') {
             return { erreur: 'coup_invalide' };
         }
-        const rang = etat.ordre.indexOf(joueur);
-        const actifs = [
-            ...etat.ordre.slice(rang),
-            ...etat.ordre.slice(0, rang),
-        ].filter((autre) => !etat.faillis.includes(autre));
-        return {
-            etat: {
-                ...etat,
-                phase: 'encheres',
-                enchere: {
-                    case: visee,
-                    mise: 0,
-                    meneur: null,
-                    actifs,
-                    tourDe: joueur,
-                },
-            },
-        };
+        return { etat: ouvrirEnchere(etat, visee, joueur) };
     }
     if (type === 'proposer') {
         return proposer(etat, coup);
@@ -1012,6 +1034,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
             dette: null,
             offre: null,
             faillis: [],
+            aVendre: [],
             journal: [],
         };
     },
@@ -1042,6 +1065,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
         dette: etat.dette,
         offre: etat.offre,
         faillis: etat.faillis,
+        aVendre: etat.aVendre,
         journal: etat.journal,
     }),
     vuePrivee: (etat, joueur) =>

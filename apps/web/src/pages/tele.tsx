@@ -4,6 +4,13 @@ import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
 import { CodeQr } from '../qr';
 import { type SalleEnPartie, useSalle } from '../temps-reel';
+import {
+    BoutonTele,
+    Catalogue,
+    Dialogue,
+    useFavoris,
+    useTelecommande,
+} from './catalogue';
 
 const DELAI_SONDAGE_MS = 2000;
 const COULEURS = ['bg-azur', 'bg-menthe', 'bg-lavande', 'bg-peche'];
@@ -119,7 +126,15 @@ function Jumelage({
     );
 }
 
-function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
+function Partie({
+    salle,
+    nom,
+    surRetour,
+}: {
+    salle: SalleEnPartie;
+    nom: string;
+    surRetour: () => void;
+}) {
     const jeu = ECRANS_DE_JEU[salle.partie.jeu];
     const { classement } = salle.partie;
     return (
@@ -129,7 +144,10 @@ function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
                 <span class="text-2xl text-ardoise">Salle {salle.code}</span>
             </header>
             {classement ? (
-                <div class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8">
+                <div
+                    data-portee
+                    class="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center gap-8"
+                >
                     <p class="font-main text-6xl text-lien">
                         la partie est finie
                     </p>
@@ -138,10 +156,9 @@ function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
                         classement={classement}
                         grand
                     />
-                    <p class="text-2xl text-ardoise">
-                        L'hôte ramène tout le monde au salon depuis son
-                        cellulaire.
-                    </p>
+                    <BoutonTele principal nom="retour" surClic={surRetour}>
+                        Retour aux jeux
+                    </BoutonTele>
                 </div>
             ) : jeu ? (
                 <jeu.Ecran salle={salle} />
@@ -155,13 +172,47 @@ function Partie({ salle, nom }: { salle: SalleEnPartie; nom: string }) {
 }
 
 function Salon({ profil }: { profil: Profil }) {
-    const { lien, salle, jeux, envoyer } = useSalle();
+    const { lien, salle, jeux, erreur, envoyer } = useSalle();
+    const [favoris, basculerFavori] = useFavoris();
+    const [ouvert, setOuvert] = useState<string | null>(null);
+    const [arret, setArret] = useState(false);
+    const [menu, setMenu] = useState(false);
+    const partie = salle?.partie ?? null;
+    const enJeu = partie !== null;
+    const fini = partie?.classement != null;
 
     useEffect(() => {
         if (lien === 'ouvert' && !salle) {
             envoyer({ type: 'creer' });
         }
     }, [lien, salle, envoyer]);
+
+    useEffect(() => {
+        setArret(false);
+        if (enJeu) {
+            setOuvert(null);
+        }
+    }, [enJeu]);
+
+    useEffect(() => {
+        if (fini) {
+            document
+                .querySelector<HTMLElement>('[data-bouton="retour"]')
+                ?.focus();
+        }
+    }, [fini]);
+
+    useTelecommande(enJeu || ouvert !== null || menu, () => {
+        if (menu) {
+            setMenu(false);
+        } else if (fini) {
+            envoyer({ type: 'terminer' });
+        } else if (enJeu) {
+            setArret((avant) => !avant);
+        } else {
+            setOuvert(null);
+        }
+    });
 
     async function deconnecter() {
         await api.deconnexion().catch(() => undefined);
@@ -188,37 +239,89 @@ function Salon({ profil }: { profil: Profil }) {
 
     if (salle.partie) {
         return (
-            <Partie
-                salle={{ ...salle, partie: salle.partie }}
-                nom={
-                    jeux.find((jeu) => jeu.id === salle.partie?.jeu)?.nom ??
-                    'Adegiz Games'
-                }
-            />
+            <>
+                <Partie
+                    salle={{ ...salle, partie: salle.partie }}
+                    nom={
+                        jeux.find((jeu) => jeu.id === salle.partie?.jeu)?.nom ??
+                        'Adegiz Games'
+                    }
+                    surRetour={() => {
+                        envoyer({ type: 'terminer' });
+                    }}
+                />
+                {arret && (
+                    <Dialogue titre="Arrêter la partie ?">
+                        <BoutonTele
+                            principal
+                            surClic={() => {
+                                setArret(false);
+                            }}
+                        >
+                            Continuer à jouer
+                        </BoutonTele>
+                        <BoutonTele
+                            surClic={() => {
+                                envoyer({ type: 'terminer' });
+                            }}
+                        >
+                            Arrêter et revenir aux jeux
+                        </BoutonTele>
+                    </Dialogue>
+                )}
+            </>
         );
     }
 
+    const presents = salle.joueurs.filter((joueur) => joueur.connecte);
+
     return (
-        <main class="flex min-h-dvh flex-col gap-10 p-12">
-            <header class="flex flex-wrap items-center justify-between gap-8">
-                <div class="flex flex-col gap-2">
-                    <h1 class="font-titre text-6xl font-extrabold">
+        <main class="flex h-dvh flex-col gap-[1rem] overflow-y-auto pb-[2.5rem]">
+            <header class="flex items-center justify-between gap-[2rem] px-[2.5rem] pt-[1.8rem]">
+                <div class="flex min-w-0 flex-col gap-[0.4rem]">
+                    <h1 class="font-titre text-4xl font-extrabold">
                         Adegiz Games
                     </h1>
-                    <p class="font-main text-4xl text-lien">
-                        rejoins la salle avec ton cellulaire
-                    </p>
+                    {salle.joueurs.length === 0 ? (
+                        <p class="font-main text-3xl text-lien">
+                            rejoins la salle avec ton cellulaire
+                        </p>
+                    ) : (
+                        <ul
+                            class="flex flex-wrap gap-[0.5rem]"
+                            aria-label="Joueurs"
+                        >
+                            {salle.joueurs.map((joueur, rang) => (
+                                <li
+                                    key={joueur.id}
+                                    class={`rounded-full border-[0.12rem] border-encre px-[0.9rem] py-[0.15rem] text-xl font-semibold text-[#0b1220] ${COULEURS[rang % COULEURS.length] ?? ''} ${joueur.connecte ? '' : 'opacity-50'}`}
+                                >
+                                    {joueur.pseudo}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </div>
-                <div class="flex items-center gap-8">
-                    <div class="flex flex-col items-end gap-2">
-                        <span class="text-xl text-ardoise">
+                <div class="flex shrink-0 items-center gap-[1.2rem]">
+                    <button
+                        type="button"
+                        data-nav
+                        onClick={() => {
+                            setMenu(true);
+                        }}
+                        class="rounded-[0.8rem] border-[0.12rem] border-encre bg-surface px-[1rem] py-[0.5rem] text-lg font-semibold text-encre outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien"
+                    >
+                        Téléviseur de {profil.pseudo}
+                    </button>
+                    <div class="flex flex-col items-end">
+                        <span class="text-lg text-ardoise">
                             {window.location.host}/manette
                         </span>
-                        <span class="rounded-2xl border-2 border-encre bg-surface px-8 py-3 font-titre text-8xl font-extrabold tracking-widest shadow-carte">
+                        <span class="font-titre text-6xl font-extrabold tracking-widest">
                             {salle.code}
                         </span>
                     </div>
-                    <div class="h-48 w-48">
+                    <div class="h-[6.5rem] w-[6.5rem]">
                         <CodeQr
                             texte={`${window.location.origin}/manette#${salle.code}`}
                             etiquette="Code QR pour rejoindre la salle"
@@ -226,41 +329,33 @@ function Salon({ profil }: { profil: Profil }) {
                     </div>
                 </div>
             </header>
-            <section class="flex flex-1 flex-col gap-6" aria-label="Joueurs">
-                {salle.joueurs.length === 0 ? (
-                    <p class="text-3xl text-ardoise">En attente des joueurs…</p>
-                ) : (
-                    <ul class="grid grid-cols-2 gap-6 lg:grid-cols-4">
-                        {salle.joueurs.map((joueur, rang) => (
-                            <li
-                                key={joueur.id}
-                                class={`flex flex-col gap-2 rounded-2xl border-2 border-encre p-6 shadow-petite ${COULEURS[rang % COULEURS.length] ?? ''} ${joueur.connecte ? '' : 'opacity-50'}`}
-                            >
-                                <span class="font-main text-5xl">
-                                    {joueur.pseudo}
-                                </span>
-                                <span class="text-lg font-semibold">
-                                    {joueur.connecte
-                                        ? joueur.hote
-                                            ? 'Hôte de la salle'
-                                            : 'Dans la salle'
-                                        : 'Déconnecté'}
-                                </span>
-                            </li>
-                        ))}
-                    </ul>
-                )}
-            </section>
-            <footer class="flex items-center justify-between text-lg text-ardoise">
-                <span>Téléviseur de {profil.pseudo}</span>
-                <button
-                    type="button"
-                    class="rounded-xl border-2 border-encre bg-surface px-4 py-2 font-semibold text-encre focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-lien"
-                    onClick={() => void deconnecter()}
-                >
-                    Déconnecter ce téléviseur
-                </button>
-            </footer>
+            <Catalogue
+                jeux={jeux}
+                presents={presents.length}
+                erreur={erreur}
+                favoris={favoris}
+                surFavori={basculerFavori}
+                ouvert={ouvert}
+                surOuverture={setOuvert}
+                surJouer={(jeu) => {
+                    envoyer({ type: 'lancer', jeu });
+                }}
+            />
+            {menu && (
+                <Dialogue titre={`Téléviseur de ${profil.pseudo}`}>
+                    <BoutonTele
+                        principal
+                        surClic={() => {
+                            setMenu(false);
+                        }}
+                    >
+                        Retour aux jeux
+                    </BoutonTele>
+                    <BoutonTele surClic={() => void deconnecter()}>
+                        Déconnecter ce téléviseur
+                    </BoutonTele>
+                </Dialogue>
+            )}
         </main>
     );
 }

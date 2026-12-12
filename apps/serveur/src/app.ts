@@ -12,7 +12,7 @@ import { abeceChoc } from './jeux/abece-choc.ts';
 import { courtepointe } from './jeux/courtepointe.ts';
 import { entreDeux } from './jeux/entre-deux.ts';
 import { filRouge } from './jeux/fil-rouge.ts';
-import { geoFlair } from './jeux/geo-flair.ts';
+import { geoFlair, geoFlairRues } from './jeux/geo-flair.ts';
 import { gribouillis } from './jeux/gribouillis.ts';
 import { type Bd, type Requeteur, transaction } from './bd.ts';
 import {
@@ -35,6 +35,8 @@ import {
     roleInvitation,
     supprimerSession,
     trouverCompte,
+    definirFavori,
+    listerFavoris,
 } from './comptes.ts';
 import { ALEA_REEL, type Alea, type Jeu } from './jeux/jeu.ts';
 import { motMystere } from './jeux/mot-mystere.ts';
@@ -80,6 +82,7 @@ export interface OptionsApp {
     delaiPingMs?: number;
     alea?: Alea;
     arbitre?: Arbitre;
+    cleCartes?: string | undefined;
 }
 
 export const JEUX: Jeu[] = [
@@ -130,8 +133,40 @@ const CSP = [
     "frame-ancestors 'none'",
     "object-src 'none'",
     "img-src 'self' data:",
+    "media-src 'self'",
     "connect-src 'self'",
 ].join('; ');
+
+const GOOGLE = [
+    'https://*.googleapis.com',
+    'https://*.gstatic.com',
+    'https://*.google.com',
+    'https://*.googleusercontent.com',
+    'https://*.ggpht.com',
+].join(' ');
+
+export const CSP_CARTES = [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "object-src 'none'",
+    "script-src 'self' https://maps.googleapis.com",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com",
+    `img-src 'self' data: blob: ${GOOGLE}`,
+    "media-src 'self'",
+    `connect-src 'self' data: blob: ${GOOGLE}`,
+    'worker-src blob:',
+].join('; ');
+
+const PAGES_AVEC_CARTES = new Set(['/tele', '/manette']);
+
+export function jeuxOfferts(cleCartes: string | undefined): Jeu[] {
+    return cleCartes === undefined
+        ? JEUX
+        : JEUX.map((jeu) => (jeu === geoFlair ? geoFlairRues : jeu));
+}
 
 const DOSSIER_EMPREINTES = `assets${sep}`;
 const METHODES_SURES = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -193,6 +228,12 @@ const PARAMETRE_ID = {
     type: 'object',
     required: ['id'],
     properties: { id: { type: 'string', format: 'uuid' } },
+} as const;
+
+const PARAMETRE_JEU = {
+    type: 'object',
+    required: ['jeu'],
+    properties: { jeu: texte(1, 40) },
 } as const;
 
 class ErreurMetier extends Error {
@@ -266,7 +307,11 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
 
     app.addHook('onRequest', async (requete, reponse) => {
         reponse.headers({
-            'Content-Security-Policy': CSP,
+            'Content-Security-Policy':
+                options.cleCartes !== undefined &&
+                PAGES_AVEC_CARTES.has(requete.url.split('?')[0] as string)
+                    ? CSP_CARTES
+                    : CSP,
             'Cross-Origin-Opener-Policy': 'same-origin',
             'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
             'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -468,6 +513,42 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
                 },
             );
 
+            api.get('/cartes', { preHandler: exigerConnexion }, async () => ({
+                cle: options.cleCartes ?? null,
+            }));
+
+            api.get(
+                '/favoris',
+                { preHandler: exigerConnexion },
+                async (requete) =>
+                    listerFavoris(bd, (requete.compte as Compte).id),
+            );
+
+            for (const [methode, favori] of [
+                ['PUT', true],
+                ['DELETE', false],
+            ] as const) {
+                api.route<{ Params: { jeu: string } }>({
+                    method: methode,
+                    url: '/favoris/:jeu',
+                    preHandler: exigerConnexion,
+                    schema: { params: PARAMETRE_JEU },
+                    handler: async (requete, reponse) => {
+                        const { jeu } = requete.params;
+                        if (!JEUX.some((offert) => offert.id === jeu)) {
+                            return reponse.code(404).send({ erreur: 'jeu' });
+                        }
+                        await definirFavori(
+                            bd,
+                            (requete.compte as Compte).id,
+                            jeu,
+                            favori,
+                        );
+                        return reponse.code(204).send();
+                    },
+                });
+            }
+
             api.post('/tele/jumelages', async (requete, reponse) => {
                 const cle = cleLimite(requete.ip);
                 if (limiteJumelages.bloque(cle)) {
@@ -526,7 +607,7 @@ export async function creerApp(options: OptionsApp): Promise<FastifyInstance> {
             brancherTempsReel(api, {
                 gardes: [exigerConnexion, exigerOrigine],
                 maintenant: options.maintenant ?? Date.now,
-                jeux: JEUX,
+                jeux: jeuxOfferts(options.cleCartes),
                 arbitre: options.arbitre ?? SANS_ARBITRE,
                 alea: options.alea ?? ALEA_REEL,
                 delaiCoupAutomatiqueMs:

@@ -460,9 +460,9 @@ describe('partie', () => {
         const { tele, ines, leo, idInes, idLeo } = await table();
 
         leo.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
-        expect((await leo.recevoir()).erreur).toBe('reserve_a_l_hote');
+        expect((await leo.recevoir()).erreur).toBe('reserve_au_televiseur');
 
-        ines.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
+        tele.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
         const debut = await tele.recevoir();
         expect(debut.jeux).toEqual(
             expect.arrayContaining([
@@ -504,7 +504,7 @@ describe('partie', () => {
         );
         try {
             const { tele, ines, idInes } = await table(rapide);
-            ines.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
+            tele.envoyer({ type: 'lancer', jeu: 'serpents-echelles' });
             await tele.recevoir();
 
             ines.socket.close();

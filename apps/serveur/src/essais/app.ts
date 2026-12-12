@@ -36,6 +36,7 @@ export async function ouvrirAppEssai(
         OptionsApp,
         | 'alea'
         | 'arbitre'
+        | 'cleCartes'
         | 'delaiCoupAutomatiqueMs'
         | 'delaiFermetureSalleMs'
         | 'delaiPingMs'

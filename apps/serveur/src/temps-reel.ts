@@ -30,7 +30,14 @@ export interface OptionsTempsReel {
 }
 
 const MESSAGES_PERMIS = {
-    tele: new Set(['ping', 'creer', 'quitter', 'expulser', 'terminer']),
+    tele: new Set([
+        'ping',
+        'creer',
+        'quitter',
+        'expulser',
+        'lancer',
+        'terminer',
+    ]),
     personnel: new Set([
         'ping',
         'rejoindre',

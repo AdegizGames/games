@@ -3,6 +3,7 @@ import type { PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
 import { TERRES } from './monde';
+import { Rue } from './rue';
 
 interface Position {
     lat: number;
@@ -11,16 +12,16 @@ interface Position {
 
 interface Lieu extends Position {
     nom: string;
-    auteur: string;
-    licence: string;
-    source: string;
+    auteur?: string;
+    licence?: string;
 }
 
 interface VuePublique {
     phase: 'devine' | 'revelation' | 'fini';
     manche: number;
     manches: number;
-    photo: number;
+    photo: number | null;
+    rue: Position | null;
     repondu: string[];
     lieu: Lieu | null;
     reponses: Record<string, Position & { km: number }> | null;
@@ -111,7 +112,9 @@ function Carte({
 function Credit({ lieu }: { lieu: Lieu }) {
     return (
         <span>
-            Photo : {lieu.auteur}, {lieu.licence}, Wikimedia Commons
+            {lieu.auteur
+                ? `Photo : ${lieu.auteur}, ${lieu.licence ?? ''}, Wikimedia Commons`
+                : 'Images : Google Street View'}
         </span>
     );
 }
@@ -142,7 +145,9 @@ export function EcranGeo({ salle }: PropsEcran) {
                 <p class="font-main text-5xl text-lien">
                     {vue.lieu
                         ? vue.lieu.nom
-                        : 'Où cette photo a-t-elle été prise ?'}
+                        : vue.rue
+                          ? 'Où sommes-nous ?'
+                          : 'Où cette photo a-t-elle été prise ?'}
                 </p>
                 <p class="shrink-0 text-2xl text-ardoise">
                     Manche {vue.manche} de {vue.manches}
@@ -152,11 +157,21 @@ export function EcranGeo({ salle }: PropsEcran) {
                 </p>
             </div>
             <div class="flex min-h-0 flex-1 items-start gap-6">
-                <img
-                    src={`/geo/${String(vue.photo)}.jpg`}
-                    alt="Le lieu à situer"
-                    class={`rounded-2xl object-cover ${vue.lieu ? 'h-48 w-72' : 'h-[27rem] w-[48rem]'}`}
-                />
+                {vue.photo !== null && (
+                    <img
+                        src={`/geo/${String(vue.photo)}.jpg`}
+                        alt="Le lieu à situer"
+                        class={`rounded-2xl object-cover ${vue.lieu ? 'h-48 w-72' : 'h-[27rem] w-[48rem]'}`}
+                    />
+                )}
+                {vue.rue && !vue.lieu && (
+                    <Rue
+                        lat={vue.rue.lat}
+                        lon={vue.rue.lon}
+                        interactif={false}
+                        classe="h-[27rem] w-[48rem] shrink-0 rounded-2xl"
+                    />
+                )}
                 {vue.lieu && (
                     <div class="min-w-0 flex-1">
                         <Carte cadrage={MONDE} epingles={epingles} />
@@ -235,11 +250,13 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
     const secondes = useSecondes(salle.partie);
     const [cadrage, setCadrage] = useState<Cadrage>(MONDE);
     const [choix, setChoix] = useState<Position | null>(null);
+    const [surCarte, setSurCarte] = useState(false);
     const id = moi.id ?? '';
     const { manche } = vue;
     useEffect(() => {
         setCadrage(MONDE);
         setChoix(null);
+        setSurCarte(false);
     }, [manche]);
 
     const coup = (contenu: object) => {
@@ -254,13 +271,14 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                 ` · ${String(secondes)} s`}
         </p>
     );
-    const photo = (
+    const photo = vue.photo !== null && (
         <img
             src={`/geo/${String(vue.photo)}.jpg`}
             alt="Le lieu à situer"
             class="h-40 w-full rounded-xl object-cover"
         />
     );
+    const explore = vue.rue !== null && !surCarte;
 
     if (vue.lieu) {
         const reponse = vue.reponses?.[id];
@@ -294,7 +312,7 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                     >
                         {vue.manche === vue.manches
                             ? 'Voir le classement'
-                            : 'Photo suivante'}
+                            : 'Lieu suivant'}
                     </Bouton>
                 )}
             </Cadre>
@@ -321,44 +339,69 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
         <Cadre>
             {entete}
             <p class="font-semibold">
-                Touche la carte pour placer ton épingle : chaque touche
-                rapproche la vue.
+                {explore
+                    ? 'Explore : glisse pour regarder autour, touche les flèches pour avancer.'
+                    : 'Touche la carte pour placer ton épingle : chaque touche rapproche la vue.'}
             </p>
             {photo}
-            <Carte
-                cadrage={cadrage}
-                epingles={choix ? [{ ...choix, couleur: '#2b59ff' }] : []}
-                surTouche={(position) => {
-                    setChoix(position);
-                    setCadrage({
-                        ...position,
-                        zoom: Math.min(ZOOM_MAX, cadrage.zoom * 2),
-                    });
-                }}
-            />
-            <div class="flex gap-2">
+            {vue.rue && (
+                <div class={explore ? '' : 'hidden'}>
+                    <Rue
+                        lat={vue.rue.lat}
+                        lon={vue.rue.lon}
+                        interactif
+                        classe="h-96 w-full rounded-xl"
+                    />
+                </div>
+            )}
+            {vue.rue && (
                 <Bouton
-                    variante="discret"
-                    desactive={cadrage.zoom === 1}
+                    variante={explore ? 'principal' : 'discret'}
                     surClic={() => {
-                        setCadrage(MONDE);
+                        setSurCarte(explore);
                     }}
                 >
-                    Vue du monde
+                    {explore ? 'Placer mon épingle' : 'Retourner explorer'}
                 </Bouton>
-                <div class="flex flex-1 flex-col">
+            )}
+            {!explore && (
+                <Carte
+                    cadrage={cadrage}
+                    epingles={choix ? [{ ...choix, couleur: '#2b59ff' }] : []}
+                    surTouche={(position) => {
+                        setChoix(position);
+                        setCadrage({
+                            ...position,
+                            zoom: Math.min(ZOOM_MAX, cadrage.zoom * 2),
+                        });
+                    }}
+                />
+            )}
+            {!explore && (
+                <div class="flex gap-2">
                     <Bouton
-                        desactive={choix === null}
+                        variante="discret"
+                        desactive={cadrage.zoom === 1}
                         surClic={() => {
-                            if (choix) {
-                                coup({ type: 'deviner', ...choix });
-                            }
+                            setCadrage(MONDE);
                         }}
                     >
-                        C'est ici
+                        Vue du monde
                     </Bouton>
+                    <div class="flex flex-1 flex-col">
+                        <Bouton
+                            desactive={choix === null}
+                            surClic={() => {
+                                if (choix) {
+                                    coup({ type: 'deviner', ...choix });
+                                }
+                            }}
+                        >
+                            C'est ici
+                        </Bouton>
+                    </div>
                 </div>
-            </div>
+            )}
         </Cadre>
     );
 }

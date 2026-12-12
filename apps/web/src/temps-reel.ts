@@ -82,6 +82,7 @@ const ERREURS: Record<string, string> = {
     pseudo_pris: 'Ce pseudo est déjà pris dans cette salle.',
     deja_en_salle: 'Tu es déjà dans une salle.',
     reserve_a_l_hote: "Seul l'hôte peut faire cela.",
+    reserve_au_televiseur: 'Le jeu se choisit au téléviseur.',
     joueur_introuvable: "Ce joueur n'est plus dans la salle.",
     partie_en_cours: 'Une partie est en cours dans cette salle.',
     nombre_de_joueurs: 'Le nombre de joueurs ne convient pas à ce jeu.',

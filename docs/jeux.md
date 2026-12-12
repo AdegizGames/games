@@ -4,10 +4,10 @@ Chaque jeu reprend les règles d'un jeu connu, jamais son nom, ses illustrations
 
 ## Déroulement d'une partie
 
-1. Au salon, chaque joueur choisit son pseudo de partie. L'hôte choisit le jeu sur son cellulaire. Le nombre de joueurs connectés doit convenir au jeu.
+1. Au salon, chaque joueur choisit son pseudo de partie. Le jeu se choisit au téléviseur, à la télécommande (`docs/salles.md`). Le nombre de joueurs connectés doit convenir au jeu.
 2. Au lancement, les joueurs déconnectés sont retirés de la salle. Le salon est figé : plus de nouveau joueur ni de changement de pseudo. La liste des participants et leurs pseudos sont figés avec la partie : un joueur qui quitte la salle ou en est retiré en cours de route reste à l'écran comme absent, et le serveur joue pour lui.
 3. Les joueurs jouent leurs coups ; le téléviseur montre l'état public, chaque cellulaire son état privé.
-4. Quand le jeu donne un classement, la partie est finie. L'hôte (ou le téléviseur) ramène tout le monde au salon, où l'on peut changer de pseudo et relancer. L'hôte peut aussi arrêter une partie en cours.
+4. Quand le jeu donne un classement, la partie est finie. Le téléviseur (ou l'hôte, depuis son cellulaire) ramène tout le monde au salon, où l'on peut changer de pseudo et relancer. L'un comme l'autre peut aussi arrêter une partie en cours.
 
 Un joueur qui se déconnecte garde sa place et la retrouve en revenant. Si c'est à lui de jouer et que le jeu le prévoit, le serveur joue un coup automatique à sa place après 15 secondes, pour ne pas bloquer la table.
 
@@ -273,9 +273,16 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 
 ## Géo-Flair
 
-Une photo d'un lieu célèbre au téléviseur, et une carte du monde sur chaque cellulaire : à chacun d'y planter son épingle le plus près possible. 1 à 8 joueurs, cinq manches.
+Un lieu à reconnaître, et une carte du monde sur chaque cellulaire : à chacun d'y planter son épingle le plus près possible. 1 à 8 joueurs, cinq manches. Le jeu a deux modes, choisis par le serveur au démarrage (`jeuxOfferts` dans `apps/serveur/src/app.ts`) :
 
-- À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun a 60 secondes pour placer son épingle ; chaque touche sur la carte rapproche la vue.
+- **Rues** (`geoFlairRues`), quand `GOOGLE_MAPS_CLE` est définie : à la demande d'Ariane, on explore le lieu en Street View. Le téléviseur montre le panorama, qui tourne lentement ; chaque cellulaire a le sien, où l'on regarde autour et où l'on avance de proche en proche, puis passe à la carte pour répondre. 120 secondes par manche. Les points de départ sont dans `apps/serveur/src/jeux/rues.ts` (133 lieux) : l'écran cherche le panorama officiel de Google le plus proche, à 3 km au plus, sans noms de rues ni adresse. Les 133 points ont été vérifiés un à un le 2026-12-11 ; en ajouter demande la même vérification. Les points sont comptés depuis le point de départ.
+- **Photos** (`geoFlair`), sans clé : une photo d'un lieu célèbre au téléviseur. 60 secondes par manche.
+
+En mode rues, les écrans reçoivent les coordonnées du point de départ pour charger le panorama : un joueur qui lit le trafic de son navigateur peut donc tricher. C'est accepté pour un jeu entre amis.
+
+Si Google ne répond pas (réseau, clé refusée, quota), l'écran l'indique et réessaie à la manche suivante ; la partie ne bascule pas vers les photos en cours de route.
+
+- À chaque manche, un lieu est tiré, jamais deux fois dans la partie. Chacun place son épingle avant la fin du temps (60 secondes en mode photos, 120 en mode rues) ; chaque touche sur la carte rapproche la vue.
 - La distance se mesure à vol d'oiseau. Une réponse parfaite vaut 5000 points ; les points fondent avec la distance (environ 1840 à 2000 km, presque rien au-delà de 10 000 km). Pas de réponse, pas de point.
 - Le lieu, les épingles de tous et le crédit de la photo s'affichent à la fin de la manche. Le plus de points après cinq manches gagne.
 - **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
@@ -299,12 +306,12 @@ Chacun assemble un domaine de cinq cases sur cinq autour de son château, domino
 Un drame au chalet : il faut trouver qui, avec quoi et dans quelle pièce. 3 à 6 joueurs. Les six suspects, les six objets et les neuf pièces sont les nôtres, comme le plan.
 
 - Une carte suspect, une carte objet et une carte pièce sont mises de côté : c'est la solution. Les dix-huit autres sont distribuées.
-- Le plan (`PLAN` dans `apps/serveur/src/jeux/panique-au-chalet.ts`) : neuf pièces reliées par des couloirs, des portes, et deux passages secrets entre pièces d'angle opposées (cuisine et cellier, véranda et atelier). Il est plus petit que celui du jeu dont on s'inspire : on lance donc un seul dé.
-- À son tour, on lance le dé, puis on choisit une pièce : on y entre si elle est à portée, sinon on s'en approche d'autant de cases. On ne rentre pas dans la pièce d'où l'on sort. Un passage secret remplace le lancer.
+- Le plan (`PLAN` dans `apps/serveur/src/jeux/panique-au-chalet.ts`) : 23 cases sur 19, neuf pièces reliées par des couloirs larges de deux cases, des portes (les minuscules du plan) et deux passages secrets entre pièces d'angle opposées (cuisine et cellier, véranda et atelier).
+- À son tour, on lance deux dés, puis on choisit une pièce : on y entre si elle est à portée, sinon on s'en approche d'autant de cases. On ne rentre pas dans la pièce d'où l'on sort. Un passage secret remplace le lancer.
 - En entrant dans une pièce, on formule une hypothèse : un suspect et un objet, dans cette pièce. Les joueurs suivants, dans l'ordre, cherchent dans leur main : le premier qui a une des trois cartes en montre une, à l'auteur de l'hypothèse seulement. S'il en a plusieurs, il choisit laquelle. Tout le monde voit qui a montré, ou que personne n'a pu.
 - Au début ou à la fin de son tour, on peut accuser : suspect, objet et pièce. Si c'est juste, on gagne. Sinon on est éliminé : on ne joue plus, mais on continue de montrer ses cartes. Si tout le monde se trompe, personne ne gagne.
 - Chaque cellulaire tient un carnet : ses propres cartes, celles qu'on lui a montrées, et celles qu'il écarte à la main.
-- Coup automatique : lancer le dé, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
+- Coup automatique : lancer les dés, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
 
 ## Magnats du Quartier
 
@@ -318,8 +325,8 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Les cartes Coup du sort et Cagnotte (16 chacune, `EFFETS`) déplacent, paient, font payer, envoient en prison ou donnent un laissez-passer, qui retourne sous le paquet une fois utilisé.
 - En prison, on paie 50 ou on utilise un laissez-passer avant de lancer, ou on tente un double. Au troisième échec, on paie 50 et on avance.
 - À son tour, avant de lancer ou avant de finir, on peut proposer un échange à un autre joueur : des biens sans bâtiment dans leur groupe, et de l'argent dans un sens ou l'autre. L'autre accepte ou refuse.
-- Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, ils redeviennent libres. Le dernier joueur solvable gagne.
-- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; les biens rendus à la banque ne sont pas remis aux enchères ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
+- Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, la banque lève les hypothèques et les met aux enchères un à un, entre les joueurs restants. Le dernier joueur solvable gagne.
+- Écarts assumés : une carte qui fait recevoir de chaque joueur ne prend à chacun que ce qu'il a ; le service atteint par une carte coûte dix fois les dés déjà lancés ; un bien hypothéqué change de mains sans frais ; pendant des enchères, on ne peut ni hypothéquer ni démolir.
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
 ## Havre
@@ -331,11 +338,10 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 - À son tour : lancer deux dés. Chaque terrain qui porte ce numéro donne une ressource par colonie voisine, deux par ville. La banque a 19 cartes de chaque ressource : si elle ne peut pas servir tout le monde, personne ne reçoit cette ressource, sauf s'il n'y a qu'un seul preneur.
 - Sur un 7, qui a plus de 7 cartes en défausse la moitié, puis le joueur déplace le goéland : le terrain choisi ne produit plus, et il chipe une carte au hasard à un joueur qui y a un bâtiment.
 - Coûts : route (bois, argile), colonie (bois, argile, laine, blé), ville (2 blé, 3 minerai), carte de progrès (laine, blé, minerai). Chacun a 15 routes, 5 colonies et 4 villes.
-- Commerce : 4 contre 1 avec la banque, 3 contre 1 ou 2 contre 1 depuis un port ; ou une offre faite à tous, que le premier joueur qui accepte conclut.
-- Cartes de progrès (25) : 14 garde-côtes (déplacer le goéland), 5 merveilles (1 point caché), 2 chantiers (2 routes offertes), 2 trouvailles (2 ressources de la banque), 2 monopoles. Une seule carte par tour, jamais celle qu'on vient d'acheter.
+- Commerce : 4 contre 1 avec la banque, 3 contre 1 ou 2 contre 1 depuis un port. Entre joueurs, le joueur du tour fait une offre à tous ; chacun accepte, refuse ou répond par une contre-offre, et peut changer d'avis tant que l'offre est ouverte. Le joueur du tour conclut avec celui qu'il choisit, ou retire son offre. On ne commerce qu'avec le joueur du tour.
+- Cartes de progrès (25) : 14 garde-côtes (déplacer le goéland), 5 merveilles (1 point caché), 2 chantiers (2 routes offertes), 2 trouvailles (2 ressources de la banque), 2 monopoles. Une seule carte par tour, avant ou après les dés, jamais celle qu'on vient d'acheter.
 - Points : 1 par colonie, 2 par ville, 2 pour la plus longue route (5 chemins au moins, coupée par la colonie d'un autre), 2 pour la plus grande garde (3 garde-côtes au moins), 1 par merveille. Il faut les dépasser pour les prendre ; à égalité après une coupure, plus personne ne les a.
-- Écarts assumés : avant de lancer les dés, la seule carte jouable est le garde-côte ; une offre d'échange s'adresse à tous, sans contre-offre.
-- Coup automatique : fonder au premier emplacement libre, lancer les dés, défausser les premières cartes, déplacer le goéland, refuser un échange, finir son tour.
+- Coup automatique : fonder au premier emplacement libre, lancer les dés, défausser les premières cartes, déplacer le goéland, refuser un échange (ou retirer le sien), finir son tour.
 
 ## Dictionnaire
 

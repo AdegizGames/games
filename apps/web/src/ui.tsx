@@ -1,4 +1,5 @@
 import type { ComponentChildren, InputHTMLAttributes } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
 
 export function Page({ children }: { children: ComponentChildren }) {
     return (
@@ -86,4 +87,72 @@ export function Alerte({ message }: { message: string }) {
             {message}
         </p>
     );
+}
+
+const DEJA_PLEIN = '(display-mode: fullscreen), (display-mode: standalone)';
+
+export function PleinEcran() {
+    const [plein, setPlein] = useState(document.fullscreenElement !== null);
+
+    useEffect(() => {
+        const suivre = () => {
+            setPlein(document.fullscreenElement !== null);
+        };
+        document.addEventListener('fullscreenchange', suivre);
+        return () => {
+            document.removeEventListener('fullscreenchange', suivre);
+        };
+    }, []);
+
+    const installe = window.matchMedia(DEJA_PLEIN).matches;
+    if (!document.fullscreenEnabled || (installe && !plein)) {
+        return null;
+    }
+    return (
+        <button
+            type="button"
+            class="-mb-3 self-end rounded-full border-2 border-encre bg-surface px-3 py-1 text-xs font-semibold text-encre"
+            onClick={() => {
+                const bascule = plein
+                    ? document.exitFullscreen()
+                    : document.documentElement.requestFullscreen({
+                          navigationUI: 'hide',
+                      });
+                bascule.catch(() => undefined);
+            }}
+        >
+            {plein ? 'Quitter le plein écran' : 'Plein écran'}
+        </button>
+    );
+}
+
+export function useEcranAllume(actif: boolean): void {
+    useEffect(() => {
+        if (!actif || !('wakeLock' in navigator)) {
+            return undefined;
+        }
+        let verrou: WakeLockSentinel | null = null;
+        let fini = false;
+        const demander = () => {
+            if (document.visibilityState !== 'visible') {
+                return;
+            }
+            navigator.wakeLock.request('screen').then(
+                (obtenu) => {
+                    verrou = obtenu;
+                    if (fini) {
+                        void obtenu.release();
+                    }
+                },
+                () => undefined,
+            );
+        };
+        demander();
+        document.addEventListener('visibilitychange', demander);
+        return () => {
+            fini = true;
+            document.removeEventListener('visibilitychange', demander);
+            void verrou?.release();
+        };
+    }, [actif]);
 }
