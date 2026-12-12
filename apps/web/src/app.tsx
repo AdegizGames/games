@@ -7,7 +7,7 @@ import { Inscription } from './pages/inscription';
 import { Jumeler } from './pages/jumeler';
 import { Manette } from './pages/manette';
 import { Tele } from './pages/tele';
-import { Page } from './ui';
+import { Page, PleinEcran } from './ui';
 
 const SUITES_PERMISES = new Set(['/', '/manette', '/admin', '/jumeler']);
 
@@ -40,7 +40,12 @@ export function App({ chemin }: { chemin: string }) {
     }, [publique]);
 
     if (chemin === '/tele') {
-        return <Tele />;
+        return (
+            <>
+                <Tele />
+                <PleinEcran forme="coin" />
+            </>
+        );
     }
     if (publique) {
         return <Inscription jeton={window.location.hash.slice(1)} />;

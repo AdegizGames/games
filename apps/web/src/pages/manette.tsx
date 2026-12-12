@@ -62,7 +62,6 @@ export function Manette({ profil }: { profil: Profil }) {
     if (lien === 'remplace') {
         return (
             <Page>
-                <PleinEcran />
                 <Titre>Adegiz Games</Titre>
                 <Carte>
                     <p>
@@ -84,7 +83,6 @@ export function Manette({ profil }: { profil: Profil }) {
     if (!salle || moi?.role !== 'joueur') {
         return (
             <Page>
-                <PleinEcran />
                 <Titre>Rejoins une salle</Titre>
                 <Carte>
                     <form
@@ -143,8 +141,9 @@ export function Manette({ profil }: { profil: Profil }) {
         const { classement } = salle.partie;
         return (
             <main class="relative mx-auto flex h-dvh w-full max-w-md flex-col overflow-hidden">
-                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-3 py-1">
-                    <p class="min-w-0 truncate font-titre text-base font-extrabold">
+                <header class="flex shrink-0 items-center justify-between gap-2 border-b-2 border-encre bg-surface px-2 py-1">
+                    <PleinEcran forme="barre" />
+                    <p class="min-w-0 flex-1 truncate font-titre text-base font-extrabold">
                         {jeux.find((offert) => offert.id === salle.partie?.jeu)
                             ?.nom ?? 'Partie'}
                     </p>
@@ -213,7 +212,6 @@ export function Manette({ profil }: { profil: Profil }) {
                         >
                             Revenir au jeu
                         </Bouton>
-                        <PleinEcran />
                         {!classement && (
                             <ReglesCellulaire jeu={salle.partie.jeu} />
                         )}
@@ -236,7 +234,6 @@ export function Manette({ profil }: { profil: Profil }) {
 
     return (
         <Page>
-            <PleinEcran />
             <header class="flex items-baseline justify-between gap-4">
                 <Titre>Salle {salle.code}</Titre>
                 <span class="text-sm text-ardoise">

@@ -15,7 +15,7 @@ import {
 } from './jeu.ts';
 
 export const MAIN_RAMI = 13;
-export const OBJECTIF_RAMI = 5;
+export const OBJECTIF_RAMI = 7;
 export const AS_HAUT = 14;
 export const SOLEIL = 'soleil';
 

@@ -1,5 +1,5 @@
 import { type Profil, api } from '../api';
-import { Bouton } from '../ui';
+import { Bouton, PleinEcran } from '../ui';
 
 const ECRANS = [
     {
@@ -36,6 +36,7 @@ export function Accueil({ profil }: { profil: Profil }) {
 
     return (
         <main class="mx-auto flex min-h-dvh max-w-3xl flex-col justify-center gap-8 p-6">
+            <PleinEcran />
             <header class="flex flex-col gap-2">
                 <h1 class="font-titre text-5xl font-extrabold">Adegiz Games</h1>
                 <p class="font-main text-3xl text-ardoise">

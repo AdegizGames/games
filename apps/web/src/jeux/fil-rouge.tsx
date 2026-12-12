@@ -305,20 +305,40 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                         />
                         <Bouton type="submit">Donner</Bouton>
                     </div>
-                    <div class="grid grid-cols-11 gap-0.5">
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((valeur) => (
-                            <button
-                                key={valeur}
-                                type="button"
-                                aria-pressed={valeur === nombre}
-                                onClick={() => {
-                                    setNombre(valeur);
-                                }}
-                                class={`h-10 min-w-0 rounded-lg border-2 border-encre text-sm font-bold ${valeur === nombre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
-                            >
-                                {nomDuNombre(valeur)}
-                            </button>
-                        ))}
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            aria-label="Un mot de moins"
+                            class="h-10 flex-1 rounded-lg border-2 border-encre bg-surface text-xl font-bold text-encre"
+                            onClick={() => {
+                                setNombre((nombre + 10) % 11);
+                            }}
+                        >
+                            −
+                        </button>
+                        <p
+                            class="w-24 text-center text-sm font-semibold"
+                            aria-live="polite"
+                        >
+                            <span class="font-titre text-xl font-extrabold">
+                                {nomDuNombre(nombre)}
+                            </span>{' '}
+                            {nombre === 10
+                                ? 'illimité'
+                                : nombre > 1
+                                  ? 'mots'
+                                  : 'mot'}
+                        </p>
+                        <button
+                            type="button"
+                            aria-label="Un mot de plus"
+                            class="h-10 flex-1 rounded-lg border-2 border-encre bg-surface text-xl font-bold text-encre"
+                            onClick={() => {
+                                setNombre((nombre + 1) % 11);
+                            }}
+                        >
+                            +
+                        </button>
                     </div>
                 </form>
             )}
