@@ -480,8 +480,32 @@ export function effet(nom: Effet): void {
 
 function reveiller(): void {
     const audio = moteur();
-    if (audio && audio.state === 'suspended') {
+    if (
+        audio &&
+        audio.state === 'suspended' &&
+        document.visibilityState === 'visible'
+    ) {
         void audio.resume().catch(() => undefined);
+    }
+}
+
+let videosEnPause: HTMLVideoElement[] = [];
+
+function suivreLaVisibilite(): void {
+    if (document.visibilityState === 'visible') {
+        void contexte?.resume().catch(() => undefined);
+        for (const video of videosEnPause) {
+            void video.play().catch(() => undefined);
+        }
+        videosEnPause = [];
+        return;
+    }
+    void contexte?.suspend().catch(() => undefined);
+    videosEnPause = [...document.querySelectorAll('video')].filter(
+        (video) => !video.paused,
+    );
+    for (const video of videosEnPause) {
+        video.pause();
     }
 }
 
@@ -490,9 +514,14 @@ export function useSon(pisteVoulue: string | null): void {
         reveiller();
         window.addEventListener('keydown', reveiller);
         window.addEventListener('pointerdown', reveiller);
+        document.addEventListener('visibilitychange', suivreLaVisibilite);
         return () => {
             window.removeEventListener('keydown', reveiller);
             window.removeEventListener('pointerdown', reveiller);
+            document.removeEventListener(
+                'visibilitychange',
+                suivreLaVisibilite,
+            );
             musique(null);
         };
     }, []);
