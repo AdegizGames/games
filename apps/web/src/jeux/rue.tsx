@@ -236,6 +236,7 @@ export function CarteGoogle({
                 disableDefaultUI: true,
                 zoomControl: true,
                 gestureHandling: 'greedy',
+                ...(rappel.current ? {} : { maxZoom: 6 }),
                 clickableIcons: false,
                 draggableCursor: 'crosshair',
             });
