@@ -255,3 +255,13 @@ describe('grille de cinq sur cinq', () => {
         expect(estSurLaGrille(grille, 'DE')).toBe(true);
     });
 });
+
+describe('grille d’origine', () => {
+    it('utilise chacun des seize dés une seule fois', () => {
+        const premiereFace = { entier: () => 0 };
+        const etat = jeu.creer(['a', 'b'], premiereFace) as EtatSecoue;
+        expect([...etat.grille].sort()).toEqual(
+            DES.map((de) => de[0] as string).sort(),
+        );
+    });
+});

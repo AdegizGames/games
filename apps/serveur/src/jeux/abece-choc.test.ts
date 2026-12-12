@@ -638,7 +638,7 @@ describe('réglages de la partie', () => {
     });
 
     it('retient les réglages choisis au lancement', () => {
-        const reglages = { main: 6, manches: 1, duree: 20000 };
+        const reglages = { main: 5, manches: 1, duree: 20000 };
         const etat = jeu.creer(
             ['a', 'b', 'c', 'd', 'e'].slice(0, jeu.joueursMin),
             { entier: () => 0 },

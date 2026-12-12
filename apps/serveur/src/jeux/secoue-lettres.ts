@@ -124,8 +124,9 @@ export function estSurLaGrille(grille: string[], mot: string): boolean {
 }
 
 function secouer(alea: Alea, cote: number): string[] {
-    return melanger([...DES, ...DES], alea)
-        .slice(0, cote * cote)
+    const cases = cote * cote;
+    return melanger(cases > DES.length ? [...DES, ...DES] : DES, alea)
+        .slice(0, cases)
         .map((de) => de[alea.entier(de.length)] as string);
 }
 

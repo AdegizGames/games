@@ -50,9 +50,9 @@ export const REGLAGES: OptionJeu[] = [
         id: 'main',
         nom: 'Cartes au départ',
         choix: [
-            { valeur: 6, nom: '6' },
+            { valeur: 5, nom: '5' },
+            { valeur: 7, nom: '7' },
             { valeur: 8, nom: '8' },
-            { valeur: 10, nom: '10' },
         ],
         defaut: MAIN_ABECE,
     },

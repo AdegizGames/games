@@ -353,7 +353,7 @@ Coloniser une île en récoltant, en bâtissant et en commerçant. 3 ou 4 joueur
 
 ## Réglages d'une partie
 
-Un jeu peut déclarer des réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Le téléviseur les affiche sur la fiche du jeu ; la touche OK fait défiler les choix, et « Jouer » les envoie avec `lancer`. Le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`.
+Un jeu peut déclarer des réglages (`options` dans sa définition, type `OptionJeu`) : un identifiant, un nom, une liste de choix et la valeur par défaut, qui est toujours la règle d'origine. Le téléviseur les affiche sur la fiche du jeu, à la place du résumé en trois étapes (qui reste dans « Lire les règles ») ; la touche OK fait défiler les choix, et « Jouer » les envoie avec `lancer`. Le serveur ne garde que les valeurs proposées (`lireReglages`), remplace tout le reste par la valeur par défaut, et les passe à `creer`, qui les range dans `etat.regles`.
 
 | Jeu                  | Réglages                                                                       |
 | -------------------- | ------------------------------------------------------------------------------ |
