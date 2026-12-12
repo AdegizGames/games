@@ -164,6 +164,9 @@ function Partie({
                         joueurs={salle.partie.joueurs}
                         classement={classement}
                         grand
+                        ensemble={
+                            jeu?.ensemble?.(salle.partie.publique) ?? null
+                        }
                     />
                     <BoutonTele principal nom="retour" surClic={surRetour}>
                         Retour aux jeux

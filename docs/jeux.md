@@ -220,7 +220,7 @@ Deux équipes, vingt-cinq mots, et pour chaque équipe un guide qui seul sait qu
 
 ## Entre Deux
 
-Deux équipes et une échelle entre deux extrêmes : le médium sait où se cache la cible et donne un indice pour que son équipe y amène le curseur. 4 à 12 joueurs. Les échelles (`apps/serveur/src/jeux/spectres.ts`) sont les nôtres.
+Deux équipes et une échelle entre deux extrêmes : le médium sait où se cache la cible et donne un indice pour que son équipe y amène le curseur. 2 à 12 joueurs : en équipes à partir de 4, tous ensemble à 2 ou 3. Les échelles (`apps/serveur/src/jeux/spectres.ts`) sont les nôtres.
 
 - Les joueurs sont répartis au hasard en deux équipes, Corail et Azur ; l'hôte peut remélanger. Dans chaque équipe, le rôle de médium tourne.
 - À chaque manche, une échelle est tirée (« Froid — Chaud ») et une cible est placée au hasard, visible du seul médium. Il donne un indice libre (60 caractères au plus) qui évoque cet endroit de l'échelle.
@@ -230,6 +230,7 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - La première équipe à 10 points gagne, à condition de mener.
 - 2 minutes pour l'indice (sinon la main passe), 2 minutes pour le curseur (sinon il reste où il est), 30 secondes pour le pari (sinon pas de pari).
 - Coup automatique : l'hôte absent lance la partie ; un médium absent passe ; rien n'est joué à la place d'un coéquipier absent.
+- **À 2 ou 3 joueurs**, à la demande d'Ariane : pas d'équipes ni de pari. Le médium change à chaque carte et tous les autres placent le curseur ensemble (un seul à deux joueurs). La partie dure 7 cartes : 3 points à 7 crans ou moins, 2 points à 12 ou moins ; en plein centre (2 crans ou moins), 3 points et la carte n'est pas comptée, comme dans le mode coopératif du jeu d'origine. Un médium qui passe ou tarde fait perdre la carte. Le total est commenté à la dernière carte (`VERDICTS` dans `entre-deux.tsx`), et le classement liste tous les joueurs ensemble.
 
 ## Nuancier
 

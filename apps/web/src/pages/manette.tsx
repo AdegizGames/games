@@ -167,6 +167,9 @@ export function Manette({ profil }: { profil: Profil }) {
                             joueurs={salle.partie.joueurs}
                             classement={classement}
                             grand={false}
+                            ensemble={
+                                jeu?.ensemble?.(salle.partie.publique) ?? null
+                            }
                         />
                     ) : jeu ? (
                         <jeu.Manette

@@ -49,7 +49,7 @@ export const FICHES: Record<string, Fiche> = {
         etapes: [
             'Le médium voit la cible et donne un indice qui évoque cet endroit de l’échelle.',
             'Son équipe déplace le curseur, puis l’autre équipe parie : plus à gauche ou plus à droite ?',
-            'Plus le curseur est près, plus on marque. La première équipe à 10 points gagne.',
+            'Plus le curseur est près, plus on marque. La première équipe à 10 points gagne. À 2 ou 3, on joue tous ensemble, sans équipes.',
         ],
     },
     nuancier: {

@@ -3,6 +3,7 @@ import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { type Carte, CarteVue, nomDeValeur } from './cartes';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
+import { MainLibre } from './main-libre';
 
 interface Pli {
     cartes: Carte[];
@@ -256,10 +257,12 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
                 </p>
             </div>
             <p class="font-semibold">{consigne}</p>
-            <div class="flex flex-wrap gap-2 pt-3">
-                {main.map((carte) => (
+            <MainLibre
+                cartes={main}
+                cle={`${salle.code}-trou-de-cul`}
+                classe="flex flex-wrap gap-2 pt-3"
+                rendu={(carte) => (
                     <CarteVue
-                        key={carte.id}
                         carte={carte}
                         taille="petite"
                         choisie={choix.includes(carte.id)}
@@ -267,8 +270,8 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
                             basculer(carte);
                         }}
                     />
-                ))}
-            </div>
+                )}
+            />
             {don ? (
                 <Bouton
                     desactive={choix.length !== don.nombre}

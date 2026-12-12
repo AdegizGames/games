@@ -57,6 +57,7 @@ Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : u
 
 - **Grilles et plateaux réglés sur la hauteur** : leur taille est bornée par `100dvh` moins la place des commandes (Mot Mystère, Secoue-Lettres, Tuiles et Lettres, Courtepointe, Havre, Gribouillis, Songe-Creux, Géo-Flair).
 - **Mains de cartes en grille** : les cartes rapetissent quand la main grossit (Sans Pitié, Abécé-Choc, Rami des Fous).
+- **Main rangée à son goût** : dans les jeux de cartes (Trou de Cul, Sans Pitié, Rami des Fous, Poker de Cuisine, Abécé-Choc), on glisse une carte sur une autre pour la déplacer (`MainLibre` dans `apps/web/src/jeux/main-libre.tsx`). L'ordre est propre à l'appareil et gardé pour l'onglet (`sessionStorage`) ; les cartes piochées arrivent à la fin. Un toucher sans glissement choisit la carte comme avant.
 - **Onglets** : Panique au Chalet (Jeu, Carnet, Journal) et Magnats du Quartier (Jeu, Biens, Journal). La manette revient d'elle-même sur « Jeu » quand c'est au joueur d'agir.
 - **Étapes** : l'échange de Magnats du Quartier se compose en trois écrans, Le P'tit Bac montre une catégorie à la fois.
 - **Panneaux** : dans Havre, la banque, l'échange, la défausse et les cartes remplacent la carte de l'île le temps de s'en servir.
