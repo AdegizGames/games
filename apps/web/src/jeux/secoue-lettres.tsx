@@ -345,10 +345,9 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
         <Cadre>
             <div class="flex items-center justify-between gap-2">
                 <p class="text-sm text-ardoise">
-                    Manche {vue.manche}/{vue.manches} · {vue.points[id] ?? 0}{' '}
-                    pt{(vue.points[id] ?? 0) > 1 ? 's' : ''}
-                    {vue.phase === 'recherche' &&
-                        ` · +${String(provisoire)}`}
+                    Manche {vue.manche}/{vue.manches} · {vue.points[id] ?? 0} pt
+                    {(vue.points[id] ?? 0) > 1 ? 's' : ''}
+                    {vue.phase === 'recherche' && ` · +${String(provisoire)}`}
                     {vue.phase === 'recherche' &&
                         secondes !== null &&
                         ` · ${String(secondes)} s`}

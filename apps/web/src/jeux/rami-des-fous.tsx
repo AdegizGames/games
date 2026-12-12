@@ -272,11 +272,9 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     if (monTour && phase === 'pioche') {
         consigne = 'À toi : pioche une carte.';
     } else if (monTour && revele) {
-        consigne =
-            'Pose, complète la table, puis jette.';
+        consigne = 'Pose, complète la table, puis jette.';
     } else if (monTour) {
-        consigne =
-            'Remplis ton programme, ou jette une carte.';
+        consigne = 'Remplis ton programme, ou jette une carte.';
     }
 
     return (

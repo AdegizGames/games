@@ -404,11 +404,13 @@ function Bien({
     indice,
     vue,
     choisi,
+    serre = false,
     surClic,
 }: {
     indice: number;
     vue: VuePublique;
     choisi?: boolean;
+    serre?: boolean;
     surClic?: () => void;
 }) {
     const { nom, groupe } = lieuDe(indice);
@@ -422,6 +424,39 @@ function Bien({
     ]
         .filter(Boolean)
         .join(', ');
+    if (serre) {
+        const marque = [
+            niveau === 5 ? 'H' : '',
+            niveau > 0 && niveau < 5 ? `${String(niveau)}m` : '',
+            vue.hypotheques.includes(indice) ? 'hyp.' : '',
+        ]
+            .filter(Boolean)
+            .join(' ');
+        return (
+            <button
+                type="button"
+                disabled={!surClic}
+                aria-pressed={choisi}
+                aria-label={detail ? `${nom} (${detail})` : nom}
+                onClick={surClic}
+                class={`flex min-h-8 min-w-0 items-center gap-1 rounded-md border-2 px-1 text-left text-xs leading-tight ${choisi ? 'border-bleu bg-bleu text-white' : 'border-encre bg-surface text-encre'}`}
+            >
+                <span
+                    class="h-3 w-3 shrink-0 rounded-sm border border-encre"
+                    style={{
+                        backgroundColor: COULEURS_GROUPES[groupe] ?? '#c8ccd4',
+                    }}
+                />
+                <span class="min-w-0 flex-1 truncate font-semibold">
+                    {nom.replace(
+                        /^(Rue|Avenue|Boulevard|Place|Côte|Chemin|Station) (de la |de l’|des |du |de |d’)?/,
+                        '',
+                    )}
+                </span>
+                {marque && <span class="shrink-0 opacity-70">{marque}</span>}
+            </button>
+        );
+    }
     return (
         <button
             type="button"
@@ -508,6 +543,7 @@ function Echange({
     const [argent, setArgent] = useState(0);
     const [sortiesDonnees, setSortiesDonnees] = useState(0);
     const [sortiesRecues, setSortiesRecues] = useState(0);
+    const [etape, setEtape] = useState(0);
     const mesSorties = vue.sorties[moi] ?? 0;
     const sesSorties = vue.sorties[a] ?? 0;
     const biensDe = (id: string) =>
@@ -520,118 +556,172 @@ function Echange({
             : [...liste, indice];
     const borne = (valeur: number) =>
         Math.max(-(vue.argent[a] ?? 0), Math.min(vue.argent[moi] ?? 0, valeur));
+    const grille = (indices: number[]) =>
+        `grid gap-1 ${indices.length > 14 ? 'grid-cols-3' : 'grid-cols-2'}`;
+    const miens = biensDe(moi);
+    const siens = biensDe(a);
     return (
-        <div class="flex flex-col gap-2 rounded-xl border-2 border-encre p-2">
-            <p class="font-semibold">Proposer un échange à…</p>
-            <div class="flex flex-wrap gap-1">
-                {autres.map((joueur) => (
-                    <button
-                        key={joueur.id}
-                        type="button"
-                        aria-pressed={joueur.id === a}
-                        onClick={() => {
-                            setA(joueur.id);
-                            setRecoit([]);
-                            setArgent(0);
-                            setSortiesRecues(0);
-                        }}
-                        class={`min-h-9 rounded-lg border-2 border-encre px-3 text-sm font-semibold ${joueur.id === a ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
-                    >
-                        {joueur.pseudo}
-                    </button>
-                ))}
-            </div>
-            <p class="text-sm text-ardoise">Tu donnes</p>
-            <div class="flex flex-col gap-1">
-                {biensDe(moi).map((indice) => (
-                    <Bien
-                        key={indice}
-                        indice={indice}
-                        vue={vue}
-                        choisi={donne.includes(indice)}
-                        surClic={() => {
-                            setDonne(basculer(donne, indice));
-                        }}
-                    />
-                ))}
-            </div>
-            {mesSorties > 0 && (
-                <Compteur
-                    texte="Laissez-passer donnés"
-                    valeur={sortiesDonnees}
-                    maximum={mesSorties}
-                    surChangement={setSortiesDonnees}
-                />
-            )}
-            <p class="text-sm text-ardoise">Tu reçois</p>
-            <div class="flex flex-col gap-1">
-                {biensDe(a).map((indice) => (
-                    <Bien
-                        key={indice}
-                        indice={indice}
-                        vue={vue}
-                        choisi={recoit.includes(indice)}
-                        surClic={() => {
-                            setRecoit(basculer(recoit, indice));
-                        }}
-                    />
-                ))}
-            </div>
-            {sesSorties > 0 && (
-                <Compteur
-                    texte="Laissez-passer reçus"
-                    valeur={sortiesRecues}
-                    maximum={sesSorties}
-                    surChangement={setSortiesRecues}
-                />
-            )}
-            <p class="text-sm font-semibold">
-                {argent === 0 && 'Sans argent'}
-                {argent > 0 && `Tu ajoutes ${String(argent)}`}
-                {argent < 0 && `Tu demandes ${String(-argent)}`}
+        <div class="flex flex-col gap-2">
+            <p class="leading-tight font-semibold">
+                Échange · étape {etape + 1} de 3
             </p>
-            <div class="flex flex-wrap gap-1">
-                {[-100, -10, 10, 100].map((pas) => (
-                    <button
-                        key={pas}
-                        type="button"
-                        onClick={() => {
-                            setArgent(borne(argent + pas));
-                        }}
-                        class="min-h-9 flex-1 rounded-lg border-2 border-encre bg-surface px-2 text-sm font-semibold text-encre"
-                    >
-                        {pas > 0 ? `+${String(pas)}` : String(pas)}
-                    </button>
-                ))}
-            </div>
-            <div class="flex gap-2">
-                <Bouton variante="discret" surClic={surAnnulation}>
-                    Annuler
-                </Bouton>
+            {etape === 0 && (
+                <>
+                    <p class="text-xs text-ardoise">Avec qui ?</p>
+                    <div class="flex flex-wrap gap-1">
+                        {autres.map((joueur) => (
+                            <button
+                                key={joueur.id}
+                                type="button"
+                                aria-pressed={joueur.id === a}
+                                onClick={() => {
+                                    setA(joueur.id);
+                                    setRecoit([]);
+                                    setArgent(0);
+                                    setSortiesRecues(0);
+                                }}
+                                class={`min-h-9 rounded-lg border-2 border-encre px-3 text-sm font-semibold ${joueur.id === a ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                            >
+                                {joueur.pseudo}
+                            </button>
+                        ))}
+                    </div>
+                    <p class="text-xs text-ardoise">
+                        Tu donnes{miens.length === 0 && ' : aucun bien'}
+                    </p>
+                    <div class={grille(miens)}>
+                        {miens.map((indice) => (
+                            <Bien
+                                key={indice}
+                                indice={indice}
+                                vue={vue}
+                                serre
+                                choisi={donne.includes(indice)}
+                                surClic={() => {
+                                    setDonne(basculer(donne, indice));
+                                }}
+                            />
+                        ))}
+                    </div>
+                    {mesSorties > 0 && (
+                        <Compteur
+                            texte="Laissez-passer donnés"
+                            valeur={sortiesDonnees}
+                            maximum={mesSorties}
+                            surChangement={setSortiesDonnees}
+                        />
+                    )}
+                </>
+            )}
+            {etape === 1 && (
+                <>
+                    <p class="text-xs text-ardoise">
+                        Tu reçois de {pseudoDe(joueurs, a)}
+                        {siens.length === 0 && ' : aucun bien'}
+                    </p>
+                    <div class={grille(siens)}>
+                        {siens.map((indice) => (
+                            <Bien
+                                key={indice}
+                                indice={indice}
+                                vue={vue}
+                                serre
+                                choisi={recoit.includes(indice)}
+                                surClic={() => {
+                                    setRecoit(basculer(recoit, indice));
+                                }}
+                            />
+                        ))}
+                    </div>
+                    {sesSorties > 0 && (
+                        <Compteur
+                            texte="Laissez-passer reçus"
+                            valeur={sortiesRecues}
+                            maximum={sesSorties}
+                            surChangement={setSortiesRecues}
+                        />
+                    )}
+                </>
+            )}
+            {etape === 2 && (
+                <>
+                    <p class="text-sm leading-tight">
+                        Tu donnes {donne.length} bien
+                        {donne.length > 1 ? 's' : ''}, tu reçois {recoit.length}{' '}
+                        bien{recoit.length > 1 ? 's' : ''} de{' '}
+                        {pseudoDe(joueurs, a)}.
+                    </p>
+                    <p class="text-sm font-semibold">
+                        {argent === 0 && 'Sans argent'}
+                        {argent > 0 && `Tu ajoutes ${String(argent)}`}
+                        {argent < 0 && `Tu demandes ${String(-argent)}`}
+                    </p>
+                    <div class="grid grid-cols-4 gap-1">
+                        {[-100, -10, 10, 100].map((pas) => (
+                            <button
+                                key={pas}
+                                type="button"
+                                onClick={() => {
+                                    setArgent(borne(argent + pas));
+                                }}
+                                class="min-h-10 rounded-lg border-2 border-encre bg-surface text-sm font-semibold text-encre"
+                            >
+                                {pas > 0 ? `+${String(pas)}` : String(pas)}
+                            </button>
+                        ))}
+                    </div>
+                </>
+            )}
+            <div class="grid grid-cols-2 gap-2 [&_button]:w-full">
                 <Bouton
-                    desactive={
-                        donne.length +
-                            recoit.length +
-                            sortiesDonnees +
-                            sortiesRecues ===
-                        0
-                    }
+                    variante="discret"
                     surClic={() => {
-                        surEnvoi({
-                            a,
-                            donne,
-                            recoit,
-                            argent,
-                            sortiesDonnees: Math.min(
-                                sortiesDonnees,
-                                mesSorties,
-                            ),
-                            sortiesRecues: Math.min(sortiesRecues, sesSorties),
-                        });
+                        if (etape === 0) {
+                            surAnnulation();
+                        } else {
+                            setEtape(etape - 1);
+                        }
                     }}
                 >
-                    Proposer
+                    {etape === 0 ? 'Annuler' : 'Retour'}
                 </Bouton>
+                {etape < 2 ? (
+                    <Bouton
+                        surClic={() => {
+                            setEtape(etape + 1);
+                        }}
+                    >
+                        Suivant
+                    </Bouton>
+                ) : (
+                    <Bouton
+                        desactive={
+                            donne.length +
+                                recoit.length +
+                                sortiesDonnees +
+                                sortiesRecues ===
+                            0
+                        }
+                        surClic={() => {
+                            surEnvoi({
+                                a,
+                                donne,
+                                recoit,
+                                argent,
+                                sortiesDonnees: Math.min(
+                                    sortiesDonnees,
+                                    mesSorties,
+                                ),
+                                sortiesRecues: Math.min(
+                                    sortiesRecues,
+                                    sesSorties,
+                                ),
+                            });
+                        }}
+                    >
+                        Proposer
+                    </Bouton>
+                )}
             </div>
         </div>
     );
@@ -643,6 +733,8 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
     const { joueurs } = salle.partie;
     const [echange, setEchange] = useState(false);
     const [abandon, setAbandon] = useState(false);
+    const [onglet, setOnglet] = useState<'jeu' | 'biens' | 'journal'>('jeu');
+    const [bien, setBien] = useState<number | null>(null);
     const id = moi.id ?? '';
     const { phase, tour } = vue;
     useEffect(() => {
@@ -692,259 +784,338 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
             ...(somme > 0 ? [String(somme)] : []),
         ].join(', ') || 'rien';
 
+    const actionsDe = (indice: number) => {
+        const { prix, maison } = lieuDe(indice);
+        return [
+            { type: 'construire', texte: `Bâtir (−${String(maison)})` },
+            {
+                type: 'vendre',
+                texte:
+                    gainDeVente(indice) === maison / 2
+                        ? `Démolir (+${String(maison / 2)})`
+                        : `Vendre l’hôtel (+${String(gainDeVente(indice))})`,
+            },
+            {
+                type: 'hypothequer',
+                texte: `Hypothéquer (+${String(prix / 2)})`,
+            },
+            {
+                type: 'lever',
+                texte: `Racheter (−${String(Math.round(prix * (vue.exemptes.includes(indice) ? 0.5 : 0.55)))})`,
+            },
+        ].filter(({ type }) => prive[type as keyof VuePrivee].includes(indice));
+    };
+    const choisi = bien !== null && mesBiens.includes(bien) ? bien : null;
+
+    if (echange && peutProposer) {
+        return (
+            <Cadre>
+                <Echange
+                    joueurs={joueurs}
+                    vue={vue}
+                    moi={id}
+                    surAnnulation={() => {
+                        setEchange(false);
+                    }}
+                    surEnvoi={(proposition) => {
+                        coup({ type: 'proposer', ...proposition });
+                    }}
+                />
+            </Cadre>
+        );
+    }
+
     return (
         <Cadre>
-            <p class="font-semibold">
-                {vue.faillis.includes(id)
-                    ? 'Tu as fait faillite : la partie continue sans toi.'
-                    : `${recit(joueurs, vue)}.`}
-            </p>
-            <p class="text-sm">
-                Tu as <span class="font-bold">{argent}</span>. Tu es sur{' '}
+            <div class="grid grid-cols-3 gap-1" role="tablist">
+                {(
+                    [
+                        ['jeu', 'Jeu'],
+                        ['biens', `Biens (${String(mesBiens.length)})`],
+                        ['journal', 'Journal'],
+                    ] as const
+                ).map(([cle, titre]) => (
+                    <button
+                        key={cle}
+                        type="button"
+                        role="tab"
+                        aria-selected={onglet === cle}
+                        class={`min-h-9 rounded-lg border-2 border-encre text-sm font-semibold ${onglet === cle ? 'bg-encre text-white' : 'bg-surface text-encre'}`}
+                        onClick={() => {
+                            setOnglet(cle);
+                        }}
+                    >
+                        {titre}
+                    </button>
+                ))}
+            </div>
+            <p class="text-sm leading-tight">
+                Tu as <span class="font-bold">{argent}</span> ·{' '}
                 <span class="font-bold">{nomDe(ici)}</span>
-                {vue.prison.includes(id) && ', en prison'}.
+                {vue.prison.includes(id) && ', en prison'}
                 {(vue.sorties[id] ?? 0) > 0 &&
-                    ` Laissez-passer : ${String(vue.sorties[id])}.`}
+                    ` · laissez-passer : ${String(vue.sorties[id])}`}
             </p>
-            {monTour && phase === 'lancer' && !echange && (
-                <div class="flex flex-col gap-2">
-                    <Bouton
-                        surClic={() => {
-                            coup({ type: 'lancer' });
-                        }}
-                    >
-                        Lancer les dés
-                    </Bouton>
-                    {vue.prison.includes(id) && (
-                        <Bouton
-                            variante="discret"
-                            desactive={argent < 50}
-                            surClic={() => {
-                                coup({ type: 'caution' });
-                            }}
+            {onglet === 'journal' && (
+                <ul class="flex flex-col gap-1 text-sm leading-tight">
+                    {vue.journal.slice(-8).map((evenement, rang) => (
+                        <li key={rang}>{dire(joueurs, evenement)}</li>
+                    ))}
+                </ul>
+            )}
+            {onglet === 'biens' && (
+                <>
+                    {mesBiens.length === 0 ? (
+                        <p class="text-sm text-ardoise">
+                            Tu ne possèdes encore aucun bien.
+                        </p>
+                    ) : (
+                        <div
+                            class={`grid gap-1 ${mesBiens.length > 14 ? 'grid-cols-3' : 'grid-cols-2'}`}
                         >
-                            Payer la caution de 50
-                        </Bouton>
-                    )}
-                    {vue.prison.includes(id) && (vue.sorties[id] ?? 0) > 0 && (
-                        <Bouton
-                            variante="discret"
-                            surClic={() => {
-                                coup({ type: 'sortie' });
-                            }}
-                        >
-                            Utiliser un laissez-passer
-                        </Bouton>
-                    )}
-                </div>
-            )}
-            {monTour && phase === 'achat' && !echange && (
-                <div class="flex flex-col gap-2">
-                    <Bouton
-                        desactive={argent < lieuDe(ici).prix}
-                        surClic={() => {
-                            coup({ type: 'acheter' });
-                        }}
-                    >
-                        Acheter pour {lieuDe(ici).prix}
-                    </Bouton>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            coup({ type: 'encherir' });
-                        }}
-                    >
-                        Mettre aux enchères
-                    </Bouton>
-                </div>
-            )}
-            {enchere?.tourDe === id && (
-                <div class="flex flex-col gap-2">
-                    <div class="flex flex-wrap gap-1">
-                        {[1, 10, 50, 100].map((pas) => (
-                            <button
-                                key={pas}
-                                type="button"
-                                disabled={enchere.mise + pas > argent}
-                                onClick={() => {
-                                    coup({
-                                        type: 'miser',
-                                        montant: enchere.mise + pas,
-                                    });
-                                }}
-                                class="min-h-11 flex-1 rounded-lg border-2 border-encre bg-bleu px-2 font-semibold text-white disabled:opacity-50"
-                            >
-                                {enchere.mise + pas}
-                            </button>
-                        ))}
-                    </div>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            coup({ type: 'passer' });
-                        }}
-                    >
-                        Passer
-                    </Bouton>
-                </div>
-            )}
-            {offre && (
-                <div class="flex flex-col gap-2 text-sm">
-                    <p>
-                        {pseudoDe(joueurs, offre.de)} donne :{' '}
-                        {donDe(offre.donne, offre.sortiesDonnees, offre.argent)}
-                        .
-                    </p>
-                    <p>
-                        {pseudoDe(joueurs, offre.a)} donne :{' '}
-                        {donDe(
-                            offre.recoit,
-                            offre.sortiesRecues,
-                            -offre.argent,
-                        )}
-                        .
-                    </p>
-                    {offre.a === id && (
-                        <div class="flex gap-2">
-                            <Bouton
-                                variante="discret"
-                                surClic={() => {
-                                    coup({ type: 'refuser' });
-                                }}
-                            >
-                                Refuser
-                            </Bouton>
-                            <Bouton
-                                surClic={() => {
-                                    coup({ type: 'accepter' });
-                                }}
-                            >
-                                Accepter
-                            </Bouton>
+                            {mesBiens.map((indice) => (
+                                <Bien
+                                    key={indice}
+                                    indice={indice}
+                                    vue={vue}
+                                    serre
+                                    choisi={indice === choisi}
+                                    surClic={() => {
+                                        setBien(
+                                            indice === choisi ? null : indice,
+                                        );
+                                    }}
+                                />
+                            ))}
                         </div>
                     )}
-                </div>
-            )}
-            {dette && (
-                <div class="flex flex-col gap-2">
-                    <p class="text-sm">
-                        Vends des bâtiments ou hypothèque des biens pour payer.
-                    </p>
-                    <Bouton
-                        desactive={argent < dette.montant}
-                        surClic={() => {
-                            coup({ type: 'payer' });
-                        }}
-                    >
-                        Payer {dette.montant}
-                    </Bouton>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            if (abandon) {
-                                coup({ type: 'faillite' });
-                            }
-                            setAbandon(true);
-                        }}
-                    >
-                        {abandon
-                            ? 'Confirmer la faillite'
-                            : 'Déclarer faillite'}
-                    </Bouton>
-                </div>
-            )}
-            {monTour && phase === 'fin' && !echange && (
-                <Bouton
-                    surClic={() => {
-                        coup({ type: 'finir' });
-                    }}
-                >
-                    Finir mon tour
-                </Bouton>
-            )}
-            {peutProposer &&
-                (echange ? (
-                    <Echange
-                        joueurs={joueurs}
-                        vue={vue}
-                        moi={id}
-                        surAnnulation={() => {
-                            setEchange(false);
-                        }}
-                        surEnvoi={(proposition) => {
-                            coup({ type: 'proposer', ...proposition });
-                        }}
-                    />
-                ) : (
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            setEchange(true);
-                        }}
-                    >
-                        Proposer un échange
-                    </Bouton>
-                ))}
-            {mesBiens.length > 0 && !echange && (
-                <div class="flex flex-col gap-2">
-                    <p class="text-sm text-ardoise">Tes biens</p>
-                    {mesBiens.map((indice) => {
-                        const { prix, maison } = lieuDe(indice);
-                        const actions = [
-                            {
-                                type: 'construire',
-                                texte: `Bâtir (−${String(maison)})`,
-                            },
-                            {
-                                type: 'vendre',
-                                texte:
-                                    gainDeVente(indice) === maison / 2
-                                        ? `Démolir (+${String(maison / 2)})`
-                                        : `Vendre l’hôtel (+${String(gainDeVente(indice))}, tout le groupe est ramené aux maisons que la banque peut fournir)`,
-                            },
-                            {
-                                type: 'hypothequer',
-                                texte: `Hypothéquer (+${String(prix / 2)})`,
-                            },
-                            {
-                                type: 'lever',
-                                texte: `Racheter (−${String(Math.round(prix * (vue.exemptes.includes(indice) ? 0.5 : 0.55)))})`,
-                            },
-                        ].filter(({ type }) =>
-                            prive[type as keyof VuePrivee].includes(indice),
-                        );
-                        return (
-                            <div key={indice} class="flex flex-col gap-1">
-                                <Bien indice={indice} vue={vue} />
-                                {actions.length > 0 && (
-                                    <div class="flex flex-wrap gap-1 pl-6">
-                                        {actions.map(({ type, texte }) => (
+                    {choisi !== null && (
+                        <div class="flex flex-col gap-1">
+                            <p class="text-sm leading-tight font-semibold">
+                                {nomDe(choisi)}
+                            </p>
+                            {actionsDe(choisi).length === 0 ? (
+                                <p class="text-xs text-ardoise">
+                                    Rien à faire sur ce bien pour l'instant.
+                                </p>
+                            ) : (
+                                <div class="grid grid-cols-2 gap-1">
+                                    {actionsDe(choisi).map(
+                                        ({ type, texte }) => (
                                             <button
                                                 key={type}
                                                 type="button"
                                                 onClick={() => {
                                                     coup({
                                                         type,
-                                                        case: indice,
+                                                        case: choisi,
                                                     });
                                                 }}
-                                                class="min-h-9 rounded-lg border-2 border-encre bg-surface px-2 text-xs font-semibold text-encre"
+                                                class="min-h-10 rounded-lg border-2 border-encre bg-surface px-1 text-xs font-semibold text-encre"
                                             >
                                                 {texte}
                                             </button>
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
+                                        ),
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {mesBiens.length > 0 && choisi === null && (
+                        <p class="text-xs text-ardoise">
+                            Touche un bien pour bâtir, démolir, hypothéquer ou
+                            racheter.
+                        </p>
+                    )}
+                </>
             )}
-            <ul class="flex flex-col gap-1 text-sm">
-                {vue.journal.slice(-5).map((evenement, rang) => (
-                    <li key={rang}>{dire(joueurs, evenement)}</li>
-                ))}
-            </ul>
+            {onglet === 'jeu' && (
+                <>
+                    <p class="leading-tight font-semibold">
+                        {vue.faillis.includes(id)
+                            ? 'Tu as fait faillite : la partie continue sans toi.'
+                            : `${recit(joueurs, vue)}.`}
+                    </p>
+                    {monTour && phase === 'lancer' && !echange && (
+                        <div class="flex flex-col gap-2">
+                            <Bouton
+                                surClic={() => {
+                                    coup({ type: 'lancer' });
+                                }}
+                            >
+                                Lancer les dés
+                            </Bouton>
+                            {vue.prison.includes(id) && (
+                                <Bouton
+                                    variante="discret"
+                                    desactive={argent < 50}
+                                    surClic={() => {
+                                        coup({ type: 'caution' });
+                                    }}
+                                >
+                                    Payer la caution de 50
+                                </Bouton>
+                            )}
+                            {vue.prison.includes(id) &&
+                                (vue.sorties[id] ?? 0) > 0 && (
+                                    <Bouton
+                                        variante="discret"
+                                        surClic={() => {
+                                            coup({ type: 'sortie' });
+                                        }}
+                                    >
+                                        Utiliser un laissez-passer
+                                    </Bouton>
+                                )}
+                        </div>
+                    )}
+                    {monTour && phase === 'achat' && !echange && (
+                        <div class="flex flex-col gap-2">
+                            <Bouton
+                                desactive={argent < lieuDe(ici).prix}
+                                surClic={() => {
+                                    coup({ type: 'acheter' });
+                                }}
+                            >
+                                Acheter pour {lieuDe(ici).prix}
+                            </Bouton>
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    coup({ type: 'encherir' });
+                                }}
+                            >
+                                Mettre aux enchères
+                            </Bouton>
+                        </div>
+                    )}
+                    {enchere?.tourDe === id && (
+                        <div class="flex flex-col gap-2">
+                            <div class="flex flex-wrap gap-1">
+                                {[1, 10, 50, 100].map((pas) => (
+                                    <button
+                                        key={pas}
+                                        type="button"
+                                        disabled={enchere.mise + pas > argent}
+                                        onClick={() => {
+                                            coup({
+                                                type: 'miser',
+                                                montant: enchere.mise + pas,
+                                            });
+                                        }}
+                                        class="min-h-11 flex-1 rounded-lg border-2 border-encre bg-bleu px-2 font-semibold text-white disabled:opacity-50"
+                                    >
+                                        {enchere.mise + pas}
+                                    </button>
+                                ))}
+                            </div>
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    coup({ type: 'passer' });
+                                }}
+                            >
+                                Passer
+                            </Bouton>
+                        </div>
+                    )}
+                    {offre && (
+                        <div class="flex flex-col gap-2 text-sm">
+                            <p>
+                                {pseudoDe(joueurs, offre.de)} donne :{' '}
+                                {donDe(
+                                    offre.donne,
+                                    offre.sortiesDonnees,
+                                    offre.argent,
+                                )}
+                                .
+                            </p>
+                            <p>
+                                {pseudoDe(joueurs, offre.a)} donne :{' '}
+                                {donDe(
+                                    offre.recoit,
+                                    offre.sortiesRecues,
+                                    -offre.argent,
+                                )}
+                                .
+                            </p>
+                            {offre.a === id && (
+                                <div class="flex gap-2">
+                                    <Bouton
+                                        variante="discret"
+                                        surClic={() => {
+                                            coup({ type: 'refuser' });
+                                        }}
+                                    >
+                                        Refuser
+                                    </Bouton>
+                                    <Bouton
+                                        surClic={() => {
+                                            coup({ type: 'accepter' });
+                                        }}
+                                    >
+                                        Accepter
+                                    </Bouton>
+                                </div>
+                            )}
+                        </div>
+                    )}
+                    {dette && (
+                        <div class="flex flex-col gap-2">
+                            <p class="text-sm">
+                                Pour payer : onglet Biens, puis vends ou
+                                hypothèque.
+                            </p>
+                            <Bouton
+                                desactive={argent < dette.montant}
+                                surClic={() => {
+                                    coup({ type: 'payer' });
+                                }}
+                            >
+                                Payer {dette.montant}
+                            </Bouton>
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    if (abandon) {
+                                        coup({ type: 'faillite' });
+                                    }
+                                    setAbandon(true);
+                                }}
+                            >
+                                {abandon
+                                    ? 'Confirmer la faillite'
+                                    : 'Déclarer faillite'}
+                            </Bouton>
+                        </div>
+                    )}
+                    {monTour && phase === 'fin' && !echange && (
+                        <Bouton
+                            surClic={() => {
+                                coup({ type: 'finir' });
+                            }}
+                        >
+                            Finir mon tour
+                        </Bouton>
+                    )}
+                    {peutProposer && (
+                        <Bouton
+                            variante="discret"
+                            surClic={() => {
+                                setEchange(true);
+                            }}
+                        >
+                            Proposer un échange
+                        </Bouton>
+                    )}
+                    <p class="truncate text-sm text-ardoise">
+                        {vue.journal
+                            .slice(-1)
+                            .map((evenement) => dire(joueurs, evenement))
+                            .join('')}
+                    </p>
+                </>
+            )}
         </Cadre>
     );
 }

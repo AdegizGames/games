@@ -331,8 +331,8 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
         <Cadre>
             <div class="flex items-center justify-between gap-2">
                 <p class="text-sm text-ardoise">
-                    Manche {vue.manche} de {vue.manches} ·{' '}
-                    {vue.points[id] ?? 0} point
+                    Manche {vue.manche} de {vue.manches} · {vue.points[id] ?? 0}{' '}
+                    point
                     {(vue.points[id] ?? 0) > 1 ? 's' : ''}
                     {vue.phase === 'devine' &&
                         secondes !== null &&

@@ -303,8 +303,7 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
     if (vue.phase === 'choix' && monTour) {
         consigne = 'Choisis la liste de cette manche.';
     } else if (vue.phase === 'tour' && monTour) {
-        consigne =
-            'À toi : touche une carte, puis écris ton mot.';
+        consigne = 'À toi : touche une carte, puis écris ton mot.';
     } else if (vue.phase === 'don' && monTour) {
         consigne = `Ta lettre rapporte un bonus : donne ${String(vue.aDonner - cibles.length)} carte${vue.aDonner - cibles.length > 1 ? 's' : ''} de la pioche.`;
     } else if (vue.phase === 'vote' && !monTour) {
