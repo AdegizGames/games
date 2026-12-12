@@ -15,6 +15,7 @@ const TOUS = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
 
 function etatDe(surcharge: Partial<EtatVillage> = {}): EtatVillage {
     return {
+        regles: { rythme: 100 },
         ordre: TOUS,
         roles: {
             a: 'loup',
@@ -488,5 +489,15 @@ describe('fin de partie', () => {
             'e',
             'f',
         ]);
+    });
+});
+
+describe('rythme', () => {
+    it('allonge ou raccourcit les délais selon le réglage', () => {
+        const etat = etatDe({ regles: { rythme: 200 } });
+        const normal = etatDe();
+        expect(jeu.echeance?.(etat)?.delaiMs).toBe(
+            (jeu.echeance?.(normal)?.delaiMs as number) * 2,
+        );
     });
 });

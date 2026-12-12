@@ -50,6 +50,7 @@ export interface EtatNuancier {
     tour: number;
     tours: number;
     etape: number;
+    rang: number;
     donneur: string;
     options: number[];
     cible: number;
@@ -78,6 +79,19 @@ function pionsDe(etat: EtatNuancier, joueur: string): number[] {
     return etat.pions[joueur] as number[];
 }
 
+function sensDePose(etat: EtatNuancier): string[] {
+    const depart = etat.ordre.indexOf(etat.donneur);
+    const horaire = [
+        ...etat.ordre.slice(depart + 1),
+        ...etat.ordre.slice(0, depart),
+    ];
+    return etat.etape === 1 ? horaire : horaire.reverse();
+}
+
+function poseur(etat: EtatNuancier): string {
+    return sensDePose(etat)[etat.rang] as string;
+}
+
 function nouveauTour(etat: EtatNuancier, alea: Alea): EtatNuancier {
     const options = melanger(
         Array.from({ length: NUANCES }, (_, rang) => rang),
@@ -88,6 +102,7 @@ function nouveauTour(etat: EtatNuancier, alea: Alea): EtatNuancier {
         phase: 'indice',
         tour: etat.tour + 1,
         etape: 1,
+        rang: 0,
         donneur: etat.ordre[etat.tour % etat.ordre.length] as string,
         options,
         cible: options[0] as number,
@@ -122,9 +137,12 @@ function reveler(etat: EtatNuancier): EtatNuancier {
 }
 
 function apresLaPose(etat: EtatNuancier): EtatNuancier {
+    if (etat.rang + 1 < etat.ordre.length - 1) {
+        return { ...etat, rang: etat.rang + 1 };
+    }
     return etat.etape === 1
-        ? { ...etat, phase: 'indice', etape: 2 }
-        : reveler(etat);
+        ? { ...etat, phase: 'indice', etape: 2, rang: 0 }
+        : reveler({ ...etat, rang: 0 });
 }
 
 function donnerIndice(etat: EtatNuancier, coup: unknown): Tour<EtatNuancier> {
@@ -146,14 +164,21 @@ function donnerIndice(etat: EtatNuancier, coup: unknown): Tour<EtatNuancier> {
     }
     if (etat.etape === 2) {
         return {
-            etat: { ...etat, phase: 'pose', indices: [...etat.indices, mot] },
+            etat: {
+                ...etat,
+                phase: 'pose',
+                rang: 0,
+                indices: [...etat.indices, mot],
+            },
         };
     }
     const cible = typeof option === 'number' ? etat.options[option] : undefined;
     if (cible === undefined) {
         return { erreur: 'coup_invalide' };
     }
-    return { etat: { ...etat, phase: 'pose', cible, indices: [mot] } };
+    return {
+        etat: { ...etat, phase: 'pose', rang: 0, cible, indices: [mot] },
+    };
 }
 
 function poser(
@@ -162,8 +187,12 @@ function poser(
     coup: unknown,
 ): Tour<EtatNuancier> {
     const position = lireChamp(coup, 'case');
+    const type = lireChamp(coup, 'type');
+    if (type === 'passer') {
+        return { etat: apresLaPose(etat) };
+    }
     if (
-        lireChamp(coup, 'type') !== 'poser' ||
+        type !== 'poser' ||
         !Number.isInteger(position) ||
         (position as number) < 0 ||
         (position as number) >= NUANCES
@@ -177,15 +206,14 @@ function poser(
     ) {
         return { erreur: 'case_prise' };
     }
-    const pose = {
-        ...etat,
-        pions: {
-            ...etat.pions,
-            [joueur]: [...pionsDe(etat, joueur), position as number],
-        },
-    };
     return {
-        etat: attendus(pose).length === 0 ? apresLaPose(pose) : pose,
+        etat: apresLaPose({
+            ...etat,
+            pions: {
+                ...etat.pions,
+                [joueur]: [...pionsDe(etat, joueur), position as number],
+            },
+        }),
     };
 }
 
@@ -233,9 +261,7 @@ function attendus(etat: EtatNuancier): string[] {
         return [etat.donneur];
     }
     if (etat.phase === 'pose') {
-        return autres(etat).filter(
-            (joueur) => pionsDe(etat, joueur).length < etat.etape,
-        );
+        return [poseur(etat)];
     }
     return etat.phase === 'revelation' ? etat.ordre : [];
 }
@@ -250,7 +276,7 @@ function echeance(etat: EtatNuancier): Echeance | null {
         return null;
     }
     return {
-        cle: `${etat.phase}-${String(etat.tour)}-${String(etat.etape)}`,
+        cle: `${etat.phase}-${String(etat.tour)}-${String(etat.etape)}-${String(etat.rang)}`,
         delaiMs: delais[etat.phase],
         joueur: ARBITRE,
         coup: { type: 'temps' },
@@ -272,6 +298,7 @@ export const nuancier = definirJeu<EtatNuancier>({
                 tour: 0,
                 tours: joueurs.length * (joueurs.length > 6 ? 1 : 2),
                 etape: 1,
+                rang: 0,
                 donneur: '',
                 options: [],
                 cible: 0,
@@ -301,6 +328,7 @@ export const nuancier = definirJeu<EtatNuancier>({
             tours: etat.tours,
             etape: etat.etape,
             donneur: etat.donneur,
+            poseur: etat.phase === 'pose' ? poseur(etat) : null,
             indices: etat.indices,
             pions: etat.pions,
             cible: revele ? etat.cible : null,
@@ -319,7 +347,8 @@ export const nuancier = definirJeu<EtatNuancier>({
         if (etat.phase === 'revelation') {
             return { type: 'suite' };
         }
-        return etat.phase === 'indice' && etat.etape === 2
+        return etat.phase === 'pose' ||
+            (etat.phase === 'indice' && etat.etape === 2)
             ? { type: 'passer' }
             : null;
     },

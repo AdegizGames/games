@@ -296,13 +296,16 @@ export class Salles {
         for (const absent of partis) {
             this.retirer(salle, absent);
         }
+        const ids = presents.map((joueur) => joueur.id);
+        const premier = this.options.alea.entier(ids.length);
+        const tablee = [...ids.slice(premier), ...ids.slice(0, premier)];
         salle.partie = {
             jeu,
             participants: presents.map(({ id, pseudo }) => ({ id, pseudo })),
             echeanceA: null,
             arbitrage: null,
             etat: jeu.creer(
-                presents.map((joueur) => joueur.id),
+                tablee,
                 this.options.alea,
                 lireReglages(jeu.options, options),
             ),

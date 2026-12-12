@@ -35,6 +35,7 @@ function etatDe(surcharge: Partial<EtatSP> = {}): EtatSP {
         penalite: 0,
         penaliteMin: 0,
         roulette: null,
+        oubli: null,
         elimines: [],
         gagnant: null,
         dernier: null,
@@ -512,6 +513,177 @@ describe('fin de partie', () => {
     });
 });
 
+describe('annonce de la dernière carte', () => {
+    const denoncer = (cible: string) => ({ type: 'denoncer', cible });
+    const avantDerniere = (surcharge: Partial<EtatSP> = {}) => {
+        const carte = k('azur', 'nombre', 3);
+        const etat = etatDe({
+            mains: {
+                a: [carte, k('peche', 'nombre', 9)],
+                b: reserve(),
+                c: reserve(),
+            },
+            pioche: [
+                k('menthe', 'nombre', 1),
+                k('menthe', 'nombre', 2),
+                k('menthe', 'nombre', 3),
+            ],
+            ...surcharge,
+        });
+        return { carte, etat };
+    };
+
+    it('retient l’oubli de celui qui tombe à une carte sans l’annoncer', () => {
+        const { carte, etat } = avantDerniere();
+        const oublie = suite(etat, 'a', jouer(carte));
+        expect(oublie.oubli).toBe('a');
+        expect(jeu.vuePublique(oublie)).not.toHaveProperty('oubli');
+        expect(jeu.vuePrivee(oublie, 'b')).not.toHaveProperty('oubli');
+        expect(suite(etat, 'a', jouer(carte, { annonce: true })).oubli).toBe(
+            null,
+        );
+        expect(suite(etat, 'a', jouer(carte, { annonce: 'oui' })).oubli).toBe(
+            'a',
+        );
+
+        const trois = k('azur', 'nombre', 3);
+        const large = etatDe({
+            mains: { a: [trois, ...reserve()], b: reserve(), c: reserve() },
+        });
+        expect(suite(large, 'a', jouer(trois)).oubli).toBeNull();
+    });
+
+    it('compte la main tenue après une défausse ou un échange', () => {
+        const defausse = k('azur', 'defausse');
+        const parDefausse = suite(
+            etatDe({
+                mains: {
+                    a: [
+                        defausse,
+                        k('azur', 'nombre', 1),
+                        k('peche', 'nombre', 2),
+                    ],
+                    b: reserve(),
+                    c: reserve(),
+                },
+            }),
+            'a',
+            jouer(defausse),
+        );
+        expect(parDefausse.oubli).toBe('a');
+
+        const sept = k('azur', 'nombre', 7);
+        const parEchange = suite(
+            etatDe({
+                mains: {
+                    a: [sept, k('peche', 'nombre', 2)],
+                    b: reserve(),
+                    c: reserve(),
+                },
+            }),
+            'a',
+            jouer(sept, { cible: 'b' }),
+        );
+        expect(parEchange.oubli).toBeNull();
+    });
+
+    it('fait piocher 2 cartes au joueur dénoncé, même hors tour', () => {
+        const { carte, etat } = avantDerniere();
+        const oublie = suite(etat, 'a', jouer(carte));
+        expect(oublie.tour).toBe('b');
+        const puni = suite(oublie, 'c', denoncer('a'));
+        expect(puni.mains.a).toHaveLength(3);
+        expect(puni.pioche).toHaveLength(1);
+        expect(puni.oubli).toBeNull();
+        expect(puni.tour).toBe('b');
+        expect(puni.dernier).toEqual({
+            joueur: 'a',
+            action: 'oubli',
+            carte: null,
+            nombre: 2,
+        });
+        expect(refus(puni, 'c', denoncer('a'))).toBe('coup_invalide');
+    });
+
+    it('refuse une dénonciation sans oubli, de soi-même ou d’un éliminé', () => {
+        const { carte, etat } = avantDerniere();
+        expect(refus(etat, 'b', denoncer('a'))).toBe('coup_invalide');
+        const oublie = suite(etat, 'a', jouer(carte));
+        expect(refus(oublie, 'a', denoncer('a'))).toBe('coup_invalide');
+        expect(refus(oublie, 'b', denoncer('c'))).toBe('coup_invalide');
+        expect(refus(oublie, 'b', { type: 'denoncer' })).toBe('coup_invalide');
+        expect(refus(oublie, 'z', denoncer('a'))).toBe('coup_invalide');
+        expect(
+            refus({ ...oublie, actifs: ['a', 'b'] }, 'c', denoncer('a')),
+        ).toBe('coup_invalide');
+        expect(refus({ ...oublie, gagnant: 'b' }, 'c', denoncer('a'))).toBe(
+            'partie_terminee',
+        );
+    });
+
+    it('efface l’oubli dès que le coup suivant est joué', () => {
+        const { carte, etat } = avantDerniere();
+        const oublie = suite(etat, 'a', jouer(carte));
+        expect(refus(oublie, 'c', PIOCHER)).toBe('pas_ton_tour');
+        const apres = suite(oublie, 'b', PIOCHER);
+        expect(apres.oubli).toBeNull();
+        expect(refus(apres, 'c', denoncer('a'))).toBe('coup_invalide');
+
+        const roulette = k(null, 'joker_roulette');
+        const enRoulette = suite(
+            etatDe({
+                mains: {
+                    a: [roulette, k('peche', 'nombre', 9)],
+                    b: reserve(),
+                    c: reserve(),
+                },
+                pioche: [k('menthe', 'nombre', 1), k('menthe', 'nombre', 2)],
+            }),
+            'a',
+            jouer(roulette),
+        );
+        expect(enRoulette.oubli).toBe('a');
+        expect(suite(enRoulette, 'c', denoncer('a')).mains.a).toHaveLength(3);
+        expect(
+            suite(enRoulette, 'b', { type: 'couleur', couleur: 'menthe' })
+                .oubli,
+        ).toBeNull();
+    });
+
+    it('remélange la défausse si la pioche manque', () => {
+        const dessus = k('azur', 'nombre', 5);
+        const { carte, etat } = avantDerniere({
+            pioche: [k('menthe', 'nombre', 1)],
+            defausse: [k('menthe', 'nombre', 8), dessus],
+        });
+        const puni = suite(suite(etat, 'a', jouer(carte)), 'b', denoncer('a'));
+        expect(puni.mains.a).toHaveLength(3);
+        expect(puni.defausse).toEqual([carte]);
+        expect(puni.pioche).toHaveLength(1);
+    });
+
+    it('élimine le joueur dénoncé qui atteint la limite et passe son tour', () => {
+        const passeTous = k('azur', 'passe_tous');
+        const etat = etatDe({
+            regles: { main: 7, limite: 3 },
+            mains: {
+                a: [passeTous, k('peche', 'nombre', 9)],
+                b: reserve(),
+                c: reserve(),
+            },
+            pioche: [k('menthe', 'nombre', 1), k('menthe', 'nombre', 2)],
+        });
+        const oublie = suite(etat, 'a', jouer(passeTous));
+        expect(oublie.tour).toBe('a');
+        expect(oublie.oubli).toBe('a');
+        const puni = suite(oublie, 'b', denoncer('a'));
+        expect(puni.elimines).toEqual(['a']);
+        expect(puni.tour).toBe('b');
+        expect(puni.oubli).toBeNull();
+        expect(puni.dernier).toMatchObject({ action: 'elimine', nombre: 3 });
+    });
+});
+
 describe('vues', () => {
     it('montre la table à tous et la main à son joueur', () => {
         const jouable = k('azur', 'nombre', 1);
@@ -560,6 +732,7 @@ describe('coup automatique', () => {
             carte: joker.id,
             couleur: 'peche',
             cible: 'b',
+            annonce: true,
         });
     });
 

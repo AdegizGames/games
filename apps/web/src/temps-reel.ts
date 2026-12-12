@@ -52,10 +52,16 @@ export interface PropsEcran {
     salle: SalleEnPartie;
 }
 
+export interface Refus {
+    code: string;
+    rang: number;
+}
+
 export interface PropsManette {
     salle: SalleEnPartie;
     moi: Moi;
     envoyer: (message: object) => void;
+    refus?: Refus;
 }
 
 export interface Moi {
@@ -71,6 +77,7 @@ export interface EtatSalle {
     moi: Moi | null;
     jeux: JeuOffert[];
     erreur: string;
+    refus: Refus;
     raison: string;
 }
 
@@ -160,6 +167,7 @@ const DEPART: EtatSalle = {
     moi: null,
     jeux: [],
     erreur: '',
+    refus: { code: '', rang: 0 },
     raison: '',
 };
 
@@ -205,6 +213,10 @@ export function useSalle(): EtatSalle & { envoyer: (message: object) => void } {
                 } else if (message.type === 'erreur') {
                     setEtat((avant) => ({
                         ...avant,
+                        refus: {
+                            code: message.erreur ?? '',
+                            rang: avant.refus.rang + 1,
+                        },
                         erreur:
                             ERREURS[message.erreur ?? ''] ??
                             'Action refusée. Réessaie.',

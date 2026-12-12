@@ -6,7 +6,83 @@ import { COULEURS_JOUEURS, pseudoDe } from './commun';
 
 interface Combinaison {
     genre: 'suite' | 'groupe';
-    poses: { carte: Carte }[];
+    poses: { carte: Carte; valeur: number }[];
+}
+
+interface Preparee {
+    cartes: string[];
+    debut: number | null;
+}
+
+interface Lecture {
+    debut: number;
+    fous: number[];
+}
+
+const AS_HAUT = 14;
+
+function lectures(cartes: Carte[], ancienne?: Combinaison): Lecture[] {
+    const naturelles = cartes.filter((carte) => carte.couleur !== null);
+    const couleurs = new Set(naturelles.map((carte) => carte.couleur));
+    if (
+        cartes.length < 3 ||
+        naturelles.length < 2 ||
+        naturelles.length === cartes.length ||
+        couleurs.size !== 1
+    ) {
+        return [];
+    }
+    const anciennes = ancienne?.poses ?? [];
+    const plancher = anciennes[0]?.valeur ?? AS_HAUT;
+    const plafond = anciennes[anciennes.length - 1]?.valeur ?? 1;
+    const connues = anciennes
+        .filter((pose) => pose.carte.couleur === null)
+        .map((pose) => pose.valeur);
+    const trouvees: Lecture[] = [];
+    for (let debut = 1; debut <= plancher; debut++) {
+        const fin = debut + cartes.length - 1;
+        for (const asHaut of [false, true]) {
+            const rangs = naturelles.map((carte) =>
+                carte.valeur === 1 && asHaut ? AS_HAUT : carte.valeur,
+            );
+            if (
+                fin <= AS_HAUT &&
+                fin >= plafond &&
+                new Set(rangs).size === rangs.length &&
+                rangs.every((rang) => rang >= debut && rang <= fin) &&
+                trouvees.every((lecture) => lecture.debut !== debut)
+            ) {
+                const fous: number[] = [];
+                for (let valeur = debut; valeur <= fin; valeur++) {
+                    if (!rangs.includes(valeur) && !connues.includes(valeur)) {
+                        fous.push(valeur);
+                    }
+                }
+                trouvees.push({ debut, fous });
+            }
+        }
+    }
+    return trouvees.length > 1 ? trouvees : [];
+}
+
+const NOMS_RANGS: Record<number, string> = {
+    1: 'l’as',
+    11: 'le valet',
+    12: 'la dame',
+    13: 'le roi',
+    14: 'l’as',
+};
+
+function nomDeRang(valeur: number): string {
+    return NOMS_RANGS[valeur] ?? String(valeur);
+}
+
+function nomDeLecture(lecture: Lecture): string {
+    const noms = lecture.fous.map(nomDeRang);
+    const dernier = noms.pop() ?? '';
+    return noms.length === 0
+        ? `Le fou vaut ${dernier}`
+        : `Les fous valent ${noms.join(', ')} et ${dernier}`;
 }
 
 interface VuePublique {
@@ -151,7 +227,7 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     const { main } = salle.partie.privee as VuePrivee;
     const { joueurs } = salle.partie;
     const [choisies, setChoisies] = useState<string[]>([]);
-    const [preparees, setPreparees] = useState<string[][]>([]);
+    const [preparees, setPreparees] = useState<Preparee[]>([]);
     const { manche } = vue;
     useEffect(() => {
         setChoisies([]);
@@ -163,12 +239,34 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     const enMain = (carteId: string) =>
         main.some((carte) => carte.id === carteId);
     const groupes = preparees
-        .map((groupe) => groupe.filter(enMain))
-        .filter((groupe) => groupe.length >= 3);
-    const reservees = groupes.flat();
+        .map((groupe) => ({
+            ...groupe,
+            cartes: groupe.cartes.filter(enMain),
+        }))
+        .filter((groupe) => groupe.cartes.length >= 3);
+    const reservees = groupes.flatMap((groupe) => groupe.cartes);
     const choix = choisies.filter(
         (carteId) => enMain(carteId) && !reservees.includes(carteId),
     );
+    const cartesChoisies = main.filter((carte) => choix.includes(carte.id));
+    const lecturesDuChoix = lectures(cartesChoisies);
+
+    function lecturesDAjout(combinaison: Combinaison): Lecture[] {
+        return combinaison.genre === 'suite' && cartesChoisies.length > 0
+            ? lectures(
+                  [
+                      ...combinaison.poses.map((pose) => pose.carte),
+                      ...cartesChoisies,
+                  ],
+                  combinaison,
+              )
+            : [];
+    }
+
+    function preparer(debut: number | null) {
+        setPreparees([...groupes, { cartes: choix, debut }]);
+        setChoisies([]);
+    }
 
     function coup(contenu: object) {
         envoyer({ type: 'coup', coup: contenu });
@@ -249,16 +347,36 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
             </div>
             {monTour && vue.phase === 'jeu' && (
                 <div class="flex flex-col gap-2">
-                    <Bouton
-                        variante="discret"
-                        desactive={choix.length < 3}
-                        surClic={() => {
-                            setPreparees([...groupes, choix]);
-                            setChoisies([]);
-                        }}
-                    >
-                        Préparer cette combinaison
-                    </Bouton>
+                    {lecturesDuChoix.length === 0 ? (
+                        <Bouton
+                            variante="discret"
+                            desactive={choix.length < 3}
+                            surClic={() => {
+                                preparer(null);
+                            }}
+                        >
+                            Préparer cette combinaison
+                        </Bouton>
+                    ) : (
+                        <>
+                            <p class="text-sm font-semibold">
+                                Cette suite peut se lire de plusieurs façons.
+                                Prépare-la en choisissant la carte que le fou
+                                remplace.
+                            </p>
+                            {lecturesDuChoix.map((lecture) => (
+                                <Bouton
+                                    key={lecture.debut}
+                                    variante="discret"
+                                    surClic={() => {
+                                        preparer(lecture.debut);
+                                    }}
+                                >
+                                    {nomDeLecture(lecture)}
+                                </Bouton>
+                            ))}
+                        </>
+                    )}
                     {groupes.length > 0 && (
                         <div class="flex gap-2">
                             <div class="flex flex-1 flex-col">
@@ -266,7 +384,12 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                                     surClic={() => {
                                         coup({
                                             type: 'etaler',
-                                            combinaisons: groupes,
+                                            combinaisons: groupes.map(
+                                                (groupe) => groupe.cartes,
+                                            ),
+                                            debuts: groupes.map(
+                                                (groupe) => groupe.debut,
+                                            ),
                                         });
                                     }}
                                 >
@@ -316,20 +439,45 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                                         </span>
                                     ))}
                                 </div>
-                                <div class="flex gap-2">
-                                    <Bouton
-                                        variante="discret"
-                                        desactive={choix.length === 0}
-                                        surClic={() => {
-                                            coup({
-                                                type: 'ajouter',
-                                                combinaison: rang,
-                                                cartes: choix,
-                                            });
-                                        }}
-                                    >
-                                        Ajouter ici
-                                    </Bouton>
+                                <div class="flex flex-wrap gap-2">
+                                    {lecturesDAjout(combinaison).length ===
+                                    0 ? (
+                                        <Bouton
+                                            variante="discret"
+                                            desactive={choix.length === 0}
+                                            surClic={() => {
+                                                coup({
+                                                    type: 'ajouter',
+                                                    combinaison: rang,
+                                                    cartes: choix,
+                                                });
+                                            }}
+                                        >
+                                            Ajouter ici
+                                        </Bouton>
+                                    ) : (
+                                        lecturesDAjout(combinaison).map(
+                                            (lecture) => (
+                                                <Bouton
+                                                    key={lecture.debut}
+                                                    variante="discret"
+                                                    surClic={() => {
+                                                        coup({
+                                                            type: 'ajouter',
+                                                            combinaison: rang,
+                                                            cartes: choix,
+                                                            debut: lecture.debut,
+                                                        });
+                                                    }}
+                                                >
+                                                    Ajouter ici :{' '}
+                                                    {nomDeLecture(
+                                                        lecture,
+                                                    ).toLowerCase()}
+                                                </Bouton>
+                                            ),
+                                        )
+                                    )}
                                     {combinaison.poses.some(
                                         (pose) => pose.carte.couleur === null,
                                     ) && (

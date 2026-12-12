@@ -23,6 +23,11 @@ export const COULEURS = 8;
 export const EPAISSEURS = 3;
 export const POINTS_DU_DESSINATEUR = 30;
 export const ESSAIS_AFFICHES = 6;
+export const LETTRES_SANS_INDICE = 3;
+export const ETAPES_AVEC_INDICES = [0, 0.5, 0.75, 1];
+export const ETAPES_SANS_INDICE = [0, 1];
+
+const LETTRE = /[\p{L}\p{N}]/gu;
 
 export interface Trait {
     points: number[];
@@ -53,6 +58,7 @@ export interface EtatGribouillis {
     propositions: string[];
     dejaVus: string[];
     mot: string;
+    devoilees: number[];
     traits: Trait[];
     trouves: string[];
     abandons: string[];
@@ -65,8 +71,47 @@ export function pointsDuRang(rang: number): number {
     return Math.max(40, 100 - rang * 20);
 }
 
-export function masquer(mot: string): string {
-    return mot.replace(/[\p{L}\p{N}]/gu, '_');
+export function masquer(mot: string, devoilees: number[] = []): string {
+    return mot.replace(LETTRE, (lettre, rang: number) =>
+        devoilees.includes(rang) ? lettre : '_',
+    );
+}
+
+function rangsDesLettres(mot: string): number[] {
+    return [...mot.matchAll(LETTRE)].map((lettre) => lettre.index);
+}
+
+export function etapesDuDessin(mot: string): number[] {
+    return rangsDesLettres(mot).length > LETTRES_SANS_INDICE
+        ? ETAPES_AVEC_INDICES
+        : ETAPES_SANS_INDICE;
+}
+
+function partDuTemps(etat: EtatGribouillis, etape: number): number {
+    return (
+        (etat.regles.duree as number) *
+        (etapesDuDessin(etat.mot)[etape] as number)
+    );
+}
+
+function resteApresMs(etat: EtatGribouillis): number {
+    return etat.phase === 'dessin'
+        ? (etat.regles.duree as number) -
+              partDuTemps(etat, etat.devoilees.length + 1)
+        : 0;
+}
+
+function devoiler(etat: EtatGribouillis, alea: Alea): EtatGribouillis {
+    const cachees = rangsDesLettres(etat.mot).filter(
+        (rang) => !etat.devoilees.includes(rang),
+    );
+    return {
+        ...etat,
+        devoilees: [
+            ...etat.devoilees,
+            cachees[alea.entier(cachees.length)] as number,
+        ],
+    };
 }
 
 function devineurs(etat: EtatGribouillis): string[] {
@@ -84,6 +129,7 @@ function proposer(etat: EtatGribouillis, alea: Alea): EtatGribouillis {
         propositions,
         dejaVus: [...etat.dejaVus, ...propositions],
         mot: '',
+        devoilees: [],
         traits: [],
         trouves: [],
         abandons: [],
@@ -232,21 +278,30 @@ function jouer(
         };
     }
     if (etat.phase === 'choix') {
-        const rang = lireChamp(coup, 'mot');
+        const rang =
+            type === 'hasard'
+                ? alea.entier(etat.propositions.length)
+                : lireChamp(coup, 'mot');
         const mot =
             typeof rang === 'number' ? etat.propositions[rang] : undefined;
         if (joueur !== etat.dessinateur) {
             return { erreur: 'pas_ton_tour' };
         }
-        if (type !== 'choisir' || mot === undefined) {
+        if ((type !== 'choisir' && type !== 'hasard') || mot === undefined) {
             return { erreur: 'coup_invalide' };
         }
         return { etat: { ...etat, phase: 'dessin', mot } };
     }
     if (joueur === ARBITRE) {
-        return type === 'temps'
-            ? { etat: conclure(etat) }
-            : { erreur: 'coup_invalide' };
+        if (type !== 'temps') {
+            return { erreur: 'coup_invalide' };
+        }
+        return {
+            etat:
+                etat.devoilees.length < etapesDuDessin(etat.mot).length - 2
+                    ? devoiler(etat, alea)
+                    : conclure(etat),
+        };
     }
     return joueur === etat.dessinateur
         ? dessiner(etat, coup)
@@ -274,13 +329,14 @@ function echeance(etat: EtatGribouillis): Echeance | null {
             cle,
             delaiMs: DELAI_CHOIX_MS,
             joueur: etat.dessinateur,
-            coup: { type: 'choisir', mot: 0 },
+            coup: { type: 'hasard' },
         };
     }
     if (etat.phase === 'dessin') {
+        const etape = etat.devoilees.length;
         return {
-            cle,
-            delaiMs: etat.regles.duree as number,
+            cle: `${cle}-${String(etape)}`,
+            delaiMs: partDuTemps(etat, etape + 1) - partDuTemps(etat, etape),
             joueur: ARBITRE,
             coup: { type: 'temps' },
         };
@@ -314,6 +370,7 @@ export const gribouillis = definirJeu<EtatGribouillis>({
                 propositions: [],
                 dejaVus: [],
                 mot: '',
+                devoilees: [],
                 traits: [],
                 trouves: [],
                 abandons: [],
@@ -341,7 +398,8 @@ export const gribouillis = definirJeu<EtatGribouillis>({
             tour: etat.tour,
             tours: etat.tours,
             dessinateur: etat.dessinateur,
-            indice: masquer(etat.mot),
+            indice: masquer(etat.mot, etat.devoilees),
+            resteApresMs: resteApresMs(etat),
             mot: revele ? etat.mot : null,
             traits: etat.traits,
             trouves: etat.trouves,
@@ -356,7 +414,7 @@ export const gribouillis = definirJeu<EtatGribouillis>({
             : { mot: null, propositions: [] },
     coupAutomatique: (etat) => {
         if (etat.phase === 'choix') {
-            return { type: 'choisir', mot: 0 };
+            return { type: 'hasard' };
         }
         return { type: etat.phase === 'dessin' ? 'abandonner' : 'suite' };
     },

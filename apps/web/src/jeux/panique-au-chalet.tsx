@@ -24,7 +24,9 @@ interface VuePublique {
     phase:
         'deplacement' | 'trajet' | 'hypothese' | 'refutation' | 'fin' | 'fini';
     tour: string;
+    incarnes: Record<string, string>;
     positions: Record<string, string | number>;
+    surPlace: boolean;
     de: number;
     des: number[];
     destinations: Destination[];
@@ -144,23 +146,24 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     const recits = {
         deplacement: `À ${qui} de se déplacer`,
         trajet: `${qui} a fait ${vue.des.join(' et ')} : ${String(vue.de)} pas`,
-        hypothese: `${qui} formule une hypothèse`,
+        hypothese: `${qui} peut formuler une hypothèse`,
         fin: `${qui} termine son tour`,
     };
     return recits[vue.phase];
 }
 
-function Plateau({
-    joueurs,
-    vue,
-}: {
-    joueurs: Participant[];
-    vue: VuePublique;
-}) {
-    const pions = new Map<number, number[]>();
+function couleurDe(suspect: string): string {
+    return (
+        COULEURS_JOUEURS[SUSPECTS.indexOf(suspect)] ??
+        (COULEURS_JOUEURS[0] as string)
+    );
+}
+
+function Plateau({ vue }: { vue: VuePublique }) {
+    const pions = new Map<number, string[]>();
     const dansLesPieces: Record<string, number> = {};
-    joueurs.forEach((joueur, rang) => {
-        const position = vue.positions[joueur.id];
+    SUSPECTS.forEach((suspect) => {
+        const position = vue.positions[suspect];
         let cellule = typeof position === 'number' ? position : -1;
         if (typeof position === 'string') {
             const deja = dansLesPieces[position] ?? 0;
@@ -170,7 +173,7 @@ function Plateau({
                 .filter((index) => index >= 0);
             cellule = cases[cases.length - 1 - deja] ?? -1;
         }
-        pions.set(cellule, [...(pions.get(cellule) ?? []), rang]);
+        pions.set(cellule, [...(pions.get(cellule) ?? []), suspect]);
     });
     return (
         <div
@@ -198,22 +201,19 @@ function Plateau({
                                 {nom(lettre)}
                             </span>
                         )}
-                        {(pions.get(cellule) ?? []).map((rang) => (
+                        {(pions.get(cellule) ?? []).map((suspect) => (
                             <svg
-                                key={rang}
+                                key={suspect}
                                 viewBox="0 0 4 4"
                                 class="h-5 w-5"
-                                aria-hidden="true"
+                                role="img"
+                                aria-label={nom(suspect)}
                             >
                                 <circle
                                     cx="2"
                                     cy="2"
                                     r="1.6"
-                                    fill={
-                                        COULEURS_JOUEURS[
-                                            rang % COULEURS_JOUEURS.length
-                                        ]
-                                    }
+                                    fill={couleurDe(suspect)}
                                     stroke="#0f2240"
                                     stroke-width="0.5"
                                 />
@@ -259,7 +259,7 @@ export function EcranChalet({ salle }: PropsEcran) {
         <div class="flex min-h-0 flex-1 flex-col gap-4">
             <p class="font-main text-5xl text-lien">{recit(joueurs, vue)}</p>
             <div class="flex min-h-0 flex-1 items-start gap-6">
-                <Plateau joueurs={joueurs} vue={vue} />
+                <Plateau vue={vue} />
                 <div class="flex min-w-0 flex-1 flex-col gap-3 text-lg">
                     {vue.solution && (
                         <p class="text-2xl font-bold">
@@ -269,31 +269,44 @@ export function EcranChalet({ salle }: PropsEcran) {
                     {vue.hypothese && !vue.solution && (
                         <p class="text-2xl">{phrase(vue.hypothese)} ?</p>
                     )}
-                    <ul class="flex flex-wrap gap-x-4 gap-y-1">
-                        {joueurs.map((joueur, rang) => (
-                            <li
-                                key={joueur.id}
-                                class={`flex items-center gap-2 ${vue.elimines.includes(joueur.id) ? 'line-through opacity-50' : ''} ${joueur.connecte ? '' : 'opacity-60'}`}
-                            >
-                                <svg
-                                    aria-hidden="true"
-                                    viewBox="0 0 2 2"
-                                    class="h-4 w-4 shrink-0"
+                    <ul class="grid grid-cols-2 gap-x-4 gap-y-1">
+                        {SUSPECTS.map((suspect) => {
+                            const joueur = joueurs.find(
+                                (autre) => vue.incarnes[autre.id] === suspect,
+                            );
+                            const elimine =
+                                joueur !== undefined &&
+                                vue.elimines.includes(joueur.id);
+                            return (
+                                <li
+                                    key={suspect}
+                                    class={`flex items-center gap-2 ${elimine ? 'line-through opacity-50' : ''} ${joueur && !joueur.connecte ? 'opacity-60' : ''}`}
                                 >
-                                    <circle
-                                        cx="1"
-                                        cy="1"
-                                        r="1"
-                                        fill={
-                                            COULEURS_JOUEURS[
-                                                rang % COULEURS_JOUEURS.length
-                                            ]
-                                        }
-                                    />
-                                </svg>
-                                <span class="font-bold">{joueur.pseudo}</span>
-                            </li>
-                        ))}
+                                    <svg
+                                        aria-hidden="true"
+                                        viewBox="0 0 2 2"
+                                        class="h-4 w-4 shrink-0"
+                                    >
+                                        <circle
+                                            cx="1"
+                                            cy="1"
+                                            r="1"
+                                            fill={couleurDe(suspect)}
+                                        />
+                                    </svg>
+                                    <span>
+                                        <span class="font-bold">
+                                            {nom(suspect)}
+                                        </span>{' '}
+                                        <span class="text-ardoise">
+                                            {joueur
+                                                ? `: ${joueur.pseudo}`
+                                                : '(personne)'}
+                                        </span>
+                                    </span>
+                                </li>
+                            );
+                        })}
                     </ul>
                     <Journal
                         joueurs={joueurs}
@@ -361,7 +374,12 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
         envoyer({ type: 'coup', coup: contenu });
     };
     const peutAccuser =
-        monTour && (vue.phase === 'deplacement' || vue.phase === 'fin');
+        monTour &&
+        (vue.phase === 'deplacement' ||
+            vue.phase === 'hypothese' ||
+            vue.phase === 'fin');
+    const monSuspect = vue.incarnes[id];
+    const maPosition = monSuspect ? vue.positions[monSuspect] : undefined;
 
     return (
         <Cadre>
@@ -370,6 +388,25 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     ? 'Ton accusation était fausse : tu ne joues plus, mais tu montres encore tes cartes.'
                     : `${recit(joueurs, vue)}.`}
             </p>
+            {monSuspect && (
+                <p class="flex items-center gap-2 text-sm">
+                    <svg
+                        aria-hidden="true"
+                        viewBox="0 0 2 2"
+                        class="h-4 w-4 shrink-0"
+                    >
+                        <circle
+                            cx="1"
+                            cy="1"
+                            r="1"
+                            fill={couleurDe(monSuspect)}
+                            stroke="#0f2240"
+                            stroke-width="0.2"
+                        />
+                    </svg>
+                    Tu incarnes {nom(monSuspect)}.
+                </p>
+            )}
             {vue.solution && <p>C'était {phrase(vue.solution)}.</p>}
             {vue.hypothese && !vue.solution && (
                 <p class="text-sm">{phrase(vue.hypothese)} ?</p>
@@ -393,6 +430,17 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     >
                         Lancer les dés
                     </Bouton>
+                    {vue.surPlace && typeof maPosition === 'string' && (
+                        <Bouton
+                            variante="discret"
+                            surClic={() => {
+                                coup({ type: 'rester' });
+                            }}
+                        >
+                            Faire une hypothèse sur place, dans{' '}
+                            {avecArticle(maPosition)}
+                        </Bouton>
+                    )}
                     {vue.passage && (
                         <Bouton
                             variante="discret"
@@ -429,7 +477,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                     ))}
                 </div>
             )}
-            {monTour && vue.phase === 'hypothese' && (
+            {monTour && vue.phase === 'hypothese' && !accusation && (
                 <div class="flex flex-col gap-2">
                     <Choix
                         titre="Qui ?"
@@ -450,6 +498,14 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
                         }}
                     >
                         Proposer cette hypothèse
+                    </Bouton>
+                    <Bouton
+                        variante="discret"
+                        surClic={() => {
+                            coup({ type: 'finir' });
+                        }}
+                    >
+                        Ne pas faire d’hypothèse
                     </Bouton>
                 </div>
             )}

@@ -50,7 +50,7 @@ function adresseDe(app: AppEssai): string {
 }
 
 beforeAll(async () => {
-    essai = await ecouter(await ouvrirAppEssai());
+    essai = await ecouter(await ouvrirAppEssai({ alea: { entier: () => 0 } }));
 });
 
 afterAll(async () => {
@@ -500,7 +500,10 @@ describe('partie', () => {
 
     it('joue pour un joueur absent après le délai', async () => {
         const rapide = await ecouter(
-            await ouvrirAppEssai({ delaiCoupAutomatiqueMs: 40 }),
+            await ouvrirAppEssai({
+                delaiCoupAutomatiqueMs: 40,
+                alea: { entier: () => 0 },
+            }),
         );
         try {
             const { tele, ines, idInes } = await table(rapide);

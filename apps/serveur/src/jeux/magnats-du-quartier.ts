@@ -154,7 +154,7 @@ export const EFFETS: Record<Paquet, Effet[]> = {
         effet('recevoir', 50),
         effet('sortie'),
         effet('prison'),
-        effet('recevoirChacun', 50),
+        effet('recevoir', 100),
         effet('recevoir', 100),
         effet('recevoir', 20),
         effet('recevoirChacun', 10),
@@ -193,14 +193,18 @@ export interface Enchere {
     tourDe: string;
 }
 
+export type Retour = 'lancer' | 'fin';
+
 export interface Offre {
+    de: string;
     a: string;
     donne: number[];
     recoit: number[];
     argent: number;
+    sortiesDonnees: number;
+    sortiesRecues: number;
+    reprise: Retour | 'achat';
 }
-
-export type Retour = 'lancer' | 'fin';
 
 export const REGLAGES: OptionJeu[] = [
     {
@@ -732,17 +736,13 @@ const REFUS: Record<
     },
     vendre: (etat, joueur, indice) => {
         const niveau = niveauDe(etat, indice);
-        const [maisons] = batiments(etat, toutLePlateau) as [number, number];
         if (etat.proprietaires[indice] !== joueur || niveau === 0) {
             return 'coup_invalide';
         }
-        if (
-            niveau <
+        return niveau <
             Math.max(...groupeDe(indice).map((autre) => niveauDe(etat, autre)))
-        ) {
-            return 'construction_inegale';
-        }
-        return niveau === 5 && maisons + 4 > MAISONS ? 'stock_epuise' : null;
+            ? 'construction_inegale'
+            : null;
     },
     hypothequer: (etat, joueur, indice) => {
         if (
@@ -787,6 +787,32 @@ function possibles(etat: EtatMagnats, joueur: string, type: Gestion) {
     );
 }
 
+export function apresVente(
+    etat: EtatMagnats,
+    indice: number,
+): Record<number, number> {
+    const groupe = groupeDe(indice);
+    const niveau = niveauDe(etat, indice);
+    const [maisons] = batiments(etat, toutLePlateau) as [number, number];
+    const libres = MAISONS - maisons;
+    if (niveau < 5 || libres >= 4) {
+        return { [indice]: niveau - 1 };
+    }
+    const [auGroupe] = batiments(etat, groupe) as [number, number];
+    const reserve = libres + auGroupe;
+    const base = Math.floor(reserve / groupe.length);
+    const favorises = groupe
+        .filter((autre) => autre !== indice)
+        .reverse()
+        .slice(0, reserve % groupe.length);
+    return Object.fromEntries(
+        groupe.map((autre) => [
+            autre,
+            base + (favorises.includes(autre) ? 1 : 0),
+        ]),
+    );
+}
+
 function gerer(
     etat: EtatMagnats,
     joueur: string,
@@ -811,10 +837,16 @@ function gerer(
         };
     }
     if (type === 'vendre') {
+        const niveaux = apresVente(etat, indice);
+        const rendus = Object.entries(niveaux).reduce(
+            (somme, [autre, reste]) =>
+                somme + niveauDe(etat, Number(autre)) - reste,
+            0,
+        );
         return {
             etat: {
-                ...crediter(etat, joueur, visee.maison / 2),
-                niveaux: { ...etat.niveaux, [indice]: niveau - 1 },
+                ...crediter(etat, joueur, (rendus * visee.maison) / 2),
+                niveaux: { ...etat.niveaux, ...niveaux },
             },
         };
     }
@@ -855,52 +887,75 @@ function lireCases(valeur: unknown): number[] | null {
     return valeur as number[];
 }
 
+function lireNombre(valeur: unknown): number | null {
+    const nombre = valeur ?? 0;
+    return Number.isInteger(nombre) && (nombre as number) >= 0
+        ? (nombre as number)
+        : null;
+}
+
 function offreValable(etat: EtatMagnats, offre: Offre): boolean {
-    const de = etat.tour;
+    const { de, a } = offre;
     const cessible = (joueur: string) => (indice: number) =>
         etat.proprietaires[indice] === joueur &&
         groupeDe(indice).every((autre) => niveauDe(etat, autre) === 0);
     return (
-        offre.a !== de &&
-        enJeu(etat).includes(offre.a) &&
-        offre.donne.length + offre.recoit.length > 0 &&
+        a !== de &&
+        enJeu(etat).includes(a) &&
+        offre.donne.length +
+            offre.recoit.length +
+            offre.sortiesDonnees +
+            offre.sortiesRecues >
+            0 &&
         offre.donne.every(cessible(de)) &&
-        offre.recoit.every(cessible(offre.a)) &&
+        offre.recoit.every(cessible(a)) &&
+        offre.sortiesDonnees <= (etat.sorties[de] as Paquet[]).length &&
+        offre.sortiesRecues <= (etat.sorties[a] as Paquet[]).length &&
         offre.argent + interets(etat, offre.recoit) <= argentDe(etat, de) &&
-        interets(etat, offre.donne) - offre.argent <= argentDe(etat, offre.a)
+        interets(etat, offre.donne) - offre.argent <= argentDe(etat, a)
     );
 }
 
-function proposer(etat: EtatMagnats, coup: unknown): Tour<EtatMagnats> {
+function proposer(
+    etat: EtatMagnats,
+    de: string,
+    coup: unknown,
+): Tour<EtatMagnats> {
     const a = lireChamp(coup, 'a');
     const donne = lireCases(lireChamp(coup, 'donne'));
     const recoit = lireCases(lireChamp(coup, 'recoit'));
     const argent = lireChamp(coup, 'argent');
+    const sortiesDonnees = lireNombre(lireChamp(coup, 'sortiesDonnees'));
+    const sortiesRecues = lireNombre(lireChamp(coup, 'sortiesRecues'));
     if (
         typeof a !== 'string' ||
         donne === null ||
         recoit === null ||
+        sortiesDonnees === null ||
+        sortiesRecues === null ||
         !Number.isInteger(argent)
     ) {
         return { erreur: 'coup_invalide' };
     }
-    const offre = { a, donne, recoit, argent: argent as number };
+    const offre: Offre = {
+        de,
+        a,
+        donne,
+        recoit,
+        argent: argent as number,
+        sortiesDonnees,
+        sortiesRecues,
+        reprise: etat.phase as Offre['reprise'],
+    };
     if (!offreValable(etat, offre)) {
         return { erreur: 'echange_invalide' };
     }
-    return {
-        etat: {
-            ...etat,
-            offre,
-            retour: etat.phase as Retour,
-            phase: 'echange',
-        },
-    };
+    return { etat: { ...etat, offre, phase: 'echange' } };
 }
 
 function echanger(etat: EtatMagnats): EtatMagnats {
-    const de = etat.tour;
-    const { a, donne, recoit, argent } = etat.offre as Offre;
+    const { de, a, donne, recoit, argent, sortiesDonnees, sortiesRecues } =
+        etat.offre as Offre;
     const proprietaires = { ...etat.proprietaires };
     for (const indice of donne) {
         proprietaires[indice] = a;
@@ -908,6 +963,8 @@ function echanger(etat: EtatMagnats): EtatMagnats {
     for (const indice of recoit) {
         proprietaires[indice] = de;
     }
+    const cartesDe = etat.sorties[de] as Paquet[];
+    const cartesA = etat.sorties[a] as Paquet[];
     const paye = crediter(
         crediter(etat, de, -argent - interets(etat, recoit)),
         a,
@@ -917,8 +974,19 @@ function echanger(etat: EtatMagnats): EtatMagnats {
         {
             ...paye,
             proprietaires,
+            sorties: {
+                ...etat.sorties,
+                [de]: [
+                    ...cartesDe.slice(sortiesDonnees),
+                    ...cartesA.slice(0, sortiesRecues),
+                ],
+                [a]: [
+                    ...cartesA.slice(sortiesRecues),
+                    ...cartesDe.slice(0, sortiesDonnees),
+                ],
+            },
             offre: null,
-            phase: etat.retour,
+            phase: (etat.offre as Offre).reprise,
             exemptes: [
                 ...etat.exemptes,
                 ...[...donne, ...recoit].filter((indice) =>
@@ -1065,7 +1133,13 @@ function jouer(
                 : { erreur: 'echange_invalide' };
         }
         return type === 'refuser'
-            ? { etat: { ...etat, offre: null, phase: etat.retour } }
+            ? {
+                  etat: {
+                      ...etat,
+                      offre: null,
+                      phase: (etat.offre as Offre).reprise,
+                  },
+              }
             : { erreur: 'coup_invalide' };
     }
     if (etat.phase === 'dette') {
@@ -1083,6 +1157,11 @@ function jouer(
             ? { erreur: 'argent_insuffisant' }
             : { etat: payer(etat, dette, alea) };
     }
+    if (type === 'proposer') {
+        return enJeu(etat).includes(joueur)
+            ? proposer(etat, joueur, coup)
+            : { erreur: 'pas_ton_tour' };
+    }
     if (joueur !== etat.tour) {
         return { erreur: 'pas_ton_tour' };
     }
@@ -1098,9 +1177,6 @@ function jouer(
             return { erreur: 'coup_invalide' };
         }
         return { etat: ouvrirEnchere(etat, visee, joueur) };
-    }
-    if (type === 'proposer') {
-        return proposer(etat, coup);
     }
     if (etat.phase === 'fin') {
         return type === 'finir'

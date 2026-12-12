@@ -152,6 +152,7 @@ function arrangerGroupe(cartes: CarteRami[]): Combinaison | null {
 function arrangerSuite(
     cartes: CarteRami[],
     asHaut: boolean,
+    voulu?: number,
 ): Combinaison | null {
     const naturelles = cartes.filter((carte) => !estFou(carte));
     const fous = cartes.filter(estFou);
@@ -169,9 +170,17 @@ function arrangerSuite(
     const bas = rangs[0] as number;
     const haut = rangs[rangs.length - 1] as number;
     const libres = fous.length - (haut - bas + 1 - rangs.length);
-    const fin = Math.min(AS_HAUT, haut + libres);
-    const debut = bas - (libres - (fin - haut));
-    if (libres < 0 || debut < 1) {
+    const sommet = Math.min(AS_HAUT, haut + libres);
+    const debut = voulu ?? bas - (libres - (sommet - haut));
+    const fin = debut + cartes.length - 1;
+    if (
+        libres < 0 ||
+        !Number.isInteger(debut) ||
+        debut < 1 ||
+        debut > bas ||
+        fin < haut ||
+        fin > AS_HAUT
+    ) {
         return null;
     }
     const reserve = [...fous];
@@ -187,16 +196,51 @@ function arrangerSuite(
     return { genre: 'suite', poses };
 }
 
-export function arranger(cartes: CarteRami[]): Combinaison | null {
+export function arranger(
+    cartes: CarteRami[],
+    debut?: number,
+): Combinaison | null {
     const naturelles = cartes.filter((carte) => !estFou(carte));
     if (cartes.length < 3 || naturelles.length < 2) {
         return null;
     }
     return (
         arrangerGroupe(cartes) ??
-        arrangerSuite(cartes, false) ??
-        arrangerSuite(cartes, true)
+        arrangerSuite(cartes, false, debut) ??
+        arrangerSuite(cartes, true, debut)
     );
+}
+
+export function prolonger(
+    cible: Combinaison,
+    ajoutees: CarteRami[],
+    voulu?: number,
+): Combinaison | null {
+    const cartes = [...cible.poses.map((pose) => pose.carte), ...ajoutees];
+    if (cible.genre === 'groupe') {
+        return arrangerGroupe(cartes);
+    }
+    const ancien = (cible.poses[0] as Pose).valeur;
+    const dernier = ancien + cible.poses.length - 1;
+    for (
+        let debut = ancien;
+        debut >= 1 && debut + cartes.length - 1 >= dernier;
+        debut--
+    ) {
+        const suite =
+            voulu === undefined || voulu === debut
+                ? (arrangerSuite(cartes, false, debut) ??
+                  arrangerSuite(cartes, true, debut))
+                : null;
+        if (suite) {
+            return suite;
+        }
+    }
+    return null;
+}
+
+function lireDebut(valeur: unknown): number | undefined {
+    return typeof valeur === 'number' ? valeur : undefined;
 }
 
 function trier(main: CarteRami[]): CarteRami[] {
@@ -321,7 +365,11 @@ function etaler(etat: EtatRami, joueur: string, coup: unknown): Tour<EtatRami> {
     }
     const groupes = demandes.map((demande) => cartesChoisies(main, demande));
     const toutes = groupes.flatMap((groupe) => groupe ?? []);
-    const combinaisons = groupes.map((groupe) => groupe && arranger(groupe));
+    const voulus = lireChamp(coup, 'debuts');
+    const debuts: unknown[] = Array.isArray(voulus) ? voulus : [];
+    const combinaisons = groupes.map(
+        (groupe, rang) => groupe && arranger(groupe, lireDebut(debuts[rang])),
+    );
     if (
         combinaisons.some((combinaison) => !combinaison) ||
         new Set(toutes).size !== toutes.length ||
@@ -369,10 +417,11 @@ function ajouter(
     ) {
         return { erreur: 'coup_invalide' };
     }
-    const nouvelle = arranger([
-        ...cible.poses.map((pose) => pose.carte),
-        ...cartes,
-    ]);
+    const nouvelle = prolonger(
+        cible,
+        cartes,
+        lireDebut(lireChamp(coup, 'debut')),
+    );
     if (!nouvelle) {
         return { erreur: 'coup_invalide' };
     }
