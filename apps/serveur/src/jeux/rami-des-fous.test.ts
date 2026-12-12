@@ -376,9 +376,9 @@ describe('piocher', () => {
         );
         expect(etat.defausse).toEqual([c('4P')]);
         expect(etat.pioche).toHaveLength(1);
-        expect(refus(enPioche({ pioche: [] }), 'a', pioche)).toBe(
-            'pioche_vide',
-        );
+        const epuisee = suite(enPioche({ pioche: [] }), 'a', pioche);
+        expect(epuisee.manche).toBe(2);
+        expect(epuisee.programmes).toEqual({ a: 'p01', b: 'p13' });
     });
 });
 
@@ -512,6 +512,16 @@ describe('après avoir révélé', () => {
         );
         expect(
             refus(etat, 'a', { type: 'ajouter', cartes: ['2T-0'], cible: 9 }),
+        ).toBe('coup_invalide');
+        expect(
+            refus(etat, 'a', {
+                type: 'ajouter',
+                cartes: ['2T-0'],
+                cible: 'length',
+            }),
+        ).toBe('coup_invalide');
+        expect(
+            refus(etat, 'a', { type: 'ajouter', cartes: ['2T-0'], cible: '0' }),
         ).toBe('coup_invalide');
         expect(
             refus(etat, 'a', { type: 'grouper', cartes: ['13C-0', '13K-0'] }),

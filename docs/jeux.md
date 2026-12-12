@@ -103,9 +103,10 @@ Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les
 - 108 cartes : deux jeux de 52 et quatre jokers. Douze fous : les jokers et les huit 2, qui ne servent jamais de vrais 2. 13 cartes chacun, une carte retournée à côté de la pioche.
 - Un programme est une liste d'exigences : suite (cartes qui se suivent, même couleur) ou pareilles (même valeur), avec un nombre exact de cartes et un multiplicateur. Restrictions possibles : valeur imposée (ou point de départ d'une suite), couleurs permises, couleurs mêlées, fous interdits. Une combinaison contient toujours au moins une vraie carte. L'as se place en bas ou en haut d'une suite.
 - À son tour : piocher (carte cachée, ou carte visible sauf avec une seule carte en main), puis jeter une carte. Entre les deux, on peut révéler son programme en posant toutes ses combinaisons d'un coup (`reveler`, un groupe de cartes par exigence).
-- Après avoir révélé : nouveaux groupes de 3 pareilles ou plus (`grouper`), ajout aux combinaisons de la table, les siennes ou celles des autres (`ajouter`, avec `debut` pour placer un fou en bas d'une suite). Pas de nouvelle suite. Les cartes posées ne bougent plus, et un fou garde sa valeur.
+- Après avoir révélé : nouveaux groupes de 3 pareilles ou plus (`grouper`), ajout aux combinaisons de la table, les siennes ou celles des autres (`ajouter` ; le champ `debut` place un fou en bas d'une suite, mais la manette ne le propose pas encore : le serveur met le fou en haut). Pas de nouvelle suite. Les cartes posées ne bougent plus, et un fou garde sa valeur.
 - La manche finit quand un joueur n'a plus de cartes ou quand tous ont révélé. Ceux qui ont réussi tirent un nouveau programme ; les autres gardent le leur. Un soleil compte aussitôt comme un programme réussi et fait tirer une autre carte.
 - Victoire dès le cinquième programme, même avec des cartes en main.
+- Si la pioche et la défausse sont épuisées au moment de piocher, la manche se termine.
 - Coup automatique : piocher la carte cachée, jeter la dernière carte de la main.
 - Non repris : le changement de programme proposé après trois manches ratées.
 

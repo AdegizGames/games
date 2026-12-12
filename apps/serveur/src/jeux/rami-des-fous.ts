@@ -433,7 +433,7 @@ function piocher(
         : etat.pioche;
     const tiree = pioche[0];
     if (!tiree) {
-        return { erreur: 'pioche_vide' };
+        return { etat: finirManche(etat, alea) };
     }
     return {
         etat: {
@@ -521,7 +521,10 @@ function poser(
     const cartes = cartesChoisies(main, lireChamp(coup, 'cartes'));
     const cible = lireChamp(coup, 'cible');
     const ajout = lireChamp(coup, 'type') === 'ajouter';
-    const visee = ajout ? etat.table[cible as number] : undefined;
+    const visee =
+        ajout && Number.isInteger(cible)
+            ? etat.table[cible as number]
+            : undefined;
     if (!etat.reveles.includes(joueur)) {
         return { erreur: 'programme_non_revele' };
     }
