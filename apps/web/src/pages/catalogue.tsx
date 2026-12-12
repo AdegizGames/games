@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORIES, FICHES, type Fiche } from '../jeux/catalogue';
 import type { JeuOffert } from '../temps-reel';
-import { ReglesTele } from './regles';
+import { type ModeRegles, ReglesTele, VideoTele } from './regles';
 
 type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 
@@ -283,6 +283,7 @@ function Detail({
     surJouer,
     surFavori,
     surRegles,
+    surVideo,
     surFermeture,
 }: {
     jeu: JeuOffert;
@@ -293,6 +294,7 @@ function Detail({
     surJouer: () => void;
     surFavori: () => void;
     surRegles: () => void;
+    surVideo: () => void;
     surFermeture: () => void;
 }) {
     const [sansVideo, setSansVideo] = useState(false);
@@ -380,9 +382,14 @@ function Detail({
                     >
                         ▶ Jouer
                     </BoutonTele>
-                    <BoutonTele nom="regles" surClic={surRegles}>
-                        Règles détaillées
-                    </BoutonTele>
+                    <div class="grid grid-cols-2 gap-[0.6rem]">
+                        <BoutonTele nom="regles" surClic={surRegles}>
+                            Lire les règles
+                        </BoutonTele>
+                        <BoutonTele nom="video" surClic={surVideo}>
+                            Vidéo des règles
+                        </BoutonTele>
+                    </div>
                     <div class="grid grid-cols-2 gap-[0.6rem]">
                         <BoutonTele surClic={surFavori}>
                             {favori ? '★ Favori' : '☆ Mettre en favori'}
@@ -414,8 +421,8 @@ export function Catalogue({
     surFavori: (jeu: string) => void;
     ouvert: string | null;
     surOuverture: (jeu: string | null) => void;
-    regles: boolean;
-    surRegles: (ouvertes: boolean) => void;
+    regles: ModeRegles;
+    surRegles: (mode: ModeRegles) => void;
     surJouer: (jeu: string) => void;
 }) {
     const dernier = useRef<string | null>(null);
@@ -497,19 +504,31 @@ export function Catalogue({
                         surFavori(choisi.id);
                     }}
                     surRegles={() => {
-                        surRegles(true);
+                        surRegles('texte');
+                    }}
+                    surVideo={() => {
+                        surRegles('video');
                     }}
                     surFermeture={() => {
                         surOuverture(null);
                     }}
                 />
             )}
-            {choisi && regles && (
+            {choisi && regles === 'texte' && (
                 <ReglesTele
                     jeu={choisi.id}
                     nom={choisi.nom}
                     surFermeture={() => {
-                        surRegles(false);
+                        surRegles(null);
+                    }}
+                />
+            )}
+            {choisi && regles === 'video' && (
+                <VideoTele
+                    jeu={choisi.id}
+                    nom={choisi.nom}
+                    surFermeture={() => {
+                        surRegles(null);
                     }}
                 />
             )}

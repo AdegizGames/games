@@ -1,9 +1,109 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { reglesDe } from '../jeux/regles';
 
 const ANNEAU =
     'outline-offset-[0.2rem] focus:outline-[0.3rem] focus:outline-lien';
 const BOUTON = `rounded-[0.9rem] border-[0.15rem] border-encre px-[1.5rem] py-[0.6rem] font-titre text-2xl font-extrabold ${ANNEAU}`;
+
+export type ModeRegles = 'texte' | 'video' | null;
+
+export function VideoTele({
+    jeu,
+    nom,
+    surFermeture,
+}: {
+    jeu: string;
+    nom: string;
+    surFermeture: () => void;
+}) {
+    const video = useRef<HTMLVideoElement>(null);
+    const [enPause, setEnPause] = useState(false);
+    const [absente, setAbsente] = useState(false);
+
+    useEffect(() => {
+        document.querySelector<HTMLElement>('[data-bouton="pause"]')?.focus();
+    }, []);
+
+    return (
+        <div
+            data-portee
+            role="dialog"
+            aria-label={`Vidéo des règles de ${nom}`}
+            class="fixed inset-0 z-20 flex flex-col items-center gap-[1rem] overflow-hidden bg-ciel p-[1.5rem]"
+        >
+            <div class="flex min-h-0 w-full flex-1 items-center justify-center">
+                {absente ? (
+                    <p class="text-3xl text-ardoise">
+                        La vidéo de ce jeu n’est pas encore disponible.
+                    </p>
+                ) : (
+                    <video
+                        ref={video}
+                        src={`/jeux/${jeu}-regles.webm`}
+                        class="h-full max-w-full rounded-[1rem] border-[0.15rem] border-encre"
+                        autoplay
+                        muted
+                        playsInline
+                        onError={() => {
+                            setAbsente(true);
+                        }}
+                        onPause={() => {
+                            setEnPause(true);
+                        }}
+                        onPlay={() => {
+                            setEnPause(false);
+                        }}
+                    />
+                )}
+            </div>
+            <div class="flex shrink-0 items-center gap-[0.8rem]">
+                <button
+                    type="button"
+                    data-nav
+                    data-bouton="pause"
+                    onClick={() => {
+                        const lecteur = video.current;
+                        if (lecteur?.paused) {
+                            void lecteur.play().catch(() => undefined);
+                        } else {
+                            lecteur?.pause();
+                        }
+                    }}
+                    class={`${BOUTON} bg-lien text-[#0b1220]`}
+                >
+                    {enPause ? '▶ Lecture' : '⏸ Pause'}
+                </button>
+                {[-15, 15].map((saut) => (
+                    <button
+                        key={saut}
+                        type="button"
+                        data-nav
+                        onClick={() => {
+                            const lecteur = video.current;
+                            if (lecteur) {
+                                lecteur.currentTime = Math.max(
+                                    0,
+                                    lecteur.currentTime + saut,
+                                );
+                            }
+                        }}
+                        class={`${BOUTON} bg-surface text-encre`}
+                    >
+                        {saut < 0 ? '« 15 s' : '15 s »'}
+                    </button>
+                ))}
+                <button
+                    type="button"
+                    data-nav
+                    onClick={surFermeture}
+                    class={`${BOUTON} bg-surface text-encre`}
+                >
+                    Fermer
+                </button>
+            </div>
+        </div>
+    );
+}
 
 export function ReglesTele({
     jeu,
@@ -104,6 +204,15 @@ export function ReglesCellulaire({ jeu }: { jeu: string }) {
                 Règles du jeu
             </summary>
             <div class="mt-3 flex flex-col gap-2">
+                <video
+                    src={`/jeux/${jeu}-regles.webm`}
+                    class="w-full rounded-xl border border-brume"
+                    controls
+                    muted
+                    playsInline
+                    preload="none"
+                    poster={`/jeux/${jeu}.jpg`}
+                />
                 {reglesDe(jeu).map((section) => (
                     <details
                         key={section.titre}

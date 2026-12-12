@@ -11,6 +11,7 @@ import {
     useFavoris,
     useTelecommande,
 } from './catalogue';
+import type { ModeRegles } from './regles';
 
 const DELAI_SONDAGE_MS = 2000;
 const COULEURS = ['bg-azur', 'bg-menthe', 'bg-lavande', 'bg-peche'];
@@ -175,7 +176,7 @@ function Salon({ profil }: { profil: Profil }) {
     const { lien, salle, jeux, erreur, envoyer } = useSalle();
     const [favoris, basculerFavori] = useFavoris();
     const [ouvert, setOuvert] = useState<string | null>(null);
-    const [regles, setRegles] = useState(false);
+    const [regles, setRegles] = useState<ModeRegles>(null);
     const [arret, setArret] = useState(false);
     const [menu, setMenu] = useState(false);
     const partie = salle?.partie ?? null;
@@ -192,7 +193,7 @@ function Salon({ profil }: { profil: Profil }) {
         setArret(false);
         if (enJeu) {
             setOuvert(null);
-            setRegles(false);
+            setRegles(null);
         }
     }, [enJeu]);
 
@@ -208,7 +209,7 @@ function Salon({ profil }: { profil: Profil }) {
         if (menu) {
             setMenu(false);
         } else if (regles) {
-            setRegles(false);
+            setRegles(null);
         } else if (fini) {
             envoyer({ type: 'terminer' });
         } else if (enJeu) {
