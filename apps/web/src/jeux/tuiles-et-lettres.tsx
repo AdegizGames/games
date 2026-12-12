@@ -25,7 +25,7 @@ interface VuePublique {
     posees: number[];
     dernier: {
         joueur: string;
-        action: 'pose' | 'echange' | 'passe';
+        action: 'pose' | 'echange' | 'passe' | 'refuse';
         mots: string[];
         points: number;
     } | null;
@@ -163,6 +163,9 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     const qui = pseudoDe(joueurs, dernier.joueur);
     if (dernier.action === 'passe') {
         return `${qui} passe son tour.`;
+    }
+    if (dernier.action === 'refuse') {
+        return `${qui} propose ${dernier.mots.join(', ')} : mot refusé, tour perdu.`;
     }
     if (dernier.action === 'echange') {
         return `${qui} échange des tuiles.`;

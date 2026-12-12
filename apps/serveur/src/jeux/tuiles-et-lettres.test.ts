@@ -50,6 +50,7 @@ function plateauAvec(mots: Record<number, string>): (CasePosee | null)[] {
 
 function etatDe(surcharge: Partial<EtatTuiles> = {}): EtatTuiles {
     return {
+        regles: { refus: 0 },
         ordre: ['a', 'b'],
         plateau: plateauAvec({}),
         sac: tuiles('EEEEEEEEEEEE'),
@@ -384,5 +385,25 @@ describe('vues et coup automatique', () => {
         });
         expect(jeu.vuePrivee(etat, 'tele')).toEqual({ chevalet: [] });
         expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'passer' });
+    });
+});
+
+describe('réglage du mot refusé', () => {
+    it('fait perdre le tour quand le réglage le demande', () => {
+        const depart = { ...APRES_CHAT(), regles: { refus: 1 } };
+        const perdu = suite(depart, 'b', poser(depart, 'X', [115]));
+        expect(perdu.tour).toBe('a');
+        expect(perdu.dernier).toMatchObject({
+            joueur: 'b',
+            action: 'refuse',
+            points: 0,
+        });
+        expect(perdu.dernier?.mots.length).toBeGreaterThan(0);
+        expect(perdu.plateau).toEqual(depart.plateau);
+        expect((jeu.creer(['a', 'b'], ALEA_FIXE) as EtatTuiles).regles).toEqual(
+            {
+                refus: 0,
+            },
+        );
     });
 });

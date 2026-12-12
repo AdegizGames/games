@@ -239,11 +239,11 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - Le tableau compte 30 colonnes sur 16 rangées ; ses couleurs sont calculées par le client (teinte par colonne, clarté par rangée).
 - Chacun donne les indices à son tour : deux fois par partie jusqu'à six joueurs, une fois au-delà.
 - Le donneur reçoit quatre nuances au hasard, en choisit une et la décrit en un seul mot (90 secondes, sinon son tour saute). Les noms de couleurs sont interdits : la tablée y veille.
-- Chaque autre joueur pose un pion sur le tableau (60 secondes) ; deux pions ne partagent jamais une case.
+- Les autres joueurs posent un pion chacun son tour, dans le sens horaire à partir du voisin du donneur (60 secondes chacun) ; au second indice, l'ordre est inversé. Deux pions ne partagent jamais une case.
 - Le donneur précise alors en deux mots au plus, ou passe. S'il précise, chacun pose un second pion.
 - La nuance est révélée. Un pion pile dessus rapporte 3 points, un pion sur une case voisine (diagonales comprises) 2 points, un pion à deux cases 1 point. Le donneur marque 1 point par pion posé sur la nuance ou à côté.
 - Le plus de points à la fin gagne.
-- Coup automatique : un donneur absent ne donne pas de second indice ; rien n'est joué à la place d'un joueur absent, le temps s'en charge ; le tour suivant commence de lui-même après 15 secondes, ou dès qu'un joueur le demande.
+- Coup automatique : un donneur absent ne donne pas de second indice ; un joueur absent passe son tour de pose ; le tour suivant commence de lui-même après 15 secondes, ou dès qu'un joueur le demande.
 
 ## Nuit au Village
 
@@ -308,7 +308,7 @@ Un drame au chalet : il faut trouver qui, avec quoi et dans quelle pièce. 3 à 
 - Une carte suspect, une carte objet et une carte pièce sont mises de côté : c'est la solution. Les dix-huit autres sont distribuées.
 - Le plan (`PLAN` dans `apps/serveur/src/jeux/panique-au-chalet.ts`) : 23 cases sur 19, neuf pièces reliées par des couloirs larges de deux cases, des portes (les minuscules du plan) et deux passages secrets entre pièces d'angle opposées (cuisine et cellier, véranda et atelier).
 - À son tour, on lance deux dés, puis on choisit une pièce : on y entre si elle est à portée, sinon on s'en approche d'autant de cases. On ne rentre pas dans la pièce d'où l'on sort. Un passage secret remplace le lancer.
-- En entrant dans une pièce, on formule une hypothèse : un suspect et un objet, dans cette pièce. Les joueurs suivants, dans l'ordre, cherchent dans leur main : le premier qui a une des trois cartes en montre une, à l'auteur de l'hypothèse seulement. S'il en a plusieurs, il choisit laquelle. Tout le monde voit qui a montré, ou que personne n'a pu.
+- Chaque joueur incarne un suspect, et les six pions sont sur le plateau. En entrant dans une pièce, on peut formuler une hypothèse : un suspect et un objet, dans cette pièce ; le pion du suspect nommé y est amené, et son joueur pourra y formuler la sienne sans lancer les dés. Les joueurs suivants, dans l'ordre, cherchent dans leur main : le premier qui a une des trois cartes en montre une, à l'auteur de l'hypothèse seulement. S'il en a plusieurs, il choisit laquelle. Tout le monde voit qui a montré, ou que personne n'a pu.
 - Au début ou à la fin de son tour, on peut accuser : suspect, objet et pièce. Si c'est juste, on gagne. Sinon on est éliminé : on ne joue plus, mais on continue de montrer ses cartes. Si tout le monde se trompe, personne ne gagne.
 - Chaque cellulaire tient un carnet : ses propres cartes, celles qu'on lui a montrées, et celles qu'il écarte à la main.
 - Coup automatique : lancer les dés, aller vers la première pièce proposée, proposer la première hypothèse, montrer sa première carte possible, finir son tour. Un joueur absent n'accuse jamais.
@@ -324,7 +324,7 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Une hypothèque rapporte la moitié du prix ; la lever coûte 10 % de plus. On ne peut hypothéquer un terrain que si son groupe n'a aucun bâtiment.
 - Les cartes Coup du sort et Cagnotte (16 chacune, `EFFETS`) déplacent, paient, font payer, envoient en prison ou donnent un laissez-passer, qui retourne sous le paquet une fois utilisé.
 - En prison, on paie 50 ou on utilise un laissez-passer avant de lancer, ou on tente un double. Au troisième échec, on paie 50 et on avance.
-- À son tour, avant de lancer ou avant de finir, on peut proposer un échange à un autre joueur : des biens sans bâtiment dans leur groupe, et de l'argent dans un sens ou l'autre. L'autre accepte ou refuse.
+- Tout joueur en jeu peut proposer un échange à un autre, même hors de son tour, tant qu'aucune enchère, dette ou offre n'est en cours : des biens sans bâtiment dans leur groupe, de l'argent et des laissez-passer dans un sens ou l'autre. L'autre accepte ou refuse.
 - Qui ne peut pas payer doit démolir et hypothéquer, puis payer ou déclarer faillite. Ses biens vont à son créancier ; si c'est la banque ou plusieurs joueurs, la banque lève les hypothèques et les met aux enchères un à un, entre les joueurs restants. Le dernier joueur solvable gagne.
 - Chacun gère ses biens à tout moment, même hors de son tour ou pendant des enchères : bâtir, démolir, hypothéquer, lever une hypothèque. Seul un joueur en dette ne peut ni bâtir ni lever.
 - Une dette peut tomber hors de son tour : la carte qui fait recevoir de chaque joueur met en dette celui qui ne peut pas payer sa part, et il peut y faire faillite au profit du joueur du tour, dont le tour continue ensuite.
@@ -375,7 +375,7 @@ Un jeu peut déclarer des réglages (`options` dans sa définition, type `Option
 | Havre                | points pour gagner                                                             |
 | Serpents et Échelles | arrivée par lancer exact ou dépassement permis                                 |
 
-Tuiles et Lettres, Nuit au Village, Courtepointe et Panique au Chalet n'ont pas encore de réglages.
+Tuiles et Lettres (mot refusé : on réessaie ou tour perdu), Nuit au Village (temps de débat et de vote), Courtepointe (primes de fin de partie) et Panique au Chalet (un, deux ou trois dés) ont aussi les leurs.
 
 Pour en ajouter un : déclarer l'option, lire `etat.regles.<id>` là où la règle s'applique, et couvrir une valeur autre que celle par défaut dans les tests.
 
@@ -390,13 +390,15 @@ Les 21 jeux ont été relus contre les règles des jeux dont ils reprennent le f
 - **Songe-Creux** : à trois joueurs, la main est de sept images et chacun en pose deux.
 - **Secoue-Lettres** : la grille 4 × 4 utilise chacun des seize dés une seule fois.
 
-Écarts connus qui restent à corriger :
+Deuxième lot :
 
-- **Panique au Chalet** : les joueurs n’incarnent pas un suspect, et le pion du suspect nommé n’est pas amené dans la pièce.
-- **Magnats du Quartier** : vendre un hôtel est refusé quand la banque manque de maisons ; les échanges ne se proposent qu’à son tour et sans les laissez-passer.
-- **Poker de Cuisine** : un tapis inférieur à une relance complète rouvre les enchères.
-- **Sans Pitié** : pas d’annonce à la dernière carte ni de pénalité.
-- **Rami des Fous** : le fou se place toujours en haut d’une suite.
-- **Nuancier** : les pions se posent tous en même temps, pas chacun son tour.
-- **Gribouillis** : aucune lettre du mot n’est dévoilée au fil du temps.
-- Le premier joueur est le premier arrivé dans la salle, pas tiré au sort.
+- **Panique au Chalet** : chaque joueur incarne un suspect, le pion du suspect nommé est amené dans la pièce, l'hypothèse est facultative.
+- **Magnats du Quartier** : un hôtel se vend même quand la banque manque de maisons (argent à la place des maisons manquantes) ; échanges ouverts à tous, laissez-passer compris ; cartes Cagnotte de l'édition actuelle.
+- **Poker de Cuisine** : un tapis inférieur à une relance complète ne rouvre pas les enchères à ceux qui ont déjà parlé.
+- **Sans Pitié** : annonce à l'avant-dernière carte, deux cartes de pénalité si un adversaire relève l'oubli.
+- **Rami des Fous** : le joueur choisit la carte que le fou remplace dans une suite.
+- **Nuancier** : pose des pions chacun son tour, puis en sens inverse.
+- **Gribouillis** : une lettre dévoilée à la moitié du temps, une autre aux trois quarts ; mot au hasard si le dessinateur tarde.
+- Le premier joueur est tiré au sort au lancement (`salles.ts`), pour tous les jeux.
+
+Reste à comparer : Abécé-Choc, dont le jeu d'origine n'est pas consigné.

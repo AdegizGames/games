@@ -4,10 +4,13 @@ import {
     DELAI_CHOIX_MS,
     DELAI_DESSIN_MS,
     ESSAIS_AFFICHES,
+    ETAPES_AVEC_INDICES,
+    ETAPES_SANS_INDICE,
     type EtatGribouillis,
     POINTS_DU_DESSINATEUR,
     TRAITS_MAX,
     type Trait,
+    etapesDuDessin,
     gribouillis as jeu,
     masquer,
     pointsDuRang,
@@ -16,6 +19,8 @@ import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import { MOTS_A_DESSINER } from './mots-a-dessiner.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
+const ALEA_DERNIER: Alea = { entier: (maxExclu) => maxExclu - 1 };
+const TEMPS = { type: 'temps' };
 const TRAIT: Trait = { points: [0, 0, 500, 1000], couleur: 2, epaisseur: 1 };
 
 function etatDe(surcharge: Partial<EtatGribouillis> = {}): EtatGribouillis {
@@ -29,6 +34,7 @@ function etatDe(surcharge: Partial<EtatGribouillis> = {}): EtatGribouillis {
         propositions: ['bateau', 'porc-épic', 'île déserte'],
         dejaVus: ['bateau', 'porc-épic', 'île déserte'],
         mot: 'porc-épic',
+        devoilees: [],
         traits: [],
         trouves: [],
         abandons: [],
@@ -43,8 +49,9 @@ function suite(
     etat: EtatGribouillis,
     joueur: string,
     coup: unknown,
+    alea: Alea = ALEA_FIXE,
 ): EtatGribouillis {
-    const tour = jeu.jouer(etat, joueur, coup, ALEA_FIXE);
+    const tour = jeu.jouer(etat, joueur, coup, alea);
     if ('erreur' in tour) {
         throw new Error(`Refus inattendu : ${tour.erreur}`);
     }
@@ -66,6 +73,9 @@ describe('aides', () => {
     it('masque les lettres du mot en gardant sa forme', () => {
         expect(masquer('porc-épic')).toBe('____-____');
         expect(masquer('sirop d’érable')).toBe('_____ _’______');
+        expect(masquer('porc-épic', [0, 5])).toBe('p___-é___');
+        expect(etapesDuDessin('île')).toEqual(ETAPES_SANS_INDICE);
+        expect(etapesDuDessin('lune')).toEqual(ETAPES_AVEC_INDICES);
     });
 
     it('récompense les premiers à trouver', () => {
@@ -97,7 +107,11 @@ describe('choix du mot', () => {
             cle: 'choix-1',
             delaiMs: DELAI_CHOIX_MS,
             joueur: 'a',
-            coup: { type: 'choisir', mot: 0 },
+            coup: { type: 'hasard' },
+        });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            indice: '',
+            resteApresMs: 0,
         });
         expect(jeu.vuePrivee(etat, 'a')).toEqual({
             mot: '',
@@ -128,11 +142,27 @@ describe('choix du mot', () => {
         expect(etat).toMatchObject({ phase: 'dessin', mot: 'île déserte' });
         expect(jeu.attendus(etat)).toEqual(['b', 'c']);
         expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'dessin-1',
-            delaiMs: DELAI_DESSIN_MS,
+            cle: 'dessin-1-0',
+            delaiMs: DELAI_DESSIN_MS / 2,
             joueur: ARBITRE,
-            coup: { type: 'temps' },
+            coup: TEMPS,
         });
+    });
+
+    it('prend un mot au hasard quand le dessinateur tarde', () => {
+        const depart = etatDe({ phase: 'choix', mot: '' });
+        expect(refus(depart, 'b', { type: 'hasard' })).toBe('pas_ton_tour');
+        expect(refus(depart, ARBITRE, { type: 'hasard' })).toBe('pas_ton_tour');
+        expect(suite(depart, 'a', { type: 'hasard' })).toMatchObject({
+            phase: 'dessin',
+            mot: 'bateau',
+        });
+        expect(
+            suite(depart, 'a', { type: 'hasard' }, ALEA_DERNIER),
+        ).toMatchObject({ phase: 'dessin', mot: 'île déserte' });
+        expect(
+            suite(depart, 'a', { type: 'hasard', mot: 1 }, ALEA_DERNIER),
+        ).toMatchObject({ mot: 'île déserte' });
     });
 });
 
@@ -179,6 +209,7 @@ describe('dessin', () => {
             tours: 6,
             dessinateur: 'a',
             indice: '____-____',
+            resteApresMs: DELAI_DESSIN_MS / 2,
             mot: null,
             traits: [TRAIT],
             trouves: [],
@@ -187,6 +218,74 @@ describe('dessin', () => {
             gains: {},
         });
         expect(jeu.vuePrivee(etat, 'a')).toMatchObject({ mot: 'porc-épic' });
+    });
+});
+
+describe('lettres dévoilées', () => {
+    const indice = (etat: EtatGribouillis) =>
+        (jeu.vuePublique(etat) as { indice: string }).indice;
+    const reste = (etat: EtatGribouillis) =>
+        (jeu.vuePublique(etat) as { resteApresMs: number }).resteApresMs;
+
+    it('dévoile une lettre à la moitié du temps, une autre aux trois quarts', () => {
+        const duree = 60000;
+        const depart = etatDe({ regles: { duree } });
+        const moitie = suite(depart, ARBITRE, TEMPS);
+        const troisQuarts = suite(moitie, ARBITRE, TEMPS);
+        expect(moitie).toMatchObject({ phase: 'dessin', devoilees: [0] });
+        expect(troisQuarts).toMatchObject({
+            phase: 'dessin',
+            devoilees: [0, 1],
+        });
+        expect([depart, moitie, troisQuarts].map(indice)).toEqual([
+            '____-____',
+            'p___-____',
+            'po__-____',
+        ]);
+        const echeances = [depart, moitie, troisQuarts].map((etat) =>
+            jeu.echeance?.(etat),
+        );
+        expect(echeances.map((echeance) => echeance?.cle)).toEqual([
+            'dessin-1-0',
+            'dessin-1-1',
+            'dessin-1-2',
+        ]);
+        expect(echeances.map((echeance) => echeance?.delaiMs)).toEqual([
+            30000, 15000, 15000,
+        ]);
+        expect([depart, moitie, troisQuarts].map(reste)).toEqual([
+            30000, 15000, 0,
+        ]);
+        expect(suite(troisQuarts, ARBITRE, TEMPS).phase).toBe('bilan');
+    });
+
+    it('choisit les lettres au hasard, sans toucher aux séparateurs', () => {
+        const moitie = suite(etatDe(), ARBITRE, TEMPS, ALEA_DERNIER);
+        const troisQuarts = suite(moitie, ARBITRE, TEMPS, ALEA_DERNIER);
+        expect(indice(moitie)).toBe('____-___c');
+        expect(indice(troisQuarts)).toBe('____-__ic');
+        expect(troisQuarts.devoilees).toEqual([8, 7]);
+    });
+
+    it('ne dévoile rien d’un mot de trois lettres', () => {
+        const etat = etatDe({ mot: 'île' });
+        expect(jeu.echeance?.(etat)).toEqual({
+            cle: 'dessin-1-0',
+            delaiMs: DELAI_DESSIN_MS,
+            joueur: ARBITRE,
+            coup: TEMPS,
+        });
+        expect(reste(etat)).toBe(0);
+        expect(suite(etat, ARBITRE, TEMPS)).toMatchObject({
+            phase: 'bilan',
+            devoilees: [],
+        });
+    });
+
+    it('repart sans lettre dévoilée au tour suivant', () => {
+        const bilan = suite(etatDe({ devoilees: [0, 1] }), ARBITRE, TEMPS);
+        expect(bilan.phase).toBe('bilan');
+        expect(suite(bilan, ARBITRE, { type: 'suite' }).devoilees).toEqual([]);
     });
 });
 
@@ -240,9 +339,9 @@ describe('deviner', () => {
 
     it('termine le tour quand le temps est écoulé', () => {
         const etat = suite(
-            suite(etatDe(), 'b', deviner('porc-épic')),
+            suite(etatDe({ devoilees: [3, 6] }), 'b', deviner('porc-épic')),
             ARBITRE,
-            { type: 'temps' },
+            TEMPS,
         );
         expect(etat.phase).toBe('bilan');
         expect(etat.gains).toEqual({
@@ -255,7 +354,7 @@ describe('deviner', () => {
 
 describe('bilan et fin', () => {
     const bilan = (surcharge: Partial<EtatGribouillis> = {}) =>
-        suite(etatDe(surcharge), ARBITRE, { type: 'temps' });
+        suite(etatDe({ devoilees: [2, 4], ...surcharge }), ARBITRE, TEMPS);
 
     it('passe au dessinateur suivant avec des mots neufs', () => {
         const etat = bilan();
@@ -298,8 +397,7 @@ describe('bilan et fin', () => {
 describe('coup automatique', () => {
     it('choisit, abandonne ou continue selon la phase', () => {
         expect(jeu.coupAutomatique?.(etatDe({ phase: 'choix' }), 'a')).toEqual({
-            type: 'choisir',
-            mot: 0,
+            type: 'hasard',
         });
         expect(jeu.coupAutomatique?.(etatDe(), 'b')).toEqual({
             type: 'abandonner',

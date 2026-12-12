@@ -19,7 +19,8 @@ import {
 const MOTIF_PSEUDO = '[\\p{L}\\p{N}_\\-]{3,20}';
 
 export function Manette({ profil }: { profil: Profil }) {
-    const { lien, salle, moi, jeux, erreur, raison, envoyer } = useSalle();
+    const { lien, salle, moi, jeux, erreur, refus, raison, envoyer } =
+        useSalle();
     const [code, setCode] = useState(
         window.location.hash.slice(1).toUpperCase(),
     );
@@ -144,6 +145,7 @@ export function Manette({ profil }: { profil: Profil }) {
                         salle={{ ...salle, partie: salle.partie }}
                         moi={moi}
                         envoyer={envoyer}
+                        refus={refus}
                     />
                 ) : (
                     <Carte>

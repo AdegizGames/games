@@ -2,9 +2,12 @@ import { melanger } from './cartes.ts';
 import {
     ARBITRE,
     type Echeance,
+    type OptionJeu,
+    type Reglages,
     type Tour,
     definirJeu,
     lireChamp,
+    lireReglages,
 } from './jeu.ts';
 
 export type Role = 'loup' | 'villageois' | 'voyante' | 'sorciere' | 'chasseur';
@@ -40,7 +43,21 @@ export interface Mort {
     cause: Cause;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'rythme',
+        nom: 'Temps de débat et de vote',
+        choix: [
+            { valeur: 50, nom: 'Court' },
+            { valeur: 100, nom: 'Normal' },
+            { valeur: 200, nom: 'Long' },
+        ],
+        defaut: 100,
+    },
+];
+
 export interface EtatVillage {
+    regles: Reglages;
     ordre: string[];
     roles: Record<string, Role>;
     vivants: string[];
@@ -386,7 +403,10 @@ function echeance(etat: EtatVillage): Echeance | null {
         attendus(etat).length === 0;
     return {
         cle: `${etat.phase}-${String(etat.nuit)}-${String(etat.morts.length)}`,
-        delaiMs: sansActeur ? DELAI_ROLE_ABSENT_MS : DELAIS_VILLAGE[etat.phase],
+        delaiMs: sansActeur
+            ? DELAI_ROLE_ABSENT_MS
+            : (DELAIS_VILLAGE[etat.phase] * (etat.regles.rythme as number)) /
+              100,
         joueur: ARBITRE,
         coup: { type: 'temps' },
     };
@@ -408,9 +428,11 @@ export const nuitAuVillage = definirJeu<EtatVillage>({
     nom: 'Nuit au Village',
     joueursMin: 5,
     joueursMax: 12,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const roles = melanger(composer(joueurs.length), alea);
         return {
+            regles: reglages,
             ordre: joueurs,
             roles: Object.fromEntries(
                 joueurs.map((joueur, rang) => [joueur, roles[rang] as Role]),

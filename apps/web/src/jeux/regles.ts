@@ -107,6 +107,7 @@ export const REGLES: Record<string, Section[]> = {
                 'Quatre couleurs : azur, menthe, lavande et pêche. Dans chacune : des chiffres de 0 à 9 et des cartes spéciales.',
                 'Il y a aussi des jokers, qui se posent sur n’importe quoi.',
                 'Chacun commence avec 7 cartes. Une carte chiffre est retournée au milieu pour commencer.',
+                'Quand tu poses ton avant-dernière carte, coche « Dernière carte ! » avant de poser. Si tu oublies et qu’un adversaire le signale avant le coup suivant, tu pioches 2 cartes.',
             ],
         },
         {
@@ -167,7 +168,7 @@ export const REGLES: Record<string, Section[]> = {
                 'Un groupe : 3 ou 4 cartes de même valeur, toutes de couleurs différentes. Exemple : 8 de cœur, 8 de pique, 8 de trèfle.',
                 'Une suite : au moins 3 cartes qui se suivent dans la même couleur. Exemple : 4, 5, 6 de carreau.',
                 'L’as se place avant le 2 ou après le roi, mais pas les deux à la fois.',
-                'Un fou remplace n’importe quelle carte. Une combinaison doit garder au moins deux vraies cartes.',
+                'Un fou remplace n’importe quelle carte. Une combinaison doit garder au moins deux vraies cartes. Dans une suite, c’est toi qui décides quelle carte le fou remplace.',
             ],
         },
         {
@@ -501,7 +502,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Quand tu devines',
             points: [
-                'Le téléviseur montre le dessin et la forme du mot : un tiret par lettre.',
+                'Le téléviseur montre le dessin et la forme du mot : un tiret par lettre. Une lettre se dévoile à la moitié du temps, une autre aux trois quarts. Si le dessinateur tarde à choisir, un des mots proposés est pris au hasard.',
                 'Écris ta réponse sur ton cellulaire, autant de fois que tu veux. Les accents et les majuscules ne comptent pas.',
                 'Les mauvaises réponses s’affichent pour tout le monde : elles peuvent mettre les autres sur la piste.',
             ],
@@ -627,8 +628,8 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Quand tu devines',
             points: [
-                'Après le premier indice, pose un pion sur la case du tableau que tu crois être la bonne. Deux pions ne peuvent pas partager une case.',
-                'Si le donneur précise, tu poses un second pion.',
+                'Après le premier indice, chacun pose un pion à son tour, en commençant par le voisin du donneur, sur la case qu’il croit être la bonne. Deux pions ne peuvent pas partager une case.',
+                'Si le donneur précise, chacun pose un second pion, cette fois dans l’ordre inverse : le dernier à avoir posé pose en premier.',
             ],
         },
         {
@@ -844,7 +845,9 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'L’hypothèse',
             points: [
-                'Quand tu entres dans une pièce, tu formules une hypothèse : un suspect et un objet, dans cette pièce.',
+                'Chaque joueur incarne un suspect : ton pion, c’est lui. Les six suspects sont sur le plateau, même ceux que personne n’incarne.',
+                'Quand tu entres dans une pièce, tu peux formuler une hypothèse : un suspect et un objet, dans cette pièce. Le pion du suspect nommé est amené dans la pièce. Tu peux aussi ne rien supposer et finir ton tour.',
+                'Si l’hypothèse d’un autre t’a amené dans une pièce, tu peux, à ton tour, y formuler la tienne sans lancer les dés.',
                 'Le joueur suivant regarde sa main. S’il a une de ces trois cartes, il doit t’en montrer une, à toi seul.',
                 'S’il n’en a aucune, c’est au joueur d’après, et ainsi de suite.',
                 'Tout le monde voit qui a montré une carte, ou que personne n’a pu, mais pas quelle carte.',
@@ -939,7 +942,8 @@ export const REGLES: Record<string, Section[]> = {
             points: [
                 'En prison, tu peux payer 50, utiliser un laissez-passer, ou tenter un double. Au troisième échec, tu paies 50 et tu sors.',
                 'En prison, tu touches quand même tes loyers.',
-                'À ton tour, tu peux proposer un échange à un autre joueur : des biens et de l’argent, dans un sens ou l’autre. Il accepte ou refuse.',
+                'À tout moment, même hors de ton tour, tu peux proposer un échange à un autre joueur : des biens, de l’argent et des cartes de sortie de prison, dans un sens ou l’autre. Il accepte ou refuse.',
+                'Un hôtel se revend toujours à la banque, même quand elle n’a plus assez de maisons à te rendre : tu reçois alors de l’argent à la place des maisons manquantes.',
             ],
         },
         {
@@ -1041,9 +1045,41 @@ export const REGLES: Record<string, Section[]> = {
     ],
 };
 
+const DEPART = 'Le premier joueur est tiré au sort au lancement de la partie.';
+
+const REGLAGES =
+    'Sur la fiche du jeu, le téléviseur peut changer les réglages avant de lancer (OK fait défiler les choix). Ces règles décrivent la partie classique, celle des réglages de départ.';
+
+const PRECISIONS: Record<string, string[]> = {
+    'fil-rouge': [
+        'Un indice suivi de 0 ou de ∞ laisse ton équipe toucher autant de mots qu’elle veut. Le 0 veut dire « aucun de nos mots n’a de rapport avec cet indice ».',
+    ],
+    'entre-deux': [
+        'L’équipe qui joue en second commence avec 1 point d’avance, pour compenser.',
+    ],
+    'ptit-bac': [
+        'Une réponse en plusieurs mots rapporte 1 point par mot qui commence par la lettre : « Petit pois » vaut 2 points pour P.',
+    ],
+    'songe-creux': [
+        'À trois joueurs, chacun a 7 images en main et les deux joueurs qui ne content pas posent chacun deux images au lieu d’une.',
+    ],
+    courtepointe: [
+        'En cas d’égalité, le plus grand territoire l’emporte ; s’il y a encore égalité, le plus grand nombre de couronnes.',
+    ],
+    'poker-de-cuisine': [
+        'Un tapis trop petit pour valoir une relance complète ne rouvre pas les enchères : ceux qui ont déjà parlé peuvent seulement suivre ou se coucher.',
+    ],
+    'secoue-lettres': [
+        'La grille 4 × 4 utilise seize dés à lettres, chacun une seule fois.',
+    ],
+};
+
 export function reglesDe(jeu: string): Section[] {
+    const precisions = PRECISIONS[jeu];
     return [
         ...(REGLES[jeu] ?? []),
+        ...(precisions ? [{ titre: 'Précisions', points: precisions }] : []),
+        { titre: 'Avant de lancer', points: [DEPART, REGLAGES] },
         { titre: 'Les deux écrans', points: [ECRANS] },
     ];
 }

@@ -14,11 +14,17 @@ interface Evenement {
     carte?: number;
 }
 
-interface Offre {
+interface Proposition {
     a: string;
     donne: number[];
     recoit: number[];
     argent: number;
+    sortiesDonnees: number;
+    sortiesRecues: number;
+}
+
+interface Offre extends Proposition {
+    de: string;
 }
 
 interface VuePublique {
@@ -154,7 +160,7 @@ const CARTES: Record<'chance' | 'caisse', string[]> = {
         'Tu vends tes vieux vinyles : reçois 50.',
         LAISSEZ_PASSER,
         EN_PRISON,
-        'C’est ta fête : chaque joueur te donne 50.',
+        'Ton assurance arrive à échéance : reçois 100.',
         'Remboursement d’impôt : reçois 100.',
         'Tu trouves 20 dans un manteau d’hiver.',
         'Collecte de quartier : chaque joueur te donne 10.',
@@ -226,7 +232,7 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
         return `Enchères, ${nomDe(vue.enchere.case)}${suite} : ${meneur}. À ${pseudoDe(joueurs, vue.enchere.tourDe)} de parler`;
     }
     if (vue.phase === 'echange' && vue.offre) {
-        return `${qui} propose un échange à ${pseudoDe(joueurs, vue.offre.a)}`;
+        return `${pseudoDe(joueurs, vue.offre.de)} propose un échange à ${pseudoDe(joueurs, vue.offre.a)}`;
     }
     if (vue.phase === 'dette' && vue.dette) {
         return `${pseudoDe(joueurs, vue.dette.debiteur)} doit trouver ${String(vue.dette.montant)}`;
@@ -436,6 +442,50 @@ function Bien({
     );
 }
 
+function Compteur({
+    texte,
+    valeur,
+    maximum,
+    surChangement,
+}: {
+    texte: string;
+    valeur: number;
+    maximum: number;
+    surChangement: (valeur: number) => void;
+}) {
+    const classes =
+        'min-h-9 w-11 rounded-lg border-2 border-encre bg-surface text-sm font-semibold text-encre disabled:opacity-50';
+    return (
+        <div class="flex items-center gap-2 text-sm">
+            <span class="min-w-0 flex-1">
+                {texte} : <span class="font-bold">{valeur}</span>
+            </span>
+            <button
+                type="button"
+                aria-label={`${texte} : un de moins`}
+                disabled={valeur === 0}
+                onClick={() => {
+                    surChangement(valeur - 1);
+                }}
+                class={classes}
+            >
+                −
+            </button>
+            <button
+                type="button"
+                aria-label={`${texte} : un de plus`}
+                disabled={valeur >= maximum}
+                onClick={() => {
+                    surChangement(valeur + 1);
+                }}
+                class={classes}
+            >
+                +
+            </button>
+        </div>
+    );
+}
+
 function Echange({
     joueurs,
     vue,
@@ -446,7 +496,7 @@ function Echange({
     joueurs: Participant[];
     vue: VuePublique;
     moi: string;
-    surEnvoi: (offre: Offre) => void;
+    surEnvoi: (proposition: Proposition) => void;
     surAnnulation: () => void;
 }) {
     const autres = joueurs.filter(
@@ -456,6 +506,10 @@ function Echange({
     const [donne, setDonne] = useState<number[]>([]);
     const [recoit, setRecoit] = useState<number[]>([]);
     const [argent, setArgent] = useState(0);
+    const [sortiesDonnees, setSortiesDonnees] = useState(0);
+    const [sortiesRecues, setSortiesRecues] = useState(0);
+    const mesSorties = vue.sorties[moi] ?? 0;
+    const sesSorties = vue.sorties[a] ?? 0;
     const biensDe = (id: string) =>
         LIEUX.map((_, indice) => indice).filter(
             (indice) => vue.proprietaires[String(indice)] === id,
@@ -479,6 +533,7 @@ function Echange({
                             setA(joueur.id);
                             setRecoit([]);
                             setArgent(0);
+                            setSortiesRecues(0);
                         }}
                         class={`min-h-9 rounded-lg border-2 border-encre px-3 text-sm font-semibold ${joueur.id === a ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                     >
@@ -500,6 +555,14 @@ function Echange({
                     />
                 ))}
             </div>
+            {mesSorties > 0 && (
+                <Compteur
+                    texte="Laissez-passer donnés"
+                    valeur={sortiesDonnees}
+                    maximum={mesSorties}
+                    surChangement={setSortiesDonnees}
+                />
+            )}
             <p class="text-sm text-ardoise">Tu reçois</p>
             <div class="flex flex-col gap-1">
                 {biensDe(a).map((indice) => (
@@ -514,6 +577,14 @@ function Echange({
                     />
                 ))}
             </div>
+            {sesSorties > 0 && (
+                <Compteur
+                    texte="Laissez-passer reçus"
+                    valeur={sortiesRecues}
+                    maximum={sesSorties}
+                    surChangement={setSortiesRecues}
+                />
+            )}
             <p class="text-sm font-semibold">
                 {argent === 0 && 'Sans argent'}
                 {argent > 0 && `Tu ajoutes ${String(argent)}`}
@@ -538,9 +609,25 @@ function Echange({
                     Annuler
                 </Bouton>
                 <Bouton
-                    desactive={donne.length + recoit.length === 0}
+                    desactive={
+                        donne.length +
+                            recoit.length +
+                            sortiesDonnees +
+                            sortiesRecues ===
+                        0
+                    }
                     surClic={() => {
-                        surEnvoi({ a, donne, recoit, argent });
+                        surEnvoi({
+                            a,
+                            donne,
+                            recoit,
+                            argent,
+                            sortiesDonnees: Math.min(
+                                sortiesDonnees,
+                                mesSorties,
+                            ),
+                            sortiesRecues: Math.min(sortiesRecues, sesSorties),
+                        });
                     }}
                 >
                     Proposer
@@ -576,7 +663,34 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
     const offre = phase === 'echange' ? vue.offre : null;
     const dette =
         phase === 'dette' && vue.dette?.debiteur === id ? vue.dette : null;
-    const liste = (indices: number[]) => indices.map(nomDe).join(', ');
+    const enJeu = joueurs.filter((joueur) => !vue.faillis.includes(joueur.id));
+    const peutProposer =
+        (phase === 'lancer' || phase === 'fin' || phase === 'achat') &&
+        enJeu.length > 1 &&
+        enJeu.some((joueur) => joueur.id === id);
+    const maisonsLibres =
+        32 -
+        Object.values(vue.niveaux).reduce(
+            (somme, niveau) => somme + (niveau % 5),
+            0,
+        );
+    const gainDeVente = (indice: number) => {
+        const { groupe, maison } = lieuDe(indice);
+        const niveauDe = (autre: number) => vue.niveaux[String(autre)] ?? 0;
+        if (niveauDe(indice) < 5 || maisonsLibres >= 4) {
+            return maison / 2;
+        }
+        const hotels = LIEUX.filter(
+            (autre, rang) => autre.groupe === groupe && niveauDe(rang) === 5,
+        ).length;
+        return ((5 * hotels - maisonsLibres) * maison) / 2;
+    };
+    const donDe = (indices: number[], sorties: number, somme: number) =>
+        [
+            ...indices.map(nomDe),
+            ...(sorties > 0 ? [`${String(sorties)} laissez-passer`] : []),
+            ...(somme > 0 ? [String(somme)] : []),
+        ].join(', ') || 'rien';
 
     return (
         <Cadre>
@@ -624,7 +738,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                     )}
                 </div>
             )}
-            {monTour && phase === 'achat' && (
+            {monTour && phase === 'achat' && !echange && (
                 <div class="flex flex-col gap-2">
                     <Bouton
                         desactive={argent < lieuDe(ici).prix}
@@ -677,14 +791,18 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
             {offre && (
                 <div class="flex flex-col gap-2 text-sm">
                     <p>
-                        {pseudoDe(joueurs, tour)} donne :{' '}
-                        {liste(offre.donne) || 'rien'}
-                        {offre.argent > 0 && ` et ${String(offre.argent)}`}.
+                        {pseudoDe(joueurs, offre.de)} donne :{' '}
+                        {donDe(offre.donne, offre.sortiesDonnees, offre.argent)}
+                        .
                     </p>
                     <p>
                         {pseudoDe(joueurs, offre.a)} donne :{' '}
-                        {liste(offre.recoit) || 'rien'}
-                        {offre.argent < 0 && ` et ${String(-offre.argent)}`}.
+                        {donDe(
+                            offre.recoit,
+                            offre.sortiesRecues,
+                            -offre.argent,
+                        )}
+                        .
                     </p>
                     {offre.a === id && (
                         <div class="flex gap-2">
@@ -710,7 +828,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
             {dette && (
                 <div class="flex flex-col gap-2">
                     <p class="text-sm">
-                        Vends des maisons ou hypothèque des biens pour payer.
+                        Vends des bâtiments ou hypothèque des biens pour payer.
                     </p>
                     <Bouton
                         desactive={argent < dette.montant}
@@ -744,8 +862,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                     Finir mon tour
                 </Bouton>
             )}
-            {monTour &&
-                (phase === 'lancer' || phase === 'fin') &&
+            {peutProposer &&
                 (echange ? (
                     <Echange
                         joueurs={joueurs}
@@ -780,7 +897,10 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                             },
                             {
                                 type: 'vendre',
-                                texte: `Démolir (+${String(maison / 2)})`,
+                                texte:
+                                    gainDeVente(indice) === maison / 2
+                                        ? `Démolir (+${String(maison / 2)})`
+                                        : `Vendre l’hôtel (+${String(gainDeVente(indice))}, tout le groupe est ramené aux maisons que la banque peut fournir)`,
                             },
                             {
                                 type: 'hypothequer',

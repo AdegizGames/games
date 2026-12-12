@@ -9,6 +9,7 @@ interface VuePublique {
     tours: number;
     etape: number;
     donneur: string;
+    poseur: string | null;
     indices: string[];
     pions: Record<string, number[]>;
     cible: number | null;
@@ -53,8 +54,8 @@ function titre(joueurs: Participant[], vue: VuePublique): string {
     if (vue.phase === 'indice') {
         return `${qui} cherche son ${vue.etape === 1 ? 'premier' : 'second'} indice`;
     }
-    if (vue.phase === 'pose') {
-        return 'Posez vos pions';
+    if (vue.phase === 'pose' && vue.poseur !== null) {
+        return `C’est à ${pseudoDe(joueurs, vue.poseur)} de poser`;
     }
     return `La nuance de ${qui}`;
 }
@@ -135,7 +136,8 @@ export function EcranNuancier({ salle }: PropsEcran) {
                     return (
                         <li
                             key={joueur.id}
-                            class={`flex items-center gap-2 ${joueur.connecte ? '' : 'opacity-60'}`}
+                            aria-current={joueur.id === vue.poseur}
+                            class={`flex items-center gap-2 rounded-lg px-2 ${joueur.connecte ? '' : 'opacity-60'} ${joueur.id === vue.poseur ? 'outline-[0.2rem] outline-white' : ''}`}
                         >
                             <svg
                                 aria-hidden="true"
@@ -364,7 +366,7 @@ export function ManetteNuancier({ salle, moi, envoyer }: PropsManette) {
         );
     }
 
-    if (vue.phase === 'pose' && !jeDonne && mesPions.length < vue.etape) {
+    if (vue.phase === 'pose' && vue.poseur === id) {
         return (
             <Cadre>
                 {entete}

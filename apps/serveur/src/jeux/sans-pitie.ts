@@ -37,7 +37,7 @@ export interface CarteSP {
 
 export interface EvenementSP {
     joueur: string;
-    action: 'joue' | 'pioche' | 'elimine' | 'roulette';
+    action: 'joue' | 'pioche' | 'elimine' | 'roulette' | 'oubli';
     carte: CarteSP | null;
     nombre: number;
 }
@@ -78,6 +78,7 @@ export interface EtatSP {
     penalite: number;
     penaliteMin: number;
     roulette: string | null;
+    oubli: string | null;
     elimines: string[];
     gagnant: string | null;
     dernier: EvenementSP | null;
@@ -390,6 +391,42 @@ function poser(etat: EtatSP, joueur: string, coup: unknown): Tour<EtatSP> {
     return { etat: { ...pose, tour: suivant(pose, joueur, pas) } };
 }
 
+function denoncer(
+    etat: EtatSP,
+    joueur: string,
+    coup: unknown,
+    alea: Alea,
+): Tour<EtatSP> {
+    const cible = etat.oubli;
+    if (
+        cible === null ||
+        cible === joueur ||
+        cible !== lireChamp(coup, 'cible') ||
+        !etat.actifs.includes(joueur)
+    ) {
+        return { erreur: 'coup_invalide' };
+    }
+    const tirage = tirer(etat, cible, alea, (tirees) => tirees.length >= 2);
+    const apres = appliquerLimite(
+        {
+            ...tirage.etat,
+            oubli: null,
+            dernier: {
+                joueur: cible,
+                action: 'oubli',
+                carte: null,
+                nombre: tirage.tirees.length,
+            },
+        },
+        cible,
+    );
+    return {
+        etat: apres.actifs.includes(apres.tour)
+            ? apres
+            : { ...apres, tour: suivant(apres, cible) },
+    };
+}
+
 export const sansPitie = definirJeu<EtatSP>({
     id: 'sans-pitie',
     nom: 'Sans Pitié',
@@ -423,6 +460,7 @@ export const sansPitie = definirJeu<EtatSP>({
             penalite: 0,
             penaliteMin: 0,
             roulette: null,
+            oubli: null,
             elimines: [],
             gagnant: null,
             dernier: null,
@@ -433,19 +471,29 @@ export const sansPitie = definirJeu<EtatSP>({
         if (etat.gagnant !== null) {
             return { erreur: 'partie_terminee' };
         }
+        const type = lireChamp(coup, 'type');
+        if (type === 'denoncer') {
+            return denoncer(etat, joueur, coup, alea);
+        }
+        const sansOubli: EtatSP = { ...etat, oubli: null };
         if (etat.roulette !== null) {
-            return choisirRoulette(etat, joueur, coup, alea);
+            return choisirRoulette(sansOubli, joueur, coup, alea);
         }
         if (etat.tour !== joueur) {
             return { erreur: 'pas_ton_tour' };
         }
-        const type = lireChamp(coup, 'type');
         if (type === 'piocher') {
-            return piocher(etat, joueur, alea);
+            return piocher(sansOubli, joueur, alea);
         }
-        return type === 'jouer'
-            ? poser(etat, joueur, coup)
-            : { erreur: 'coup_invalide' };
+        if (type !== 'jouer') {
+            return { erreur: 'coup_invalide' };
+        }
+        const tour = poser(sansOubli, joueur, coup);
+        return 'erreur' in tour ||
+            lireChamp(coup, 'annonce') === true ||
+            mainDe(tour.etat, joueur).length !== 1
+            ? tour
+            : { etat: { ...tour.etat, oubli: joueur } };
     },
 
     attendus: (etat) => (etat.gagnant === null ? [etat.tour] : []),
@@ -509,6 +557,7 @@ export const sansPitie = definirJeu<EtatSP>({
                   carte: carte.id,
                   couleur,
                   cible: suivant(etat, joueur),
+                  annonce: true,
               }
             : { type: 'piocher' };
     },

@@ -37,6 +37,7 @@ function domainePlein(): Domaine {
 
 function etatDe(surcharge: Partial<EtatCourtepointe> = {}): EtatCourtepointe {
     return {
+        regles: { primes: 0 },
         ordre: ['a', 'b', 'c'],
         domaines: { a: {}, b: {}, c: {} },
         pioche: [10, 11, 12],
@@ -364,5 +365,23 @@ describe('égalité au classement', () => {
             '0,2': carre('mine'),
         };
         expect(fini({ a: uni, b: orne, c: {} })).toEqual(['b', 'a', 'c']);
+    });
+});
+
+describe('primes de fin de partie', () => {
+    it('récompense le château au centre et le domaine complet', () => {
+        const decentre: Domaine = { '3,0': carre('lac', 1) };
+        const etat = etatDe({
+            phase: 'fini',
+            regles: { primes: 1 },
+            domaines: { a: domainePlein(), b: decentre, c: {} },
+        });
+        expect(jeu.vuePublique(etat)).toMatchObject({
+            scores: { a: 15, b: 1, c: 10 },
+        });
+        expect(jeu.classement(etat)).toEqual(['a', 'c', 'b']);
+        expect(
+            jeu.vuePublique({ ...etat, regles: { primes: 0 } }),
+        ).toMatchObject({ scores: { a: 0, b: 1, c: 0 } });
     });
 });
