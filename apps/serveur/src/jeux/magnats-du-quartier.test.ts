@@ -7,6 +7,7 @@ import {
     GARES,
     SERVICES,
     TAILLE_JOURNAL,
+    coutDeLevee,
     interets,
     loyer,
     magnatsDuQuartier as jeu,
@@ -48,6 +49,7 @@ function etatDe(surcharge: Partial<EtatMagnats> = {}): EtatMagnats {
         enAttente: [],
         offre: null,
         faillis: [],
+        exemptes: [],
         aVendre: [],
         journal: [],
         ...surcharge,
@@ -947,6 +949,7 @@ describe('les dettes et la faillite', () => {
         });
         expect(etat.niveaux).toEqual({});
         expect(etat.hypotheques).toEqual([39]);
+        expect(etat.exemptes).toEqual([]);
         expect(etat.sorties).toEqual({ a: [], b: ['chance'], c: [] });
         expect(etat.paquets.chance).toHaveLength(15);
         expect(etat.faillis).toEqual(['a']);
@@ -963,6 +966,7 @@ describe('les dettes et la faillite', () => {
                     positions: { a: 1, b: 0, c: 0 },
                     proprietaires: { ...biens, 37: 'b' },
                     hypotheques: [39, 37],
+                    exemptes: [39, 37],
                     sorties: { a: ['chance', 'caisse'], b: [], c: [] },
                 }),
                 1,
@@ -976,6 +980,7 @@ describe('les dettes et la faillite', () => {
         let etat = ruine({ 39: 'a', 3: 'a' });
         expect(etat.proprietaires).toEqual({ 37: 'b' });
         expect(etat.hypotheques).toEqual([37]);
+        expect(etat.exemptes).toEqual([]);
         expect(etat.sorties.a).toEqual([]);
         expect(etat.paquets.chance.at(-1)).toBe(7);
         expect(etat.paquets.caisse.at(-1)).toBe(4);
@@ -1083,6 +1088,18 @@ describe('les échanges', () => {
         const etat = suite(propose(gage, 0), 'b', { type: 'accepter' });
         expect(etat.argent).toEqual({ a: 1497, b: 1497, c: 1500 });
         expect(etat.hypotheques).toEqual([1, 3]);
+        expect(etat.exemptes).toEqual([1, 3]);
+        expect(coutDeLevee(etat, 3)).toBe(30);
+        const leve = suite(etat, 'a', { type: 'lever', case: 3 });
+        expect(leve.argent.a).toBe(1467);
+        expect(leve.exemptes).toEqual([1]);
+        const plusTard = suite(
+            suite({ ...etat, phase: 'fin' }, 'a', { type: 'finir' }),
+            'a',
+            { type: 'lever', case: 3 },
+        );
+        expect(plusTard.exemptes).toEqual([]);
+        expect(plusTard.argent.a).toBe(1464);
         const fauche = { ...gage, argent: { a: 2, b: 1500, c: 1500 } };
         expect(refus(depart(fauche), 'a', { ...offre, argent: 0 })).toBe(
             'echange_invalide',

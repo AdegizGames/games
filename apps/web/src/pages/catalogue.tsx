@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORIES, FICHES, type Fiche } from '../jeux/catalogue';
 import type { JeuOffert } from '../temps-reel';
+import { type ModeRegles, ReglesTele, VideoTele } from './regles';
 
 type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 
@@ -281,6 +282,8 @@ function Detail({
     erreur,
     surJouer,
     surFavori,
+    surRegles,
+    surVideo,
     surFermeture,
 }: {
     jeu: JeuOffert;
@@ -290,6 +293,8 @@ function Detail({
     erreur: string;
     surJouer: () => void;
     surFavori: () => void;
+    surRegles: () => void;
+    surVideo: () => void;
     surFermeture: () => void;
 }) {
     const [sansVideo, setSansVideo] = useState(false);
@@ -312,9 +317,9 @@ function Detail({
             data-portee
             role="dialog"
             aria-label={jeu.nom}
-            class="fixed inset-0 z-10 flex gap-[2.5rem] bg-ciel p-[2.5rem]"
+            class="fixed inset-0 z-10 flex gap-[2.5rem] overflow-hidden bg-ciel p-[2rem]"
         >
-            <div class="flex w-[44rem] shrink-0 flex-col gap-[1.5rem]">
+            <div class="flex min-h-0 w-[42rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden">
                 <div
                     class={`relative aspect-video overflow-hidden rounded-[1.2rem] border-[0.15rem] border-encre ${FONDS[fiche.categorie] ?? ''}`}
                 >
@@ -351,14 +356,18 @@ function Detail({
                     ))}
                 </ol>
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-[1rem]">
-                <p class="text-xl text-ardoise">
-                    {categorie} · {joueurs} · environ {fiche.duree} min
-                </p>
-                <h2 class="font-titre text-6xl font-extrabold">{jeu.nom}</h2>
-                <p class="font-main text-4xl text-lien">{fiche.accroche}</p>
-                <p class="text-2xl">{fiche.description}</p>
-                <div class="mt-auto flex flex-col gap-[0.8rem]">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.8rem]">
+                <div class="flex min-h-0 flex-1 flex-col gap-[0.8rem] overflow-hidden">
+                    <p class="text-xl text-ardoise">
+                        {categorie} · {joueurs} · environ {fiche.duree} min
+                    </p>
+                    <h2 class="font-titre text-5xl font-extrabold">
+                        {jeu.nom}
+                    </h2>
+                    <p class="font-main text-3xl text-lien">{fiche.accroche}</p>
+                    <p class="text-xl">{fiche.description}</p>
+                </div>
+                <div class="flex shrink-0 flex-col gap-[0.6rem]">
                     <p class="min-h-[1.8rem] text-xl text-ardoise">
                         {erreur ||
                             (possible
@@ -373,12 +382,20 @@ function Detail({
                     >
                         ▶ Jouer
                     </BoutonTele>
-                    <BoutonTele surClic={surFavori}>
-                        {favori
-                            ? '★ Retirer des favoris'
-                            : '☆ Mettre en favori'}
-                    </BoutonTele>
-                    <BoutonTele surClic={surFermeture}>← Retour</BoutonTele>
+                    <div class="grid grid-cols-2 gap-[0.6rem]">
+                        <BoutonTele nom="regles" surClic={surRegles}>
+                            Lire les règles
+                        </BoutonTele>
+                        <BoutonTele nom="video" surClic={surVideo}>
+                            Vidéo des règles
+                        </BoutonTele>
+                    </div>
+                    <div class="grid grid-cols-2 gap-[0.6rem]">
+                        <BoutonTele surClic={surFavori}>
+                            {favori ? '★ Favori' : '☆ Mettre en favori'}
+                        </BoutonTele>
+                        <BoutonTele surClic={surFermeture}>← Retour</BoutonTele>
+                    </div>
                 </div>
             </div>
         </div>
@@ -393,6 +410,8 @@ export function Catalogue({
     surFavori,
     ouvert,
     surOuverture,
+    regles,
+    surRegles,
     surJouer,
 }: {
     jeux: JeuOffert[];
@@ -402,6 +421,8 @@ export function Catalogue({
     surFavori: (jeu: string) => void;
     ouvert: string | null;
     surOuverture: (jeu: string | null) => void;
+    regles: ModeRegles;
+    surRegles: (mode: ModeRegles) => void;
     surJouer: (jeu: string) => void;
 }) {
     const dernier = useRef<string | null>(null);
@@ -482,8 +503,32 @@ export function Catalogue({
                     surFavori={() => {
                         surFavori(choisi.id);
                     }}
+                    surRegles={() => {
+                        surRegles('texte');
+                    }}
+                    surVideo={() => {
+                        surRegles('video');
+                    }}
                     surFermeture={() => {
                         surOuverture(null);
+                    }}
+                />
+            )}
+            {choisi && regles === 'texte' && (
+                <ReglesTele
+                    jeu={choisi.id}
+                    nom={choisi.nom}
+                    surFermeture={() => {
+                        surRegles(null);
+                    }}
+                />
+            )}
+            {choisi && regles === 'video' && (
+                <VideoTele
+                    jeu={choisi.id}
+                    nom={choisi.nom}
+                    surFermeture={() => {
+                        surRegles(null);
                     }}
                 />
             )}
