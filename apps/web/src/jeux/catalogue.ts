@@ -187,9 +187,9 @@ export const FICHES: Record<string, Fiche> = {
     'rami-des-fous': {
         categorie: 'cartes',
         duree: 40,
-        accroche: 'Un programme secret, cinq à réussir.',
+        accroche: 'Un programme secret, sept à réussir.',
         description:
-            'Un rami où chacun reçoit un programme secret : des suites et des pareilles à réunir. Les jokers et les 2 remplacent tout. Le premier à cinq programmes gagne.',
+            'Un rami où chacun reçoit un programme secret : des suites et des pareilles à réunir. Les jokers et les 2 remplacent tout. Le premier à sept programmes gagne.',
         etapes: [
             'Pioche une carte, puis jette-en une : tu cherches les cartes de ton programme.',
             'Quand tu les as toutes, révèle ton programme et pose tes combinaisons.',
