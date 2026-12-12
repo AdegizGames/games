@@ -278,7 +278,7 @@ export const REGLES: Record<string, Section[]> = {
                 'Un arbitre juge ton mot. S’il est accepté, ta carte est posée.',
                 'S’il est refusé, ou s’il a déjà été dit pour cette liste, tu gardes ta carte, tu en pioches une et tu passes.',
                 'Tu peux aussi poser une carte Action, ou piocher une carte et passer.',
-                'Tu as 30 secondes par tour (20 quand il ne te reste qu’une carte). Temps écoulé : tu pioches et tu passes.',
+                'Tu as 20 secondes par tour (10 quand il ne te reste qu’une carte). Temps écoulé : tu pioches et tu passes.',
             ],
         },
         {

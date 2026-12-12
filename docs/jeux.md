@@ -136,7 +136,7 @@ Jeu de défausse où chaque carte posée demande un mot : une liste est choisie,
 - À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
 - Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
 - Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
-- 30 secondes par tour, 20 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
+- 20 secondes par tour, 10 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
 - Lettres à bonus, parce qu'elles sont difficiles : H, I, J, O, U donnent 1 carte de la pioche à un adversaire ; K, W, Y, Z en donnent 2 ; Q et X en donnent 3, réparties au choix.
 - **Demi-tour** : le sens du jeu change. **Halte** : le joueur suivant passe son tour. **Troc** : on échange sa main avec le joueur de son choix. **Nouvelle liste** : on choisit une nouvelle liste parmi trois, et le voisin reprend.
 - On ne finit pas sur une carte Action : la dernière carte posée est une lettre.
