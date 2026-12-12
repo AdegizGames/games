@@ -13,13 +13,25 @@ import {
     destinations,
     distances,
     paniqueAuChalet as jeu,
+    positionDe,
 } from './panique-au-chalet.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
 const c = (colonne: number, rangee: number) => rangee * LARGEUR_PLAN + colonne;
 
+const pions = (surcharge: Record<string, string | number> = {}) => ({
+    s0: 'D',
+    s1: 7,
+    s2: 15,
+    s3: 160,
+    s4: 421,
+    s5: 429,
+    ...surcharge,
+});
+
 function etatDe(surcharge: Partial<EtatChalet> = {}): EtatChalet {
     return {
+        regles: { des: 2 },
         ordre: ['a', 'b', 'c'],
         mains: {
             a: ['s5', 'a5', 'B'],
@@ -27,7 +39,9 @@ function etatDe(surcharge: Partial<EtatChalet> = {}): EtatChalet {
             c: ['s1', 'a0', 'A'],
         },
         solution: { suspect: 's3', arme: 'a3', piece: 'E' },
-        positions: { a: 'D', b: 7, c: 15 },
+        incarnes: { a: 's0', b: 's1', c: 's2' },
+        positions: pions(),
+        amenes: [],
         tour: 'a',
         phase: 'hypothese',
         de: 0,
@@ -141,12 +155,25 @@ describe('mise en place', () => {
         expect(distribuees).not.toContain(etat.solution.suspect);
         expect(distribuees).not.toContain(etat.solution.arme);
         expect(distribuees).not.toContain(etat.solution.piece);
-        expect(etat.positions).toEqual({ a: 7, b: 15, c: 138 });
+        expect(etat.incarnes).toEqual({ a: 's0', b: 's1', c: 's2' });
+        expect(etat.positions).toEqual({
+            s0: 7,
+            s1: 15,
+            s2: 138,
+            s3: 160,
+            s4: 421,
+            s5: 429,
+        });
+        expect(positionDe(etat, 'c')).toBe(138);
+        expect(etat.amenes).toEqual([]);
         expect(etat).toMatchObject({ tour: 'a', phase: 'deplacement' });
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
         expect(jeu.vuePublique(etat)).toMatchObject({
             solution: null,
+            incarnes: { a: 's0', b: 's1', c: 's2' },
+            positions: etat.positions,
+            surPlace: false,
             tailles: { a: 6, b: 6, c: 6 },
             passage: null,
             destinations: [],
@@ -158,7 +185,7 @@ describe('déplacement', () => {
     const depart = () =>
         etatDe({
             phase: 'deplacement',
-            positions: { a: c(5, 6), b: 7, c: 15 },
+            positions: pions({ s0: c(5, 6) }),
         });
 
     it('lance le dé puis choisit sa destination', () => {
@@ -166,6 +193,7 @@ describe('déplacement', () => {
         expect(refus(etat, 'b', { type: 'lancer' })).toBe('pas_ton_tour');
         expect(refus(etat, 'a', { type: 'voler' })).toBe('coup_invalide');
         expect(refus(etat, 'a', { type: 'passage' })).toBe('coup_invalide');
+        expect(refus(etat, 'a', { type: 'rester' })).toBe('coup_invalide');
         const lance = suite(etat, 'a', { type: 'lancer' });
         expect(lance).toMatchObject({ phase: 'trajet', de: 2, des: [1, 1] });
         const vue = jeu.vuePublique(lance) as { destinations: unknown[] };
@@ -181,7 +209,7 @@ describe('déplacement', () => {
         );
         const approche = suite(lance, 'a', { type: 'aller', piece: 'A' });
         expect(approche).toMatchObject({ phase: 'fin' });
-        expect(approche.positions.a).toBe(c(4, 5));
+        expect(approche.positions.s0).toBe(c(4, 5));
         const entre = suite(suite(approche, 'a', { type: 'finir' }), 'b', {
             type: 'lancer',
         });
@@ -190,24 +218,26 @@ describe('déplacement', () => {
             etatDe({
                 phase: 'trajet',
                 de: 1,
-                positions: { a: c(4, 5), b: 7, c: 15 },
+                positions: pions({ s0: c(4, 5) }),
             }),
             'a',
             { type: 'aller', piece: 'A' },
         );
         expect(devantLaPorte).toMatchObject({ phase: 'hypothese' });
-        expect(devantLaPorte.positions.a).toBe('A');
+        expect(devantLaPorte.positions.s0).toBe('A');
     });
 
     it('emprunte un passage secret entre deux pièces d’angle', () => {
         const etat = etatDe({
             phase: 'deplacement',
-            positions: { a: 'A', b: 7, c: 15 },
+            positions: pions({ s0: 'A' }),
+            amenes: ['a', 'b'],
         });
         expect(jeu.vuePublique(etat)).toMatchObject({ passage: 'I' });
         const passe = suite(etat, 'a', { type: 'passage' });
-        expect(passe.positions.a).toBe('I');
+        expect(passe.positions.s0).toBe('I');
         expect(passe.phase).toBe('hypothese');
+        expect(passe.amenes).toEqual(['b']);
     });
 });
 
@@ -267,6 +297,77 @@ describe('hypothèse', () => {
         const montre = suite(etat, 'b', { type: 'montrer', carte: 'a1' });
         expect(montre).toMatchObject({ phase: 'fin', refutateur: null });
         expect(montre.vues.a).toEqual([{ carte: 'a1', par: 'b' }]);
+    });
+
+    it('amène le pion du suspect nommé dans la pièce', () => {
+        const neutre = suite(etatDe(), 'a', supposer('s4', 'a2'));
+        expect(neutre.positions).toEqual(pions({ s4: 'D' }));
+        expect(neutre.amenes).toEqual([]);
+        const soiMeme = suite(etatDe(), 'a', supposer('s0', 'a2'));
+        expect(soiMeme.positions).toEqual(pions());
+        expect(soiMeme.amenes).toEqual([]);
+        const dejaLa = suite(
+            etatDe({ positions: pions({ s1: 'D' }) }),
+            'a',
+            supposer('s1', 'a2'),
+        );
+        expect(dejaLa.amenes).toEqual([]);
+        const amene = suite(etatDe(), 'a', supposer('s1', 'a2'));
+        expect(amene.positions).toEqual(pions({ s1: 'D' }));
+        expect(amene.amenes).toEqual(['b']);
+        const encore = suite(
+            etatDe({ amenes: ['b'], positions: pions({ s1: 'H' }) }),
+            'a',
+            supposer('s1', 'a2'),
+        );
+        expect(encore.positions.s1).toBe('D');
+        expect(encore.amenes).toEqual(['b']);
+        const choix = suite(
+            etatDe({ positions: pions({ s0: 'C' }) }),
+            'a',
+            supposer('s1', 'a1'),
+        );
+        expect(choix).toMatchObject({ phase: 'refutation', amenes: ['b'] });
+        expect(choix.positions.s1).toBe('C');
+    });
+
+    it('laisse le joueur amené faire une hypothèse sur place', () => {
+        const amene = suite(suite(etatDe(), 'a', supposer('s1', 'a2')), 'a', {
+            type: 'finir',
+        });
+        expect(amene).toMatchObject({ tour: 'b', amenes: ['b'] });
+        expect(jeu.vuePublique(amene)).toMatchObject({ surPlace: true });
+        expect(jeu.vuePublique(etatDe({ amenes: ['a'] }))).toMatchObject({
+            surPlace: false,
+        });
+        const reste = suite(amene, 'b', { type: 'rester' });
+        expect(reste).toMatchObject({ phase: 'hypothese', amenes: [] });
+        expect(reste.positions.s1).toBe('D');
+        expect(suite(reste, 'b', supposer('s3', 'a3')).hypothese).toEqual({
+            suspect: 's3',
+            arme: 'a3',
+            piece: 'D',
+        });
+        const lance = suite(amene, 'b', { type: 'lancer' });
+        expect(lance).toMatchObject({ phase: 'trajet', amenes: [] });
+        const accuse = suite(amene, 'b', accuser('s2', 'a3', 'E'));
+        expect(accuse).toMatchObject({ tour: 'c', amenes: [] });
+    });
+
+    it('permet de ne pas faire d’hypothèse, ou d’accuser à la place', () => {
+        expect(suite(etatDe(), 'a', { type: 'finir' })).toMatchObject({
+            tour: 'b',
+            phase: 'deplacement',
+            hypothese: null,
+        });
+        expect(suite(etatDe(), 'a', accuser('s3', 'a3', 'E'))).toMatchObject({
+            phase: 'fini',
+            gagnant: 'a',
+        });
+        expect(suite(etatDe(), 'a', accuser('s3', 'a3', 'A'))).toMatchObject({
+            tour: 'b',
+            elimines: ['a'],
+        });
     });
 
     it('note quand personne ne peut réfuter', () => {
@@ -360,5 +461,22 @@ describe('coup automatique', () => {
                 'b',
             ),
         ).toEqual({ type: 'montrer', carte: 's0' });
+    });
+});
+
+describe('réglage des dés', () => {
+    it('lance autant de dés que le réglage le demande', () => {
+        const un = jeu.jouer(
+            etatDe({ regles: { des: 1 }, phase: 'deplacement' }),
+            'a',
+            { type: 'lancer' },
+            { entier: () => 3 },
+        );
+        expect('etat' in un && (un.etat as EtatChalet).des).toEqual([4]);
+        expect('etat' in un && (un.etat as EtatChalet).de).toBe(4);
+        expect(
+            (jeu.creer(['a', 'b', 'c'], { entier: () => 0 }) as EtatChalet)
+                .regles,
+        ).toEqual({ des: 2 });
     });
 });

@@ -60,6 +60,7 @@ export interface EtatPoker {
     engages: Record<string, number>;
     couches: string[];
     ontParle: string[];
+    fermes: string[];
     tour: string;
     phase: 'encheres' | 'abattage' | 'fini';
     miseCourante: number;
@@ -281,6 +282,7 @@ function poursuivre(etat: EtatPoker, depuis: string): EtatPoker {
             miseCourante: 0,
             relanceMin: blindes(etat.main, etat.regles.niveau as number).grosse,
             ontParle: [],
+            fermes: [],
         },
         etat.donneur,
     );
@@ -327,6 +329,7 @@ function donner(
             engages: { ...mises },
             couches: [],
             ontParle: [],
+            fermes: [],
             tour: gros,
             phase: 'encheres',
             miseCourante: grosse,
@@ -400,6 +403,7 @@ function encherir(
         !Number.isInteger(total) ||
         total > maximum ||
         total <= etat.miseCourante ||
+        etat.fermes.includes(joueur) ||
         (total < etat.miseCourante + etat.relanceMin && total !== maximum)
     ) {
         return { erreur: 'relance_invalide' };
@@ -420,6 +424,10 @@ function encherir(
                 ),
                 miseCourante: total,
                 ontParle: [joueur],
+                fermes:
+                    total < etat.miseCourante + etat.relanceMin
+                        ? [...etat.fermes, ...etat.ontParle]
+                        : [],
             },
             joueur,
         ),
@@ -530,7 +538,9 @@ export const pokerDeCuisine = definirJeu<EtatPoker>({
                 etat.jetons[joueur] ?? 0,
             ),
             relanceMin: etat.miseCourante + etat.relanceMin,
-            relanceMax: mise + (etat.jetons[joueur] ?? 0),
+            relanceMax: etat.fermes.includes(joueur)
+                ? 0
+                : mise + (etat.jetons[joueur] ?? 0),
         };
     },
     coupAutomatique: (etat, joueur) => {

@@ -157,6 +157,9 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
     if (dernier.action === 'pioche') {
         return `${qui} pioche ${cartes}.`;
     }
+    if (dernier.action === 'oubli') {
+        return `${qui} a oublié d’annoncer sa dernière carte : +${String(dernier.nombre)}.`;
+    }
     if (dernier.action === 'roulette') {
         return `${qui} choisit ${nomDe(vue.couleur).toLowerCase()} et pioche ${cartes}.`;
     }
@@ -278,19 +281,40 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
     const { main, jouables } = salle.partie.privee as VuePrivee;
     const { joueurs } = salle.partie;
     const [enAttente, setEnAttente] = useState<CarteSP | null>(null);
+    const [annonce, setAnnonce] = useState(false);
     const id = moi.id ?? '';
+    const elimine = vue.elimines.includes(id);
     const monTour = vue.tour === id && vue.roulette === null;
     const choisie = main.find((carte) => carte.id === enAttente?.id) ?? null;
     const adversaires = joueurs.filter(
         (joueur) => joueur.id !== id && !vue.elimines.includes(joueur.id),
     );
+    const aDenoncer = elimine
+        ? []
+        : adversaires.filter((joueur) => vue.tailles[joueur.id] === 1);
+    const peutAnnoncer =
+        monTour &&
+        (main.length === 2 ||
+            main.some(
+                (carte) =>
+                    jouables.includes(carte.id) &&
+                    (carte.genre === 'defausse' ||
+                        (carte.genre === 'nombre' &&
+                            (carte.valeur === 0 || carte.valeur === 7))),
+            ));
 
     function poser(carte: CarteSP, extra: object = {}) {
         envoyer({
             type: 'coup',
-            coup: { type: 'jouer', carte: carte.id, ...extra },
+            coup: {
+                type: 'jouer',
+                carte: carte.id,
+                ...extra,
+                ...(annonce && peutAnnoncer ? { annonce: true } : {}),
+            },
         });
         setEnAttente(null);
+        setAnnonce(false);
     }
 
     function toucher(carte: CarteSP) {
@@ -305,7 +329,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
     }
 
     let consigne = `Au tour de ${pseudoDe(joueurs, vue.tour)}.`;
-    if (vue.elimines.includes(id)) {
+    if (elimine) {
         consigne = 'Tu es éliminé. Sans pitié.';
     } else if (vue.roulette === id) {
         consigne =
@@ -373,6 +397,33 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                     ))}
                 </div>
             )}
+            {aDenoncer.map((joueur) => (
+                <Bouton
+                    key={joueur.id}
+                    variante="discret"
+                    surClic={() => {
+                        envoyer({
+                            type: 'coup',
+                            coup: { type: 'denoncer', cible: joueur.id },
+                        });
+                    }}
+                >
+                    {joueur.pseudo} (1 carte) : Il n’a pas annoncé !
+                </Bouton>
+            ))}
+            {peutAnnoncer && (
+                <label class="flex min-h-11 items-center gap-3 rounded-xl border-2 border-brume px-3 font-semibold">
+                    <input
+                        type="checkbox"
+                        class="h-5 w-5"
+                        checked={annonce}
+                        onChange={(evenement) => {
+                            setAnnonce(evenement.currentTarget.checked);
+                        }}
+                    />
+                    Dernière carte !
+                </label>
+            )}
             <div class="flex flex-wrap gap-2">
                 {main.map((carte) => {
                     const jouable = monTour && jouables.includes(carte.id);
@@ -403,6 +454,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                 surClic={() => {
                     envoyer({ type: 'coup', coup: { type: 'piocher' } });
                     setEnAttente(null);
+                    setAnnonce(false);
                 }}
             >
                 {vue.penalite > 0

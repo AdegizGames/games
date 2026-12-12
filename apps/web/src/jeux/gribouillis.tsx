@@ -15,6 +15,7 @@ interface VuePublique {
     tours: number;
     dessinateur: string;
     indice: string;
+    resteApresMs: number;
     mot: string | null;
     traits: Trait[];
     trouves: string[];
@@ -53,6 +54,15 @@ const NOMS_ENCRES = [
 const EPAISSEURS = [8, 18, 40];
 const NOMS_EPAISSEURS = ['Fin', 'Moyen', 'Large'];
 
+function secondesDuTour(
+    secondes: number | null,
+    vue: VuePublique,
+): number | null {
+    return secondes === null
+        ? null
+        : secondes + Math.round(vue.resteApresMs / 1000);
+}
+
 function Dessin({ traits }: { traits: Trait[] }) {
     return (
         <>
@@ -77,13 +87,13 @@ function Dessin({ traits }: { traits: Trait[] }) {
 export function EcranGribouillis({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
-    const secondes = useSecondes(salle.partie);
+    const secondes = secondesDuTour(useSecondes(salle.partie), vue);
     const qui = pseudoDe(joueurs, vue.dessinateur);
     let titre = `${qui} dessine`;
     if (vue.phase === 'choix') {
         titre = `${qui} choisit son mot`;
     } else if (vue.mot) {
-        titre = `C'était : ${vue.mot}`;
+        titre = `C’était : ${vue.mot}`;
     }
     return (
         <div class="flex min-h-0 flex-1 items-stretch gap-8">
@@ -320,7 +330,7 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
     const prive = salle.partie.privee as VuePrivee;
     const { joueurs } = salle.partie;
-    const secondes = useSecondes(salle.partie);
+    const secondes = secondesDuTour(useSecondes(salle.partie), vue);
     const [mot, setMot] = useState('');
     const id = moi.id ?? '';
     const jeDessine = vue.dessinateur === id;
@@ -375,7 +385,7 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
             <Cadre>
                 {entete}
                 <p class="font-semibold">
-                    C'était : {vue.mot}. Tu gagnes {vue.gains[id] ?? 0} point
+                    C’était : {vue.mot}. Tu gagnes {vue.gains[id] ?? 0} point
                     {(vue.gains[id] ?? 0) > 1 ? 's' : ''}.
                 </p>
                 <Bouton

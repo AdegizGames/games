@@ -1,5 +1,12 @@
 import { melanger } from './cartes.ts';
-import { type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type OptionJeu,
+    type Reglages,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    lireReglages,
+} from './jeu.ts';
 
 export type Terrain = 'champ' | 'foret' | 'lac' | 'pre' | 'marais' | 'mine';
 
@@ -20,7 +27,23 @@ export interface Reserve {
 
 export type Domaine = Record<string, Carre>;
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'primes',
+        nom: 'Primes de fin de partie',
+        choix: [
+            { valeur: 0, nom: 'Aucune' },
+            { valeur: 1, nom: 'Château au centre +10, domaine complet +5' },
+        ],
+        defaut: 0,
+    },
+];
+
+export const PRIME_CENTRE = 10;
+export const PRIME_COMPLET = 5;
+
 export interface EtatCourtepointe {
+    regles: Reglages;
     ordre: string[];
     domaines: Record<string, Domaine>;
     pioche: number[];
@@ -352,9 +375,24 @@ function scores(etat: EtatCourtepointe): Record<string, number> {
     return Object.fromEntries(
         etat.ordre.map((joueur) => [
             joueur,
-            compter(etat.domaines[joueur] as Domaine),
+            compter(etat.domaines[joueur] as Domaine) + primes(etat, joueur),
         ]),
     );
+}
+
+function primes(etat: EtatCourtepointe, joueur: string): number {
+    if (etat.regles.primes !== 1) {
+        return 0;
+    }
+    const cases = Object.keys(etat.domaines[joueur] as Domaine).map(
+        (position) => coordonnees(position),
+    );
+    const rayon = (COTE_DOMAINE - 1) / 2;
+    const centre = cases.every(
+        ([x, y]) => Math.abs(x) <= rayon && Math.abs(y) <= rayon,
+    );
+    const complet = cases.length === COTE_DOMAINE * COTE_DOMAINE - 1;
+    return (centre ? PRIME_CENTRE : 0) + (complet ? PRIME_COMPLET : 0);
 }
 
 export const courtepointe = definirJeu<EtatCourtepointe>({
@@ -362,7 +400,8 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
     nom: 'Courtepointe',
     joueursMin: 2,
     joueursMax: 4,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const rois = melanger(
             joueurs.length === 2 ? [...joueurs, ...joueurs] : joueurs,
             alea,
@@ -372,6 +411,7 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
             alea,
         ).slice(0, joueurs.length * 12);
         return tirer({
+            regles: reglages,
             ordre: joueurs,
             domaines: Object.fromEntries(joueurs.map((joueur) => [joueur, {}])),
             pioche,
@@ -390,6 +430,7 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
         if (etat.phase !== 'fini') {
             return null;
         }
+        const points = scores(etat);
         const bilans = Object.fromEntries(
             etat.ordre.map((joueur) => [
                 joueur,
@@ -399,7 +440,7 @@ export const courtepointe = definirJeu<EtatCourtepointe>({
         return [...etat.ordre].sort((a, b) => {
             const [premier, second] = [bilans[a] as Bilan, bilans[b] as Bilan];
             return (
-                second.points - premier.points ||
+                (points[b] as number) - (points[a] as number) ||
                 second.territoire - premier.territoire ||
                 second.couronnes - premier.couronnes
             );

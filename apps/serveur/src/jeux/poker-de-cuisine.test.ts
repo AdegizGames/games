@@ -45,6 +45,7 @@ function etatDe(surcharge: Partial<EtatPoker> = {}): EtatPoker {
         engages: { a: 0, b: 10, c: 20 },
         couches: [],
         ontParle: [],
+        fermes: [],
         tour: 'a',
         phase: 'encheres',
         miseCourante: 20,
@@ -450,5 +451,44 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('tapis inférieur à une relance complète', () => {
+    it('ne rouvre pas les enchères à ceux qui ont déjà parlé', () => {
+        const court = suite(
+            etatDe({
+                jetons: { a: 940, b: 940, c: 70 },
+                mises: { a: 60, b: 60, c: 20 },
+                miseCourante: 60,
+                relanceMin: 40,
+                ontParle: ['a', 'b'],
+                tour: 'c',
+            }),
+            'c',
+            { type: 'relancer', montant: 90 },
+        );
+        expect(court.fermes).toEqual(['a', 'b']);
+        expect(court.tour).toBe('a');
+        expect(refus(court, 'a', { type: 'relancer', montant: 200 })).toBe(
+            'relance_invalide',
+        );
+        expect(jeu.vuePrivee(court, 'a')).toMatchObject({ relanceMax: 0 });
+        const suit = suite(court, 'a', { type: 'suivre' });
+        expect(suit.mises.a).toBe(90);
+        const complet = suite(
+            etatDe({
+                jetons: { a: 940, b: 940, c: 500 },
+                mises: { a: 60, b: 60, c: 20 },
+                miseCourante: 60,
+                relanceMin: 40,
+                ontParle: ['a', 'b'],
+                fermes: ['a'],
+                tour: 'c',
+            }),
+            'c',
+            { type: 'relancer', montant: 100 },
+        );
+        expect(complet.fermes).toEqual([]);
     });
 });

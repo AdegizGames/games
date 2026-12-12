@@ -138,6 +138,44 @@ describe('combinaisons', () => {
         expect(arranger([c('4P'), c('4P'), c('5P')])).toBeNull();
     });
 
+    it('place le fou à la position demandée dans une suite', () => {
+        const bas = arranger([c('5P'), c('6P'), fou()], 4);
+        expect(valeurs(bas)).toEqual([4, 5, 6]);
+        expect(bas?.poses.map((pose) => estFou(pose.carte))).toEqual([
+            true,
+            false,
+            false,
+        ]);
+        expect(valeurs(arranger([c('5P'), c('6P'), fou()], 5))).toEqual([
+            5, 6, 7,
+        ]);
+        expect(valeurs(arranger([c('5P'), c('6P'), fou(), fou()], 4))).toEqual([
+            4, 5, 6, 7,
+        ]);
+        expect(valeurs(arranger([c('5P'), c('6P'), fou(), fou()], 3))).toEqual([
+            3, 4, 5, 6,
+        ]);
+        expect(valeurs(arranger([c('2P'), c('3P'), fou()], 1))).toEqual([
+            1, 2, 3,
+        ]);
+        expect(valeurs(arranger([c('12P'), c('13P'), fou()], 11))).toEqual([
+            11, 12, 13,
+        ]);
+        expect(valeurs(arranger([c('13P'), c('1P'), fou()], 12))).toEqual([
+            12, 13, 14,
+        ]);
+        expect(arranger([c('7P'), c('7C'), fou()], 3)?.genre).toBe('groupe');
+    });
+
+    it('refuse une position que les cartes ne permettent pas', () => {
+        expect(arranger([c('5P'), c('6P'), fou()], 0)).toBeNull();
+        expect(arranger([c('5P'), c('6P'), fou()], 3)).toBeNull();
+        expect(arranger([c('5P'), c('6P'), fou()], 6)).toBeNull();
+        expect(arranger([c('5P'), c('6P'), fou()], 4.5)).toBeNull();
+        expect(arranger([c('13P'), c('1P'), fou()], 13)).toBeNull();
+        expect(arranger([c('4P'), c('9P'), fou()], 4)).toBeNull();
+    });
+
     it('compte les points : figures 10, as 11 en haut et 1 en bas', () => {
         expect(pointsDeCombinaison(combinaisonDe('12P', '13P', '1P'))).toBe(31);
         expect(pointsDeCombinaison(combinaisonDe('1P', '2P', '3P'))).toBe(6);
@@ -257,6 +295,46 @@ describe('étaler', () => {
         expect(ensuite.ouverts).toEqual(['a']);
     });
 
+    it('compte l’ouverture et l’échange selon la valeur choisie pour le fou', () => {
+        const neuf = c('9P');
+        const dame = c('12P');
+        const choisies = [c('10P'), c('11P'), fou()];
+        const etat = etatDe({
+            regles: { manches: 3, ouverture: 30 },
+            mains: { a: [...choisies, neuf, dame, c('2K')], b: [], c: [] },
+        });
+        const etaler = (debuts: unknown) => ({
+            type: 'etaler',
+            combinaisons: [ids(choisies)],
+            debuts,
+        });
+
+        expect(refus(etat, 'a', etaler([9]))).toBe('ouverture_insuffisante');
+        expect(refus(etat, 'a', etaler([8]))).toBe('coup_invalide');
+        for (const debuts of [undefined, 'haut', [null], [10]]) {
+            const enHaut = suite(etat, 'a', etaler(debuts));
+            expect(valeurs(enHaut.table[0] as Combinaison)).toEqual([
+                10, 11, 12,
+            ]);
+        }
+
+        const enBas = suite(
+            { ...etat, regles: { manches: 3, ouverture: 29 } },
+            'a',
+            etaler([9]),
+        );
+        expect(valeurs(enBas.table[0] as Combinaison)).toEqual([9, 10, 11]);
+        const echanger = (carte: CarteRami) => ({
+            type: 'echanger',
+            combinaison: 0,
+            carte: carte.id,
+        });
+        expect(refus(enBas, 'a', echanger(dame))).toBe('coup_invalide');
+        const repris = suite(enBas, 'a', echanger(neuf));
+        expect(repris.table[0]?.poses[0]?.carte).toBe(neuf);
+        expect(repris.mains.a?.filter(estFou)).toHaveLength(1);
+    });
+
     it('refuse les demandes mal formées, invalides ou qui vident la main', () => {
         const suiteHaute = [c('12P'), c('13P'), c('1P')];
         const groupe = [c('10P'), c('10C'), c('10K')];
@@ -319,6 +397,79 @@ describe('ajouter et échanger', () => {
         expect(apres.mains.a).toEqual([huit, garde]);
         expect(apres.table[1]).toBe(autre);
         expect(apres.dernier).toEqual({ joueur: 'a', action: 'ajoute' });
+    });
+
+    it('garde la valeur des fous déjà posés et place les nouveaux au choix', () => {
+        const sept = c('7P');
+        const huit = c('8P');
+        const trois = c('3P');
+        const septTrefle = c('7T');
+        const nouveau = fou();
+        const table = [
+            arranger([c('5P'), c('6P'), fou()], 4) as Combinaison,
+            arranger([c('5C'), c('6C'), fou()]) as Combinaison,
+            arranger([c('12K'), c('13K'), fou()]) as Combinaison,
+            combinaisonDe('7P', '7C', '7K'),
+        ];
+        const etat = etatDe({
+            mains: {
+                a: [sept, huit, trois, septTrefle, nouveau, c('2K')],
+                b: [],
+                c: [],
+            },
+            table,
+            ouverts: ['a'],
+        });
+        const ajouter = (
+            combinaison: number,
+            cartes: CarteRami[],
+            debut?: unknown,
+        ) => ({ type: 'ajouter', combinaison, cartes: ids(cartes), debut });
+        const apres = (
+            combinaison: number,
+            cartes: CarteRami[],
+            debut?: unknown,
+        ) =>
+            valeurs(
+                suite(etat, 'a', ajouter(combinaison, cartes, debut)).table[
+                    combinaison
+                ] as Combinaison,
+            );
+
+        expect(apres(0, [sept])).toEqual([4, 5, 6, 7]);
+        expect(apres(0, [trois])).toEqual([3, 4, 5, 6]);
+        expect(refus(etat, 'a', ajouter(0, [huit]))).toBe('coup_invalide');
+        expect(apres(0, [nouveau])).toEqual([4, 5, 6, 7]);
+        expect(apres(0, [nouveau], 'haut')).toEqual([4, 5, 6, 7]);
+        expect(apres(0, [nouveau], 3)).toEqual([3, 4, 5, 6]);
+        expect(refus(etat, 'a', ajouter(0, [nouveau], 5))).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'a', ajouter(0, [nouveau], 2))).toBe(
+            'coup_invalide',
+        );
+        expect(apres(1, [nouveau])).toEqual([5, 6, 7, 8]);
+        expect(apres(1, [nouveau], 4)).toEqual([4, 5, 6, 7]);
+        expect(refus(etat, 'a', ajouter(1, [nouveau], 3.5))).toBe(
+            'coup_invalide',
+        );
+        expect(apres(2, [nouveau])).toEqual([11, 12, 13, 14]);
+        expect(apres(3, [septTrefle], 4)).toEqual([7, 7, 7, 7]);
+        expect(refus(etat, 'a', ajouter(3, [huit]))).toBe('coup_invalide');
+
+        const basse = {
+            ...etat,
+            table: [arranger([c('2P'), c('3P'), fou()], 1) as Combinaison],
+        };
+        expect(refus(basse, 'a', ajouter(0, [nouveau], 0))).toBe(
+            'coup_invalide',
+        );
+        expect(
+            valeurs(
+                suite(basse, 'a', ajouter(0, [nouveau]))
+                    .table[0] as Combinaison,
+            ),
+        ).toEqual([1, 2, 3, 4]);
     });
 
     it('reprend un fou en le remplaçant par la carte qu’il représente', () => {

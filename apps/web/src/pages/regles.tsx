@@ -42,7 +42,6 @@ export function VideoTele({
                         src={`/jeux/${jeu}-regles.webm`}
                         class="h-full max-w-full rounded-[1rem] border-[0.15rem] border-encre"
                         autoplay
-                        muted
                         playsInline
                         onError={() => {
                             setAbsente(true);
@@ -208,7 +207,6 @@ export function ReglesCellulaire({ jeu }: { jeu: string }) {
                     src={`/jeux/${jeu}-regles.webm`}
                     class="w-full rounded-xl border border-brume"
                     controls
-                    muted
                     playsInline
                     preload="none"
                     poster={`/jeux/${jeu}.jpg`}

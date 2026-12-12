@@ -1,5 +1,13 @@
 import { melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type OptionJeu,
+    type Reglages,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    lireReglages,
+} from './jeu.ts';
 
 export const LARGEUR_PLAN = 23;
 export const PLAN = [
@@ -66,11 +74,27 @@ export interface Destination {
     reste: number;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'des',
+        nom: 'Dés de déplacement',
+        choix: [
+            { valeur: 1, nom: 'Un dé' },
+            { valeur: 2, nom: 'Deux dés' },
+            { valeur: 3, nom: 'Trois dés' },
+        ],
+        defaut: 2,
+    },
+];
+
 export interface EtatChalet {
+    regles: Reglages;
     ordre: string[];
     mains: Record<string, string[]>;
     solution: Hypothese;
+    incarnes: Record<string, string>;
     positions: Record<string, Position>;
+    amenes: string[];
     tour: string;
     phase:
         'deplacement' | 'trajet' | 'hypothese' | 'refutation' | 'fin' | 'fini';
@@ -145,13 +169,27 @@ export function destinations(depart: Position, de: number): Destination[] {
     });
 }
 
+export function positionDe(etat: EtatChalet, joueur: string): Position {
+    return etat.positions[etat.incarnes[joueur] as string] as Position;
+}
+
+function sansAmene(etat: EtatChalet, joueur: string): EtatChalet {
+    return {
+        ...etat,
+        amenes: etat.amenes.filter((autre) => autre !== joueur),
+    };
+}
+
 function lancer(etat: EtatChalet, alea: Alea): EtatChalet {
-    const des = [alea.entier(6) + 1, alea.entier(6) + 1];
+    const des = Array.from(
+        { length: etat.regles.des as number },
+        () => alea.entier(6) + 1,
+    );
     return {
         ...etat,
         phase: 'trajet',
         des,
-        de: (des[0] as number) + (des[1] as number),
+        de: des.reduce((somme, valeur) => somme + valeur, 0),
     };
 }
 
@@ -165,7 +203,7 @@ function suivant(etat: EtatChalet): string {
 
 function passerLaMain(etat: EtatChalet): EtatChalet {
     return {
-        ...etat,
+        ...sansAmene(etat, etat.tour),
         tour: suivant(etat),
         phase: 'deplacement',
         de: 0,
@@ -210,13 +248,25 @@ function supposer(etat: EtatChalet, coup: unknown): Tour<EtatChalet> {
     ) {
         return { erreur: 'coup_invalide' };
     }
+    const piece = positionDe(etat, etat.tour) as string;
     const pose: EtatChalet = {
         ...etat,
         hypothese: {
             suspect: suspect as string,
             arme: arme as string,
-            piece: etat.positions[etat.tour] as string,
+            piece,
         },
+        positions: { ...etat.positions, [suspect as string]: piece },
+        amenes: [
+            ...etat.amenes,
+            ...etat.ordre.filter(
+                (joueur) =>
+                    joueur !== etat.tour &&
+                    etat.incarnes[joueur] === suspect &&
+                    etat.positions[suspect as string] !== piece &&
+                    !etat.amenes.includes(joueur),
+            ),
+        ],
     };
     const rang = etat.ordre.indexOf(etat.tour);
     const refutateur = [
@@ -303,26 +353,28 @@ function jouer(
     if (joueur !== etat.tour) {
         return { erreur: 'pas_ton_tour' };
     }
-    if (
-        type === 'accuser' &&
-        (etat.phase === 'deplacement' || etat.phase === 'fin')
-    ) {
+    if (type === 'accuser' && etat.phase !== 'trajet') {
         return accuser(etat, coup);
     }
-    const position = etat.positions[joueur] as Position;
+    const position = positionDe(etat, joueur);
+    const pion = etat.incarnes[joueur] as string;
     if (etat.phase === 'deplacement') {
+        const libre = sansAmene(etat, joueur);
         const passage = PASSAGES[position];
         if (type === 'passage' && passage) {
             return {
                 etat: {
-                    ...etat,
+                    ...libre,
                     phase: 'hypothese',
-                    positions: { ...etat.positions, [joueur]: passage },
+                    positions: { ...etat.positions, [pion]: passage },
                 },
             };
         }
+        if (type === 'rester' && etat.amenes.includes(joueur)) {
+            return { etat: { ...libre, phase: 'hypothese' } };
+        }
         return type === 'lancer'
-            ? { etat: lancer(etat, alea) }
+            ? { etat: lancer(libre, alea) }
             : { erreur: 'coup_invalide' };
     }
     if (etat.phase === 'trajet') {
@@ -336,15 +388,15 @@ function jouer(
             etat: {
                 ...etat,
                 phase: choisie.reste === 0 ? 'hypothese' : 'fin',
-                positions: { ...etat.positions, [joueur]: choisie.arrivee },
+                positions: { ...etat.positions, [pion]: choisie.arrivee },
             },
         };
     }
-    if (etat.phase === 'hypothese') {
-        return supposer(etat, coup);
+    if (type === 'finir') {
+        return { etat: passerLaMain(etat) };
     }
-    return type === 'finir'
-        ? { etat: passerLaMain(etat) }
+    return etat.phase === 'hypothese'
+        ? supposer(etat, coup)
         : { erreur: 'coup_invalide' };
 }
 
@@ -353,12 +405,14 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
     nom: 'Panique au Chalet',
     joueursMin: 3,
     joueursMax: 6,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const [suspect, ...suspects] = melanger(SUSPECTS, alea);
         const [arme, ...armes] = melanger(ARMES, alea);
         const [piece, ...pieces] = melanger(PIECES, alea);
         const paquet = melanger([...suspects, ...armes, ...pieces], alea);
         return {
+            regles: reglages,
             ordre: joueurs,
             mains: Object.fromEntries(
                 joueurs.map((joueur, rang) => [
@@ -373,12 +427,16 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
                 arme: arme as string,
                 piece: piece as string,
             },
-            positions: Object.fromEntries(
+            incarnes: Object.fromEntries(
                 joueurs.map((joueur, rang) => [
                     joueur,
-                    DEPARTS[rang] as number,
+                    SUSPECTS[rang] as string,
                 ]),
             ),
+            positions: Object.fromEntries(
+                SUSPECTS.map((pion, rang) => [pion, DEPARTS[rang] as number]),
+            ),
+            amenes: [],
             tour: joueurs[0] as string,
             phase: 'deplacement',
             de: 0,
@@ -417,16 +475,19 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
     vuePublique: (etat) => ({
         phase: etat.phase,
         tour: etat.tour,
+        incarnes: etat.incarnes,
         positions: etat.positions,
+        surPlace:
+            etat.phase === 'deplacement' && etat.amenes.includes(etat.tour),
         de: etat.de,
         des: etat.des,
         destinations:
             etat.phase === 'trajet'
-                ? destinations(etat.positions[etat.tour] as Position, etat.de)
+                ? destinations(positionDe(etat, etat.tour), etat.de)
                 : [],
         passage:
             etat.phase === 'deplacement'
-                ? (PASSAGES[etat.positions[etat.tour] as Position] ?? null)
+                ? (PASSAGES[positionDe(etat, etat.tour)] ?? null)
                 : null,
         hypothese: etat.hypothese,
         refutateur: etat.refutateur,
@@ -459,10 +520,8 @@ export const paniqueAuChalet = definirJeu<EtatChalet>({
         if (etat.phase === 'trajet') {
             return {
                 type: 'aller',
-                piece: destinations(
-                    etat.positions[joueur] as Position,
-                    etat.de,
-                )[0]?.piece,
+                piece: destinations(positionDe(etat, joueur), etat.de)[0]
+                    ?.piece,
             };
         }
         return etat.phase === 'hypothese'

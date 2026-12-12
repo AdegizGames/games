@@ -1,6 +1,14 @@
 import { estUnMot } from '../dictionnaire.ts';
 import { melanger } from './cartes.ts';
-import { type Alea, type Tour, definirJeu, lireChamp } from './jeu.ts';
+import {
+    type Alea,
+    type OptionJeu,
+    type Reglages,
+    type Tour,
+    definirJeu,
+    lireChamp,
+    lireReglages,
+} from './jeu.ts';
 
 export const COTE_PLATEAU = 15;
 export const CENTRE = 112;
@@ -22,12 +30,25 @@ export interface CasePosee {
 
 export interface EvenementTuiles {
     joueur: string;
-    action: 'pose' | 'echange' | 'passe';
+    action: 'pose' | 'echange' | 'passe' | 'refuse';
     mots: string[];
     points: number;
 }
 
+export const REGLAGES: OptionJeu[] = [
+    {
+        id: 'refus',
+        nom: 'Mot refusé par le dictionnaire',
+        choix: [
+            { valeur: 0, nom: 'On réessaie' },
+            { valeur: 1, nom: 'Tour perdu' },
+        ],
+        defaut: 0,
+    },
+];
+
 export interface EtatTuiles {
+    regles: Reglages;
     ordre: string[];
     plateau: (CasePosee | null)[];
     sac: Tuile[];
@@ -295,7 +316,9 @@ function poser(etat: EtatTuiles, coup: unknown): Tour<EtatTuiles> {
         return { erreur: 'placement_invalide' };
     }
     if (!mots.every(estUnMot)) {
-        return { erreur: 'mot_inconnu' };
+        return etat.regles.refus === 1
+            ? { etat: tourBlanc(etat, 'refuse', mots) }
+            : { erreur: 'mot_inconnu' };
     }
     const points =
         formes.reduce(
@@ -330,13 +353,17 @@ function poser(etat: EtatTuiles, coup: unknown): Tour<EtatTuiles> {
     };
 }
 
-function tourBlanc(etat: EtatTuiles, action: 'echange' | 'passe'): EtatTuiles {
+function tourBlanc(
+    etat: EtatTuiles,
+    action: 'echange' | 'passe' | 'refuse',
+    mots: string[] = [],
+): EtatTuiles {
     const blancs = etat.blancs + 1;
     const passe: EtatTuiles = {
         ...etat,
         blancs,
         posees: [],
-        dernier: { joueur: etat.tour, action, mots: [], points: 0 },
+        dernier: { joueur: etat.tour, action, mots, points: 0 },
     };
     return blancs === etat.ordre.length * 2
         ? finir(passe, null)
@@ -410,9 +437,11 @@ export const tuilesEtLettres = definirJeu<EtatTuiles>({
     nom: 'Tuiles et Lettres',
     joueursMin: 2,
     joueursMax: 4,
-    creer: (joueurs, alea) => {
+    options: REGLAGES,
+    creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) => {
         const sac = melanger(creerSac(), alea);
         return {
+            regles: reglages,
             ordre: joueurs,
             plateau: Array.from(
                 { length: COTE_PLATEAU * COTE_PLATEAU },
