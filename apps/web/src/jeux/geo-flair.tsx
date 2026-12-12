@@ -336,7 +336,7 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
                 {vue.rue ? (
                     <CarteGoogle
                         epingles={pins}
-                        classe="h-80 w-full rounded-xl"
+                        classe="h-[min(20rem,calc(100dvh-16rem))] w-full rounded-xl"
                         repli={<Carte cadrage={MONDE} epingles={pins} />}
                     />
                 ) : (
@@ -381,14 +381,14 @@ export function ManetteGeo({ salle, moi, envoyer }: PropsManette) {
             {entete}
             <p class="font-semibold">
                 {explore
-                    ? 'Explore : glisse pour regarder autour, touche les flèches pour avancer.'
+                    ? 'Explore : glisse pour regarder, touche les flèches pour avancer.'
                     : vue.rue
-                      ? 'Déplace et agrandis la carte, puis touche l’endroit pour y planter ton épingle.'
+                      ? 'Agrandis la carte, puis touche l’endroit pour planter ton épingle.'
                       : 'Touche la carte pour placer ton épingle : chaque touche rapproche la vue.'}
             </p>
             {photo}
             {vue.rue && (
-                <div class="relative h-96 w-full">
+                <div class="relative h-[min(24rem,calc(100dvh-18rem))] w-full">
                     <div
                         class={`absolute inset-0 ${explore ? '' : 'invisible'}`}
                     >
