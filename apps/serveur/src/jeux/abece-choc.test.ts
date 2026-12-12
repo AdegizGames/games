@@ -6,6 +6,7 @@ import {
     DELAI_TOUR_MS,
     DELAI_VOTE_MS,
     type EtatAbece,
+    JOKER,
     MAIN_ABECE,
     MANCHES_A_GAGNER,
     abeceChoc as jeu,
@@ -64,6 +65,8 @@ function etatDe(surcharge: Partial<EtatAbece> = {}): EtatAbece {
         enAttente: null,
         votes: {},
         aDonner: 0,
+        choisi: 'c',
+        passes: 0,
         manche: 1,
         gagnees: { a: 0, b: 0, c: 0 },
         compteur: 5,
@@ -104,15 +107,18 @@ const verdict = (valide: boolean | null) => ({
 });
 
 describe('paquet et mots', () => {
-    it('compte 62 lettres et 16 actions', () => {
+    it('compte 62 lettres, 2 jokers et 16 actions', () => {
         const paquet = creerPaquetAbece();
-        expect(paquet).toHaveLength(78);
-        expect(new Set(paquet.map((carte) => carte.id)).size).toBe(78);
-        expect(paquet.filter((carte) => carte.lettre)).toHaveLength(62);
+        expect(paquet).toHaveLength(80);
+        expect(new Set(paquet.map((carte) => carte.id)).size).toBe(80);
+        expect(paquet.filter((carte) => carte.lettre)).toHaveLength(64);
+        expect(paquet.filter((carte) => carte.lettre === JOKER)).toHaveLength(
+            2,
+        );
         expect(paquet.filter((carte) => carte.action)).toHaveLength(16);
         const bonus = (valeur: string) =>
             paquet.find((carte) => carte.lettre === valeur)?.bonus;
-        expect([bonus('A'), bonus('H'), bonus('K'), bonus('Q')]).toEqual([
+        expect([bonus('A'), bonus('E'), bonus('H'), bonus('W')]).toEqual([
             0, 1, 2, 3,
         ]);
     });
@@ -140,7 +146,7 @@ describe('début de manche', () => {
             MAIN_ABECE,
             MAIN_ABECE,
         ]);
-        expect(etat.pioche).toHaveLength(78 - 3 * MAIN_ABECE);
+        expect(etat.pioche).toHaveLength(80 - 3 * MAIN_ABECE);
         expect(etat.phase).toBe('choix');
         expect(new Set(etat.propositions).size).toBe(3);
         expect(etat.propositions.every((liste) => LISTES.includes(liste))).toBe(
@@ -494,6 +500,72 @@ describe('cartes Action', () => {
         const repris = suite(etat, 'a', { type: 'choisir', liste: 2 });
         expect(repris.tour).toBe('b');
         expect(repris.liste).toBe(etat.propositions[2]);
+    });
+});
+
+describe('joker', () => {
+    it('accepte un mot de n’importe quelle lettre et la donne à l’arbitre', () => {
+        const depart = etatDe({
+            mains: { a: [lettre(JOKER), lettre('B')], b: [], c: [] },
+        });
+        const etat = suite(depart, 'a', {
+            type: 'poser',
+            carte: premiere(depart).id,
+            mot: 'la mangue',
+        });
+        expect(etat.phase).toBe('jugement');
+        expect(jeu.arbitrage?.(etat)?.questions[0]?.lettre).toBe('M');
+    });
+});
+
+describe('liste abandonnée', () => {
+    it('propose une nouvelle liste à celui qui avait choisi quand tous ont pioché', () => {
+        const apresDeux = suite(
+            suite(etatDe({ dits: ['pomme'] }), 'a', { type: 'piocher' }),
+            ARBITRE,
+            { type: 'temps' },
+        );
+        expect(apresDeux).toMatchObject({
+            phase: 'tour',
+            tour: 'c',
+            passes: 2,
+        });
+        const etat = suite(apresDeux, 'c', { type: 'piocher' });
+        expect(etat).toMatchObject({
+            phase: 'choix',
+            tour: 'c',
+            liste: null,
+            dits: [],
+            passes: 0,
+        });
+        expect(etat.propositions).toHaveLength(3);
+        expect(etat.mains.c).toHaveLength(4);
+        const repris = suite(etat, 'c', { type: 'choisir', liste: 0 });
+        expect(repris).toMatchObject({ phase: 'tour', tour: 'a', choisi: 'c' });
+    });
+
+    it('repart de zéro dès qu’un joueur répond ou joue une action', () => {
+        const depart = suite(etatDe(), 'a', { type: 'piocher' });
+        const pose = suite(
+            suite(depart, 'b', {
+                type: 'poser',
+                carte: (depart.mains.b as CarteAbece[])[0]?.id,
+                mot: 'Cerise',
+            }),
+            ARBITRE,
+            verdict(false),
+        );
+        expect(pose.passes).toBe(0);
+        const avecAction = etatDe({
+            passes: 2,
+            mains: { a: [action('inverse'), lettre('B')], b: [], c: [] },
+        });
+        expect(
+            suite(avecAction, 'a', {
+                type: 'poser',
+                carte: premiere(avecAction).id,
+            }).passes,
+        ).toBe(0);
     });
 });
 

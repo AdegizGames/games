@@ -373,17 +373,20 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                     longueur={vue.longueur}
                     essaisMax={vue.essaisMax}
                     taille="pleine"
-                    reserve={enJeu ? 18.5 : 15}
+                    reserve={enJeu ? 19.5 : 15}
                 />
             </div>
             {enJeu && (
-                <div class="-mx-2 flex flex-col gap-1.5" aria-label="Clavier">
+                <div
+                    class="-mx-3 flex flex-col gap-1.5 max-[399px]:-mx-[1.125rem]"
+                    aria-label="Clavier"
+                >
                     {RANGEES.map((rangee, rang) => (
-                        <div key={rangee} class="flex justify-center gap-1">
+                        <div key={rangee} class="flex justify-center gap-[3px]">
                             {rang === 2 && (
                                 <button
                                     type="button"
-                                    class="h-11 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-bleu font-titre text-xs font-bold text-white"
+                                    class="h-12 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-bleu font-titre text-xs font-bold text-white"
                                     onClick={valider}
                                 >
                                     Entrée
@@ -395,7 +398,7 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                                     <button
                                         key={lettre}
                                         type="button"
-                                        class={`h-11 min-w-0 flex-1 rounded-md font-titre text-base font-bold ${indice ? FONDS[indice] : 'border-2 border-encre bg-surface'}`}
+                                        class={`h-12 min-w-0 flex-1 rounded-md font-titre text-base font-bold ${indice ? FONDS[indice] : 'border-2 border-encre bg-surface'}`}
                                         onClick={() => {
                                             taper(lettre);
                                         }}
@@ -408,7 +411,7 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                                 <button
                                     type="button"
                                     aria-label="Effacer"
-                                    class="h-11 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-surface font-titre text-lg font-bold"
+                                    class="h-12 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-surface font-titre text-lg font-bold"
                                     onClick={effacer}
                                 >
                                     ⌫

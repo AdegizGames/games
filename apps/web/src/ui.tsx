@@ -4,6 +4,7 @@ import { useEffect, useState } from 'preact/hooks';
 export function Page({ children }: { children: ComponentChildren }) {
     return (
         <main class="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 p-6">
+            <PleinEcran />
             {children}
         </main>
     );
@@ -91,38 +92,121 @@ export function Alerte({ message }: { message: string }) {
 }
 
 const DEJA_PLEIN = '(display-mode: fullscreen), (display-mode: standalone)';
+const CLE_PLEIN = 'plein-ecran';
 
-export function PleinEcran() {
+function entrer(): void {
+    document.documentElement
+        .requestFullscreen({ navigationUI: 'hide' })
+        .catch(() => undefined);
+}
+
+function souhait(voulu: boolean): void {
+    try {
+        if (voulu) {
+            window.sessionStorage.setItem(CLE_PLEIN, '1');
+        } else {
+            window.sessionStorage.removeItem(CLE_PLEIN);
+        }
+    } catch {
+        return;
+    }
+}
+
+function souhaite(): boolean {
+    try {
+        return window.sessionStorage.getItem(CLE_PLEIN) === '1';
+    } catch {
+        return false;
+    }
+}
+
+function usePleinEcran(): boolean {
     const [plein, setPlein] = useState(document.fullscreenElement !== null);
 
     useEffect(() => {
+        let depart = false;
         const suivre = () => {
-            setPlein(document.fullscreenElement !== null);
+            const actif = document.fullscreenElement !== null;
+            setPlein(actif);
+            if (!actif && !depart && document.visibilityState === 'visible') {
+                souhait(false);
+            }
+        };
+        const partir = () => {
+            depart = true;
+        };
+        const reprendre = () => {
+            if (souhaite() && document.fullscreenElement === null) {
+                entrer();
+            }
         };
         document.addEventListener('fullscreenchange', suivre);
+        window.addEventListener('pagehide', partir);
+        window.addEventListener('beforeunload', partir);
+        document.addEventListener('pointerup', reprendre, { once: true });
         return () => {
             document.removeEventListener('fullscreenchange', suivre);
+            window.removeEventListener('pagehide', partir);
+            window.removeEventListener('beforeunload', partir);
+            document.removeEventListener('pointerup', reprendre);
         };
     }, []);
+
+    return plein;
+}
+
+const FORMES = {
+    ligne: '-mb-3 self-end',
+    barre: 'shrink-0',
+    coin: 'fixed top-[0.3rem] right-[0.3rem] z-[60] opacity-70 hover:opacity-100 focus-visible:opacity-100',
+};
+
+export function PleinEcran({
+    forme = 'ligne',
+}: {
+    forme?: keyof typeof FORMES;
+}) {
+    const plein = usePleinEcran();
 
     const installe = window.matchMedia(DEJA_PLEIN).matches;
     if (!document.fullscreenEnabled || (installe && !plein)) {
         return null;
     }
+    const compact = plein || forme !== 'ligne';
     return (
         <button
             type="button"
-            class="-mb-3 self-end rounded-full border-2 border-encre bg-surface px-3 py-1 text-xs font-semibold text-encre"
-            onClick={() => {
-                const bascule = plein
-                    ? document.exitFullscreen()
-                    : document.documentElement.requestFullscreen({
-                          navigationUI: 'hide',
-                      });
-                bascule.catch(() => undefined);
+            aria-label={plein ? 'Quitter le plein écran' : 'Plein écran'}
+            title={plein ? 'Quitter le plein écran' : 'Plein écran'}
+            class={`${FORMES[forme]} ${compact ? (forme === 'coin' ? 'h-[1.5rem] w-[1.5rem] min-h-7 min-w-7' : 'h-9 w-9') : 'h-9 gap-2 px-3'} flex items-center justify-center rounded-full border-2 border-encre bg-surface text-xs font-semibold text-encre`}
+            onClick={(evenement) => {
+                evenement.stopPropagation();
+                if (plein) {
+                    souhait(false);
+                    document.exitFullscreen().catch(() => undefined);
+                    return;
+                }
+                souhait(true);
+                entrer();
             }}
         >
-            {plein ? 'Quitter le plein écran' : 'Plein écran'}
+            <svg
+                viewBox="0 0 16 16"
+                class="h-[55%] max-h-4 w-auto shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+            >
+                {plein ? (
+                    <path d="M3 3l10 10M13 3L3 13" />
+                ) : (
+                    <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" />
+                )}
+            </svg>
+            {!compact && 'Plein écran'}
         </button>
     );
 }

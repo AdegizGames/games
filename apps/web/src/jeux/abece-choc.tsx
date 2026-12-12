@@ -67,6 +67,12 @@ const AIDES_ACTIONS: Record<Action, string> = {
     liste: 'Tu choisis une nouvelle liste.',
 };
 
+const JOKER = '*';
+
+function nomDeLettre(lettre: string | null): string {
+    return lettre === JOKER ? '★' : (lettre ?? '');
+}
+
 function recit(joueurs: Participant[], vue: VuePublique): string {
     const { dernier } = vue;
     if (!dernier) {
@@ -137,7 +143,7 @@ export function EcranAbece({ salle }: PropsEcran) {
                 {vue.enAttente && (
                     <p class="text-5xl">
                         <span class="font-titre font-extrabold text-lien">
-                            {vue.enAttente.lettre}
+                            {nomDeLettre(vue.enAttente.lettre)}
                         </span>{' '}
                         « {vue.enAttente.mot} »
                     </p>
@@ -254,7 +260,7 @@ function Tuile({
             ) : (
                 <>
                     <span class={serre ? 'text-lg' : 'text-xl'}>
-                        {carte.lettre}
+                        {nomDeLettre(carte.lettre)}
                     </span>
                     {carte.bonus > 0 && (
                         <span class="text-[0.65rem]">+{carte.bonus}</span>
@@ -327,8 +333,10 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
             <p class="font-semibold">{consigne}</p>
             {vue.enAttente && (
                 <p class="text-xl">
-                    <span class="font-extrabold">{vue.enAttente.lettre}</span> «{' '}
-                    {vue.enAttente.mot} »
+                    <span class="font-extrabold">
+                        {nomDeLettre(vue.enAttente.lettre)}
+                    </span>{' '}
+                    « {vue.enAttente.mot} »
                 </p>
             )}
             {vue.phase === 'choix' && monTour && (
@@ -414,8 +422,16 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
                         class="min-w-0 flex-1 rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
                         name="mot"
                         type="text"
-                        aria-label={`Un mot en ${choisie.lettre}`}
-                        placeholder={`Un mot en ${choisie.lettre}…`}
+                        aria-label={
+                            choisie.lettre === JOKER
+                                ? 'Un mot, la lettre que tu veux'
+                                : `Un mot en ${choisie.lettre}`
+                        }
+                        placeholder={
+                            choisie.lettre === JOKER
+                                ? 'Joker : la lettre que tu veux…'
+                                : `Un mot en ${choisie.lettre}…`
+                        }
                         value={mot}
                         autoComplete="off"
                         autoFocus

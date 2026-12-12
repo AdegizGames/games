@@ -98,7 +98,7 @@ Jeu de défausse par couleur ou par symbole, dans sa version féroce. 2 à 10 jo
 
 ## Rami des Fous
 
-Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les combinaisons à réunir, et le premier à en réussir cinq gagne. 2 à 6 joueurs. Les programmes (`PROGRAMMES` dans `rami-des-fous.ts`) sont les nôtres : 36 contrats et 2 soleils.
+Rami à programmes : chacun reçoit une carte-programme secrète qui décrit les combinaisons à réunir, et le premier à en réussir sept gagne (trois ou cinq au choix). 2 à 6 joueurs. Les programmes (`PROGRAMMES` dans `rami-des-fous.ts`) sont les nôtres : 36 contrats et 2 soleils.
 
 - 108 cartes : deux jeux de 52 et quatre jokers. Douze fous : les jokers et les huit 2, qui ne servent jamais de vrais 2. 13 cartes chacun, une carte retournée à côté de la pioche.
 - Un programme est une liste d'exigences : suite (cartes qui se suivent, même couleur) ou pareilles (même valeur), avec un nombre exact de cartes et un multiplicateur. Restrictions possibles : valeur imposée (ou point de départ d'une suite), couleurs permises, couleurs mêlées, fous interdits. Une combinaison contient toujours au moins une vraie carte. L'as se place en bas ou en haut d'une suite.
@@ -129,13 +129,14 @@ Poker à deux cartes fermées et cinq cartes communes, en tournoi, avec des jeto
 
 Jeu de défausse où chaque carte posée demande un mot : une liste est choisie, et l'on se débarrasse de ses cartes en donnant des réponses qui commencent par leurs lettres. 2 à 8 joueurs. Les listes (`apps/serveur/src/jeux/listes.ts`) sont les nôtres.
 
-- 78 cartes : 62 lettres et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
+- 80 cartes : 62 lettres, 2 jokers (★ : le mot commence par la lettre de son choix) et 16 cartes Action (4 Demi-tour, 4 Halte, 4 Troc, 4 Nouvelle liste). Chacun reçoit 8 cartes.
 - Le premier joueur choisit une liste parmi trois ; son voisin commence. Aux manches suivantes, c'est le gagnant de la manche précédente qui choisit.
 - À son tour, on pose une carte lettre en écrivant un mot de la liste qui commence par cette lettre (accents, majuscules et article initial ignorés ; « œ » compte pour « oe »), ou une carte Action, ou l'on pioche une carte et l'on passe.
 - Le mot est jugé par l'arbitre. Accepté, la carte est posée. Refusé, le joueur garde sa carte, pioche une carte et passe. Un mot déjà dit pour cette liste coûte aussi une carte.
 - Si l'arbitre ne peut pas juger, les autres joueurs votent pendant 20 secondes : le mot est refusé seulement si la majorité des votants le refuse.
 - 20 secondes par tour, 10 quand il ne reste qu'une carte en main. Temps écoulé : une carte piochée, tour passé.
-- Lettres à bonus, parce qu'elles sont difficiles : H, I, J, O, U donnent 1 carte de la pioche à un adversaire ; K, W, Y, Z en donnent 2 ; Q et X en donnent 3, réparties au choix.
+- Lettres à bonus : E, I, J, O donnent 1 carte de la pioche à un adversaire ; H, K, U, Y en donnent 2 ; Q, W, X, Z en donnent 3, réparties au choix.
+- Si tous les joueurs piochent à la suite sans répondre (pioche volontaire ou temps écoulé), la liste est abandonnée : le joueur qui l'avait choisie en choisit une nouvelle parmi trois, et son voisin reprend.
 - **Demi-tour** : le sens du jeu change. **Halte** : le joueur suivant passe son tour. **Troc** : on échange sa main avec le joueur de son choix. **Nouvelle liste** : on choisit une nouvelle liste parmi trois, et le voisin reprend.
 - On ne finit pas sur une carte Action : la dernière carte posée est une lettre.
 - Le premier à poser sa dernière carte gagne la manche. Le premier à gagner 3 manches gagne la partie ; les autres sont classés par manches gagnées, puis par nombre de cartes restantes.
@@ -399,4 +400,9 @@ Deuxième lot :
 - **Gribouillis** : une lettre dévoilée à la moitié du temps, une autre aux trois quarts ; mot au hasard si le dessinateur tarde.
 - Le premier joueur est tiré au sort au lancement (`salles.ts`), pour tous les jeux.
 
-Reste à comparer : Abécé-Choc, dont le jeu d'origine n'est pas consigné.
+Troisième lot (règle de l'éditeur relue le 12 décembre 2026) :
+
+- **Abécé-Choc** : lettres à bonus de la règle d'origine (E, I, J, O ; H, K, U, Y ; Q, W, X, Z), deux jokers, liste abandonnée quand tous piochent à la suite.
+- **Rami des Fous** : sept programmes pour gagner par défaut.
+
+Écarts connus et gardés : dans Abécé-Choc, le Troc échange toujours la main entière (la règle d'origine permet aussi une seule carte) et aucune carte Action ne peut être posée en dernier (la règle d'origine ne l'interdit que pour Nouvelle liste) ; le nombre exact d'exemplaires de chaque lettre n'est pas publié, le nôtre est une estimation.

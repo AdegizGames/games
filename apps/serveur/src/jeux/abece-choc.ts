@@ -95,6 +95,8 @@ export interface EtatAbece {
     enAttente: { carte: CarteAbece; mot: string } | null;
     votes: Record<string, boolean>;
     aDonner: number;
+    choisi: string;
+    passes: number;
     manche: number;
     gagnees: Record<string, number>;
     compteur: number;
@@ -131,18 +133,22 @@ const EXEMPLAIRES: Record<string, number> = {
 };
 
 const BONUS: Record<string, number> = {
-    H: 1,
+    E: 1,
     I: 1,
     J: 1,
     O: 1,
-    U: 1,
+    H: 2,
     K: 2,
-    W: 2,
+    U: 2,
     Y: 2,
-    Z: 2,
     Q: 3,
+    W: 3,
     X: 3,
+    Z: 3,
 };
+
+export const JOKER = '*';
+const JOKERS = 2;
 
 const ACTIONS: Action[] = ['inverse', 'stop', 'echange', 'liste'];
 const ARTICLES = /^(?:les |le |la |l'|l’|un |une |des |du |de la |d'|d’)/;
@@ -164,7 +170,13 @@ export function creerPaquetAbece(): CarteAbece[] {
             action,
         })),
     );
-    return [...lettres, ...actions];
+    const jokers = Array.from({ length: JOKERS }, (_, copie) => ({
+        id: `joker${String(copie)}`,
+        lettre: JOKER,
+        bonus: 0,
+        action: null,
+    }));
+    return [...lettres, ...jokers, ...actions];
 }
 
 export function normaliser(mot: string): string {
@@ -291,6 +303,8 @@ function distribuer(
             enAttente: null,
             votes: {},
             aDonner: 0,
+            choisi: premier,
+            passes: 0,
             manche,
             dernier,
         },
@@ -303,7 +317,18 @@ function penaliser(
     dernier: EvenementAbece,
     alea: Alea,
 ): EtatAbece {
-    return passer({ ...donner(etat, etat.tour, 1, alea), dernier });
+    const servi = { ...donner(etat, etat.tour, 1, alea), dernier };
+    const passes =
+        dernier.action === 'pioche' || dernier.action === 'temps'
+            ? etat.passes + 1
+            : 0;
+    if (passes >= etat.ordre.length) {
+        return proposer(
+            { ...servi, tour: etat.choisi, liste: null, dits: [], passes: 0 },
+            alea,
+        );
+    }
+    return { ...passer(servi), passes };
 }
 
 function retirer(etat: EtatAbece, carte: CarteAbece): EtatAbece {
@@ -325,6 +350,7 @@ function accepter(etat: EtatAbece, alea: Alea): EtatAbece {
     const pose: EtatAbece = {
         ...retirer(etat, carte),
         dits: [...etat.dits, cleDeMot(mot)],
+        passes: 0,
         acceptes: [...etat.acceptes, { joueur, mot }],
         dernier: { joueur, action: 'pose', mot },
     };
@@ -387,7 +413,7 @@ function poser(
     if (mot.length === 0 || mot.length > MOT_MAX) {
         return { erreur: 'mot_invalide' };
     }
-    if (!commencePar(mot, carte.lettre as string)) {
+    if (carte.lettre !== JOKER && !commencePar(mot, carte.lettre as string)) {
         return { erreur: 'mauvaise_lettre' };
     }
     if (etat.dits.includes(cleDeMot(mot))) {
@@ -424,6 +450,7 @@ function agir(
     const cible = lireChamp(coup, 'cible');
     const joue: EtatAbece = {
         ...retirer(etat, carte),
+        passes: 0,
         dernier: { joueur, action },
     };
     if (action === 'inverse') {
@@ -593,7 +620,14 @@ function jouer(
         return { erreur: 'coup_invalide' };
     }
     return {
-        etat: passer({ ...etat, liste, propositions: [], dits: [] }),
+        etat: passer({
+            ...etat,
+            liste,
+            propositions: [],
+            dits: [],
+            choisi: joueur,
+            passes: 0,
+        }),
     };
 }
 
@@ -670,7 +704,10 @@ function arbitrage(etat: EtatAbece): DemandeArbitrage | null {
             {
                 id: REPONSE,
                 categorie: etat.liste as string,
-                lettre: attente.carte.lettre as string,
+                lettre:
+                    attente.carte.lettre === JOKER
+                        ? sansArticle(attente.mot).charAt(0).toUpperCase()
+                        : (attente.carte.lettre as string),
                 reponse: attente.mot,
             },
         ],

@@ -158,7 +158,7 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Le but',
             points: [
-                'Être le premier à réaliser 5 programmes. Un programme, c’est une carte secrète qui te dit quelles combinaisons réunir.',
+                'Être le premier à réaliser 7 programmes. Un programme, c’est une carte secrète qui te dit quelles combinaisons réunir.',
                 'Chaque manche, tu essaies de réaliser ton programme du moment. Réussi : tu en reçois un nouveau à la manche suivante. Raté : tu gardes le même.',
             ],
         },
@@ -203,7 +203,7 @@ export const REGLES: Record<string, Section[]> = {
                 'La manche s’arrête quand un joueur n’a plus de cartes, ou quand tout le monde a révélé son programme.',
                 'Tout le monde reçoit 13 nouvelles cartes. Ceux qui ont réussi reçoivent un nouveau programme ; les autres gardent le leur.',
                 'Les deux cartes Soleil sont des cadeaux : celui qui en reçoit une compte aussitôt un programme réussi et en tire un autre.',
-                'Le premier à 5 programmes gagne tout de suite, même s’il lui reste des cartes.',
+                'Le premier à 7 programmes gagne tout de suite, même s’il lui reste des cartes.',
             ],
         },
         {
@@ -290,13 +290,15 @@ export const REGLES: Record<string, Section[]> = {
                 'Un arbitre juge ton mot. S’il est accepté, ta carte est posée.',
                 'S’il est refusé, ou s’il a déjà été dit pour cette liste, tu gardes ta carte, tu en pioches une et tu passes.',
                 'Tu peux aussi poser une carte Action, ou piocher une carte et passer.',
+                'Si tout le monde pioche à la suite sans répondre, la liste est abandonnée : celui qui l’avait choisie en choisit une autre.',
                 'Tu as 20 secondes par tour (10 quand il ne te reste qu’une carte). Temps écoulé : tu pioches et tu passes.',
             ],
         },
         {
             titre: 'Les lettres difficiles et les cartes Action',
             points: [
-                'Poser H, I, J, O ou U fait piocher 1 carte à un adversaire. K, W, Y ou Z en font piocher 2. Q ou X en font piocher 3, que tu répartis comme tu veux.',
+                'Poser E, I, J ou O fait piocher 1 carte à un adversaire. H, K, U ou Y en font piocher 2. Q, W, X ou Z en font piocher 3, que tu répartis comme tu veux.',
+                'La carte ★ est un joker : ton mot commence par la lettre que tu veux.',
                 'Demi-tour : le sens du jeu change. Halte : le joueur suivant passe son tour.',
                 'Troc : tu échanges ta main avec le joueur de ton choix.',
                 'Nouvelle liste : tu choisis une nouvelle liste parmi trois.',

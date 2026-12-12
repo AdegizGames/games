@@ -54,6 +54,46 @@ interface VuePrivee {
 }
 
 const SYMBOLES = { P: '♠', C: '♥', K: '♦', T: '♣' };
+const AS_HAUT = 14;
+
+function debutsPossibles(suite: Combinaison, cartes: Carte[]): number[] {
+    const bas = suite.poses[0]?.valeur ?? 1;
+    const haut = suite.poses.at(-1)?.valeur ?? bas;
+    const naturelles = cartes.filter(
+        (carte) => carte.couleur !== null && carte.valeur !== 2,
+    );
+    if (naturelles.length === cartes.length) {
+        return [];
+    }
+    const debuts: number[] = [];
+    for (
+        let debut = Math.max(1, bas - cartes.length);
+        debut <= bas;
+        debut += 1
+    ) {
+        const fin = debut + suite.poses.length + cartes.length - 1;
+        const prises = new Set<number>();
+        const tient = naturelles.every((carte) => {
+            const rang = [carte.valeur, carte.valeur === 1 ? AS_HAUT : 0].find(
+                (valeur) =>
+                    valeur >= debut &&
+                    valeur <= fin &&
+                    (valeur < bas || valeur > haut) &&
+                    !prises.has(valeur),
+            );
+            prises.add(rang ?? 0);
+            return rang !== undefined;
+        });
+        if (tient && fin >= haut && fin <= AS_HAUT) {
+            debuts.push(debut);
+        }
+    }
+    return debuts;
+}
+
+function nomDeSuite(debut: number, fin: number): string {
+    return `${nomDeValeur(((debut - 1) % 13) + 1, false)} → ${nomDeValeur(((fin - 1) % 13) + 1, false)}`;
+}
 
 function texteExigence(exigence: Exigence): string {
     const details: string[] = [];
@@ -232,10 +272,15 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
     const exigences = detailler(programme);
     const [choisies, setChoisies] = useState<string[]>([]);
     const [cases, setCases] = useState<string[][]>([]);
+    const [placement, setPlacement] = useState<{
+        cible: number;
+        debuts: number[];
+    } | null>(null);
     const empreinte = main.map((carte) => carte.id).join(',');
     const { tour, phase, manche } = vue;
     useEffect(() => {
         setChoisies([]);
+        setPlacement(null);
     }, [tour, phase, empreinte]);
     useEffect(() => {
         setCases([]);
@@ -254,6 +299,7 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
         envoyer({ type: 'coup', coup: contenu });
     };
     const basculer = (carte: string) => {
+        setPlacement(null);
         setChoisies(
             choisies.includes(carte)
                 ? choisies.filter((autre) => autre !== carte)
@@ -379,29 +425,81 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
             )}
             {monTour && phase === 'jeu' && (
                 <>
-                    {revele && vue.table.length > 0 && choisies.length > 0 && (
-                        <div class="flex gap-2 overflow-x-auto pb-1">
-                            {vue.table.map((combinaison, rang) => (
+                    {revele && placement && (
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                            <span class="shrink-0 text-xs font-semibold">
+                                La suite ira de :
+                            </span>
+                            {placement.debuts.map((debut) => (
                                 <button
-                                    key={rang}
+                                    key={debut}
                                     type="button"
-                                    class="shrink-0 rounded-xl border-2 border-encre bg-surface px-2 py-1 text-xs font-semibold"
+                                    class="min-h-9 shrink-0 rounded-xl border-2 border-encre bg-bleu px-3 py-1 text-xs font-semibold text-white"
                                     onClick={() => {
                                         coup({
                                             type: 'ajouter',
                                             cartes: choisies,
-                                            cible: rang,
+                                            cible: placement.cible,
+                                            debut,
                                         });
                                     }}
                                 >
-                                    Ajouter à :{' '}
-                                    {combinaison.genre === 'pareilles'
-                                        ? `les ${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, true)} (${String(combinaison.poses.length)} cartes)`
-                                        : `${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, false)} → ${nomDeValeur((((combinaison.poses.at(-1)?.valeur ?? 0) - 1) % 13) + 1, false)} ${combinaison.mixte ? '' : (SYMBOLES[combinaison.poses[0]?.couleur ?? 'P'] ?? '')}`}
+                                    {nomDeSuite(
+                                        debut,
+                                        debut +
+                                            (vue.table[placement.cible]?.poses
+                                                .length ?? 0) +
+                                            choisies.length -
+                                            1,
+                                    )}
                                 </button>
                             ))}
                         </div>
                     )}
+                    {revele &&
+                        !placement &&
+                        vue.table.length > 0 &&
+                        choisies.length > 0 && (
+                            <div class="flex gap-2 overflow-x-auto pb-1">
+                                {vue.table.map((combinaison, rang) => (
+                                    <button
+                                        key={rang}
+                                        type="button"
+                                        class="min-h-9 shrink-0 rounded-xl border-2 border-encre bg-surface px-2 py-1 text-xs font-semibold"
+                                        onClick={() => {
+                                            const debuts =
+                                                combinaison.genre === 'suite'
+                                                    ? debutsPossibles(
+                                                          combinaison,
+                                                          main.filter((carte) =>
+                                                              choisies.includes(
+                                                                  carte.id,
+                                                              ),
+                                                          ),
+                                                      )
+                                                    : [];
+                                            if (debuts.length > 1) {
+                                                setPlacement({
+                                                    cible: rang,
+                                                    debuts,
+                                                });
+                                                return;
+                                            }
+                                            coup({
+                                                type: 'ajouter',
+                                                cartes: choisies,
+                                                cible: rang,
+                                            });
+                                        }}
+                                    >
+                                        Ajouter à :{' '}
+                                        {combinaison.genre === 'pareilles'
+                                            ? `les ${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, true)} (${String(combinaison.poses.length)} cartes)`
+                                            : `${nomDeSuite(combinaison.poses[0]?.valeur ?? 1, combinaison.poses.at(-1)?.valeur ?? 1)} ${combinaison.mixte ? '' : (SYMBOLES[combinaison.poses[0]?.couleur ?? 'P'] ?? '')}`}
+                                    </button>
+                                ))}
+                            </div>
+                        )}
                     <div class="grid grid-cols-2 gap-2">
                         {revele ? (
                             <Bouton
