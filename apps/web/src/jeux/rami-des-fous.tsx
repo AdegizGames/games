@@ -392,7 +392,7 @@ export function ManetteRami({ salle, moi, envoyer }: PropsManette) {
                                 >
                                     Ajouter à :{' '}
                                     {combinaison.genre === 'pareilles'
-                                        ? `${String(combinaison.poses.length)} ${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, true)}`
+                                        ? `les ${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, true)} (${String(combinaison.poses.length)} cartes)`
                                         : `${nomDeValeur(combinaison.poses[0]?.valeur ?? 0, false)} → ${nomDeValeur((((combinaison.poses.at(-1)?.valeur ?? 0) - 1) % 13) + 1, false)} ${combinaison.mixte ? '' : (SYMBOLES[combinaison.poses[0]?.couleur ?? 'P'] ?? '')}`}
                                 </button>
                             ))}

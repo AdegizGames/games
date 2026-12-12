@@ -38,6 +38,7 @@ export function Champ(props: {
         <label class="flex flex-col gap-1 text-sm font-semibold">
             {etiquette}
             <input
+                key={nom}
                 class="rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base font-normal text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
                 name={nom}
                 value={valeur}
