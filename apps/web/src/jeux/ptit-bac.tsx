@@ -185,12 +185,15 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
     const secondes = useSecondes(salle.partie);
     const [saisies, setSaisies] = useState<string[]>(prive.reponses);
     const [refuses, setRefuses] = useState<string[]>([]);
+    const [courante, setCourante] = useState(0);
+    const remplies = saisies.filter((saisie) => saisie !== '').length;
     const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
     const id = moi.id ?? '';
     const { manche } = vue;
     useEffect(() => {
         setSaisies(prive.reponses);
         setRefuses([]);
+        setCourante(0);
     }, [manche]);
 
     useEffect(
@@ -252,25 +255,74 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                         {vue.lettre}
                     </span>
                 </p>
-                {vue.categories.map((categorie, rang) => (
-                    <label
-                        key={categorie}
-                        class="flex flex-col gap-1 text-sm font-semibold"
-                    >
-                        {categorie}
+                <div class="flex flex-wrap gap-1.5">
+                    {vue.categories.map((categorie, rang) => {
+                        let fond = 'bg-surface';
+                        if (rang === courante) {
+                            fond = 'bg-bleu text-white';
+                        } else if ((saisies[rang] ?? '') !== '') {
+                            fond = 'bg-[#6ee7c5] text-[#0f2240]';
+                        }
+                        return (
+                            <button
+                                key={categorie}
+                                type="button"
+                                aria-label={categorie}
+                                aria-current={rang === courante}
+                                class={`h-8 w-8 rounded-full border-2 border-encre text-sm font-bold ${fond}`}
+                                onClick={() => {
+                                    setCourante(rang);
+                                }}
+                            >
+                                {rang + 1}
+                            </button>
+                        );
+                    })}
+                </div>
+                <form
+                    class="flex flex-col gap-2"
+                    onSubmit={(evenement) => {
+                        evenement.preventDefault();
+                        setCourante((courante + 1) % vue.categories.length);
+                    }}
+                >
+                    <label class="flex flex-col gap-2 font-titre text-2xl leading-tight font-extrabold">
+                        {vue.categories[courante]}
                         <input
-                            class="rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base font-normal text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
+                            key={courante}
+                            class="rounded-lg border-2 border-encre bg-surface px-3 py-3 text-xl font-normal text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
                             type="text"
-                            name={`reponse-${String(rang)}`}
+                            name="reponse"
                             autoComplete="off"
+                            autoFocus
+                            enterKeyHint="next"
                             maxLength={40}
-                            value={saisies[rang] ?? ''}
+                            placeholder={`${vue.lettre}…`}
+                            value={saisies[courante] ?? ''}
                             onInput={(evenement) => {
-                                saisir(rang, evenement.currentTarget.value);
+                                saisir(courante, evenement.currentTarget.value);
                             }}
                         />
                     </label>
-                ))}
+                    <div class="grid grid-cols-2 gap-2">
+                        <Bouton
+                            variante="discret"
+                            surClic={() => {
+                                setCourante(
+                                    (courante + vue.categories.length - 1) %
+                                        vue.categories.length,
+                                );
+                            }}
+                        >
+                            Précédente
+                        </Bouton>
+                        <Bouton type="submit">Suivante</Bouton>
+                    </div>
+                </form>
+                <p class="text-sm text-ardoise">
+                    {remplies} réponse{remplies > 1 ? 's' : ''} sur{' '}
+                    {vue.categories.length}
+                </p>
                 <Bouton surClic={terminer}>J'ai fini</Bouton>
             </Cadre>
         );

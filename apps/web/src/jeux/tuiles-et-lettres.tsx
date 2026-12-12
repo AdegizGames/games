@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
 import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe } from './commun';
@@ -96,7 +96,7 @@ function Plateau({
         : 'aspect-square text-[0.7rem]';
     return (
         <div
-            class={`grid gap-px ${grand ? '' : 'w-full'}`}
+            class={`grid gap-px ${grand ? '' : 'w-full max-w-[50dvh] self-center'}`}
             style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
         >
             {vue.plateau.map((posee, position) => {
@@ -132,7 +132,11 @@ function Plateau({
                 );
                 if (!surCase || posee) {
                     return (
-                        <span key={position} class={classes}>
+                        <span
+                            key={position}
+                            class={classes}
+                            {...(posee ? {} : { 'data-case': position })}
+                        >
                             {contenu}
                         </span>
                     );
@@ -142,6 +146,7 @@ function Plateau({
                         key={position}
                         type="button"
                         class={classes}
+                        data-case={position}
                         aria-label={`Case ${String(position + 1)}`}
                         onClick={() => {
                             surCase(position);
@@ -233,6 +238,14 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     const [poses, setPoses] = useState<Pose[]>([]);
     const [echange, setEchange] = useState<string[] | null>(null);
     const [caseDuJoker, setCaseDuJoker] = useState<number | null>(null);
+    const [glisse, setGlisse] = useState<{
+        id: string;
+        lettre: string;
+        x: number;
+        y: number;
+    } | null>(null);
+    const depart = useRef<{ x: number; y: number } | null>(null);
+    const vientDeGlisser = useRef(false);
     const id = moi.id ?? '';
     const monTour = vue.tour === id && vue.phase === 'jeu';
     const empreinte = chevalet.map((tuile) => tuile.id).join(',');
@@ -248,12 +261,13 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
         envoyer({ type: 'coup', coup: contenu });
     };
 
-    function placer(position: number, lettre?: string) {
-        const tuile = chevalet.find((autre) => autre.id === choisie);
-        if (!tuile) {
+    function placer(position: number, lettre?: string, voulue = choisie) {
+        const tuile = chevalet.find((autre) => autre.id === voulue);
+        if (!tuile || poses.some((pose) => pose.position === position)) {
             return;
         }
         if (tuile.lettre === JOKER && !lettre) {
+            setChoisie(voulue);
             setCaseDuJoker(position);
             return;
         }
@@ -278,7 +292,20 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
         }
     }
 
+    function deposer(x: number, y: number, tuile: string) {
+        const cible = document
+            .elementFromPoint(x, y)
+            ?.closest<HTMLElement>('[data-case]');
+        if (cible) {
+            placer(Number(cible.dataset.case), undefined, tuile);
+        }
+    }
+
     function toucherTuile(tuile: Tuile) {
+        if (vientDeGlisser.current) {
+            vientDeGlisser.current = false;
+            return;
+        }
         if (echange) {
             setEchange(
                 echange.includes(tuile.id)
@@ -297,7 +324,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     if (monTour) {
         consigne = echange
             ? 'Touche les tuiles à remettre dans le sac.'
-            : 'À toi : touche une tuile, puis une case du plateau.';
+            : 'À toi : glisse tes tuiles sur le plateau.';
     }
 
     return (
@@ -334,7 +361,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     </div>
                 </div>
             )}
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap justify-center gap-1.5">
                 {libres.map((tuile) => {
                     const active =
                         tuile.id === choisie ||
@@ -348,7 +375,56 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                             onClick={() => {
                                 toucherTuile(tuile);
                             }}
-                            class={`relative flex h-11 w-10 items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
+                            onPointerDown={(evenement) => {
+                                if (echange) {
+                                    return;
+                                }
+                                depart.current = {
+                                    x: evenement.clientX,
+                                    y: evenement.clientY,
+                                };
+                                evenement.currentTarget.setPointerCapture(
+                                    evenement.pointerId,
+                                );
+                            }}
+                            onPointerMove={(evenement) => {
+                                const origine = depart.current;
+                                if (
+                                    origine &&
+                                    (glisse ||
+                                        Math.hypot(
+                                            evenement.clientX - origine.x,
+                                            evenement.clientY - origine.y,
+                                        ) > 8)
+                                ) {
+                                    setGlisse({
+                                        id: tuile.id,
+                                        lettre: tuile.lettre,
+                                        x: evenement.clientX,
+                                        y: evenement.clientY,
+                                    });
+                                }
+                            }}
+                            onPointerUp={(evenement) => {
+                                depart.current = null;
+                                if (glisse) {
+                                    vientDeGlisser.current = true;
+                                    setTimeout(() => {
+                                        vientDeGlisser.current = false;
+                                    }, 0);
+                                    deposer(
+                                        evenement.clientX,
+                                        evenement.clientY - 28,
+                                        glisse.id,
+                                    );
+                                    setGlisse(null);
+                                }
+                            }}
+                            onPointerCancel={() => {
+                                depart.current = null;
+                                setGlisse(null);
+                            }}
+                            class={`relative flex h-11 w-[2.4rem] touch-none items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
                         >
                             {tuile.lettre === JOKER ? '★' : tuile.lettre}
                             <span class="absolute right-0.5 bottom-0 text-[0.6rem] font-normal">
@@ -375,7 +451,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     >
                         Jouer ce coup
                     </Bouton>
-                    <div class="flex gap-2">
+                    <div class="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm">
                         <Bouton
                             variante="discret"
                             desactive={poses.length === 0}
@@ -430,6 +506,17 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                 </div>
             )}
             <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            {glisse && (
+                <span
+                    class="pointer-events-none fixed z-50 flex h-12 w-11 items-center justify-center rounded-lg border-2 border-[#0f2240] bg-[#6ee7c5] font-titre text-2xl font-extrabold text-[#0f2240] shadow-petite"
+                    style={{
+                        left: `${String(glisse.x - 22)}px`,
+                        top: `${String(glisse.y - 52)}px`,
+                    }}
+                >
+                    {glisse.lettre === JOKER ? '★' : glisse.lettre}
+                </span>
+            )}
         </Cadre>
     );
 }

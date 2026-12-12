@@ -10,3 +10,11 @@ Pour les régénérer, télécharger `Lexique383.tsv` depuis le site de Lexique,
 ```bash
 node outils/dictionnaire.mjs chemin/vers/Lexique383.tsv apps/serveur/donnees
 ```
+
+## Tri des mots étrangers
+
+Lexique vient en partie de sous-titres de films : il contient des mots anglais, des noms propres, des marques et quelques insultes racistes. `outils/trier-dictionnaire.mjs` les fait repérer par Claude (lots de 1200 formes, consigne dans le script), écrit la liste retirée dans `exclus.txt`, puis l'enlève de `mots.txt` et de `mots-courants.txt`. Les emprunts entrés dans les dictionnaires français restent (pizza, parking, house, water). Le tri n'est pas parfait : pour rendre un mot retiré à tort, l'ôter d'`exclus.txt` et le remettre dans `mots.txt`.
+
+```bash
+ANTHROPIC_API_KEY=… node outils/trier-dictionnaire.mjs apps/serveur/donnees
+```
