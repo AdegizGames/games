@@ -38,7 +38,7 @@ Deux coquilles (cellulaire et téléviseur) ouvrent le site en plein écran. Ell
 
 ## Image Docker
 
-L'image de production (Node, port 8080) est construite et analysée par Trivy à chaque PR. Elle est publiée sur `ghcr.io/adegizgames/games` à chaque push sur `main` (tag `sha-<commit>`) et à chaque tag de version.
+L'image de production (Node, port 8080) est construite et analysée par Trivy à chaque PR. Elle est publiée sur `ghcr.io/ariane-de-guise/gamejam` à chaque push sur `main` (tag `sha-<commit>`) et à chaque tag de version.
 
 ```bash
 docker build -t games .
