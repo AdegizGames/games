@@ -415,17 +415,13 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                                 <span class="truncate text-xs text-ardoise">
                                     {categorie}
                                 </span>
-                                <span class="truncate text-sm">
+                                <span class="flex min-w-0 items-baseline gap-1 text-sm">
                                     <span
-                                        class={
-                                            etat === 'valide'
-                                                ? 'font-bold'
-                                                : 'line-through'
-                                        }
+                                        class={`min-w-0 truncate ${etat === 'valide' ? 'font-bold' : 'line-through'}`}
                                     >
                                         {miennes[rang]?.texte || '—'}
-                                    </span>{' '}
-                                    <span class="text-xs text-ardoise">
+                                    </span>
+                                    <span class="shrink-0 text-xs text-ardoise">
                                         {LEGENDES[etat]}
                                     </span>
                                 </span>

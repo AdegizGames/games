@@ -61,7 +61,7 @@ Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : u
 - **Étapes** : l'échange de Magnats du Quartier se compose en trois écrans, Le P'tit Bac montre une catégorie à la fois.
 - **Panneaux** : dans Havre, la banque, l'échange, la défausse et les cartes remplacent la carte de l'île le temps de s'en servir.
 - **Clavier à l'écran** : Mot Mystère a son propre clavier, coloré par les indices, pour que le clavier du téléphone ne couvre pas la grille.
-- **Erreurs en surimpression** : un refus du serveur s'affiche trois secondes par-dessus le jeu, sans le décaler.
+- **Erreurs en surimpression** : un refus du serveur s’affiche quelques secondes par-dessus le jeu, sans le décaler.
 
 Gestes : Secoue-Lettres se joue en glissant le doigt de lettre en lettre, Tuiles et Lettres en glissant une tuile du chevalet vers une case (le toucher simple reste possible).
 

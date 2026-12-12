@@ -226,6 +226,14 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
             return undefined;
         }
         const surTouche = (evenement: KeyboardEvent) => {
+            if (
+                evenement.ctrlKey ||
+                evenement.metaKey ||
+                evenement.altKey ||
+                evenement.repeat
+            ) {
+                return;
+            }
             const touche = evenement.key
                 .normalize('NFD')
                 .replace(/[\u0300-\u036f]/g, '')
