@@ -784,6 +784,16 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
             ...(somme > 0 ? [String(somme)] : []),
         ].join(', ') || 'rien';
 
+    const sollicite =
+        (monTour && phase !== 'dette') ||
+        enchere?.tourDe === id ||
+        offre?.a === id ||
+        dette !== null;
+    useEffect(() => {
+        if (sollicite) {
+            setOnglet('jeu');
+        }
+    }, [sollicite, phase, tour, enchere?.tourDe]);
     const actionsDe = (indice: number) => {
         const { prix, maison } = lieuDe(indice);
         return [

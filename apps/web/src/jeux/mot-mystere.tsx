@@ -231,6 +231,7 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
                 .replace(/[\u0300-\u036f]/g, '')
                 .toUpperCase();
             if (evenement.key === 'Enter') {
+                evenement.preventDefault();
                 validerRef.current();
             } else if (evenement.key === 'Backspace') {
                 effacer();
