@@ -300,8 +300,10 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
         0,
     );
     useEffect(() => {
-        setMot('');
         const avant = vus.current;
+        if (nombre !== avant.nombre || vue.manche !== avant.manche) {
+            setMot('');
+        }
         const rang = refus?.rang ?? 0;
         vus.current = { nombre, rang, manche: vue.manche };
         if (vue.manche !== avant.manche) {
