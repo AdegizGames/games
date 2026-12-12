@@ -15,8 +15,8 @@ import { LISTES } from './listes.ts';
 
 export const MAIN_ABECE = 8;
 export const MANCHES_A_GAGNER = 3;
-export const DELAI_TOUR_MS = 30_000;
-export const DELAI_DERNIERE_CARTE_MS = 20_000;
+export const DELAI_TOUR_MS = 20_000;
+export const DELAI_DERNIERE_CARTE_MS = 10_000;
 export const DELAI_VOTE_MS = 20_000;
 export const MOT_MAX = 40;
 export const REPONSE = 'reponse';

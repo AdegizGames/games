@@ -65,12 +65,12 @@ interface Retour {
 }
 
 const REFUS_DE_MOT: Record<string, Retour> = {
-    deja_trouve: { genre: 'deja', texte: 'Déjà trouvé' },
-    mot_inconnu: { genre: 'faux', texte: 'Pas dans le dictionnaire' },
-    mot_trop_court: { genre: 'faux', texte: 'Trop court' },
+    deja_trouve: { genre: 'deja', texte: 'déjà trouvé' },
+    mot_inconnu: { genre: 'faux', texte: 'pas un mot' },
+    mot_trop_court: { genre: 'faux', texte: 'trop court' },
     pas_sur_la_grille: {
         genre: 'faux',
-        texte: 'Ne se trace pas sur la grille',
+        texte: 'pas sur la grille',
     },
 };
 
@@ -138,7 +138,7 @@ function GrilleTactile({
     return (
         <div class="flex flex-col items-center gap-2">
             <p
-                class={`flex h-10 w-full items-center justify-center rounded-xl font-titre text-xl font-extrabold ${chemin.length === 0 && retour ? TEINTES[retour.genre] : 'tracking-widest'}`}
+                class={`flex min-h-10 w-full items-center justify-center rounded-xl px-2 text-center font-titre text-lg leading-tight font-extrabold ${chemin.length === 0 && retour ? TEINTES[retour.genre] : 'tracking-widest'}`}
                 aria-live="polite"
             >
                 {chemin.length > 0
@@ -172,10 +172,6 @@ function GrilleTactile({
                     </span>
                 ))}
             </div>
-            <p class="text-sm text-ardoise">
-                Glisse ton doigt d’une lettre à sa voisine, puis relâche pour
-                proposer le mot.
-            </p>
         </div>
     );
 }
@@ -380,7 +376,7 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
                         }}
                     >
                         <Champ
-                            etiquette="Ou écris le mot (3 lettres ou plus, lettres voisines)"
+                            etiquette="Glisse sur la grille, ou écris le mot ici"
                             nom="mot"
                             type="text"
                             valeur={mot}

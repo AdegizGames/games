@@ -50,7 +50,7 @@ function titre(rangs: string[], joueur: string): string {
         return 'Vice-président';
     }
     if (rangs.length > 3 && rang === rangs.length - 2) {
-        return 'Vice-trou';
+        return 'Secrétaire';
     }
     return 'Neutre';
 }

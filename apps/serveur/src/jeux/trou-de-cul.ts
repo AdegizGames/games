@@ -284,7 +284,7 @@ export const trouDeCul = definirJeu<EtatTrou>({
                 regles: reglages,
                 ordre: joueurs,
                 manche: 1,
-                rangs: [],
+                rangs: joueurs.length > 1 ? melanger(joueurs, alea) : [],
                 points: Object.fromEntries(
                     joueurs.map((joueur) => [joueur, 0]),
                 ),

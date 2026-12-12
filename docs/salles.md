@@ -49,6 +49,12 @@ Tout le son est fabriqué par le navigateur (`apps/web/src/son.ts`, API Web Audi
 - Musique et effets se coupent séparément dans le menu « Téléviseur de … » ; le choix est gardé dans le navigateur.
 - Un navigateur d'ordinateur ne laisse démarrer le son qu'après une première touche ou un premier clic ; la coquille du téléviseur l'autorise d'emblée.
 
+## Manette en partie
+
+Pendant une partie, la manette occupe toute la hauteur de l'écran (`h-dvh`) : une barre compacte (nom du jeu, code de la salle, bouton Menu), puis le jeu. Le Menu regroupe le plein écran, les règles et, pour l'hôte, « Arrêter la partie ». À la demande d'Ariane, l'écran d'un jeu doit tenir sans défilement sur un téléphone de 360 × 740 : la zone de jeu ne défile qu'en dernier recours. Pour y arriver, Le P'tit Bac montre une catégorie à la fois, le plateau de Tuiles et Lettres se règle sur la hauteur disponible, et les longues listes passent en bandeau horizontal.
+
+Gestes : Secoue-Lettres se joue en glissant le doigt de lettre en lettre, Tuiles et Lettres en glissant une tuile du chevalet vers une case (le toucher simple reste possible).
+
 ## Plein écran au cellulaire
 
 Le cellulaire sert de manette : rien ne doit distraire de la partie.
