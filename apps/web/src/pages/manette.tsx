@@ -3,6 +3,7 @@ import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
 import { useSalle } from '../temps-reel';
+import { ReglesCellulaire } from './regles';
 import {
     Alerte,
     Bouton,
@@ -148,6 +149,7 @@ export function Manette({ profil }: { profil: Profil }) {
                     </Carte>
                 )}
                 <Alerte message={erreur} />
+                {!classement && <ReglesCellulaire jeu={salle.partie.jeu} />}
                 {hote ? (
                     <Bouton
                         variante={classement ? 'principal' : 'discret'}

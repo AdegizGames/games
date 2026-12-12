@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORIES, FICHES, type Fiche } from '../jeux/catalogue';
 import type { JeuOffert } from '../temps-reel';
+import { ReglesTele } from './regles';
 
 type Direction = 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown';
 
@@ -281,6 +282,7 @@ function Detail({
     erreur,
     surJouer,
     surFavori,
+    surRegles,
     surFermeture,
 }: {
     jeu: JeuOffert;
@@ -290,6 +292,7 @@ function Detail({
     erreur: string;
     surJouer: () => void;
     surFavori: () => void;
+    surRegles: () => void;
     surFermeture: () => void;
 }) {
     const [sansVideo, setSansVideo] = useState(false);
@@ -377,6 +380,9 @@ function Detail({
                     >
                         ▶ Jouer
                     </BoutonTele>
+                    <BoutonTele nom="regles" surClic={surRegles}>
+                        Règles détaillées
+                    </BoutonTele>
                     <div class="grid grid-cols-2 gap-[0.6rem]">
                         <BoutonTele surClic={surFavori}>
                             {favori ? '★ Favori' : '☆ Mettre en favori'}
@@ -397,6 +403,8 @@ export function Catalogue({
     surFavori,
     ouvert,
     surOuverture,
+    regles,
+    surRegles,
     surJouer,
 }: {
     jeux: JeuOffert[];
@@ -406,6 +414,8 @@ export function Catalogue({
     surFavori: (jeu: string) => void;
     ouvert: string | null;
     surOuverture: (jeu: string | null) => void;
+    regles: boolean;
+    surRegles: (ouvertes: boolean) => void;
     surJouer: (jeu: string) => void;
 }) {
     const dernier = useRef<string | null>(null);
@@ -486,8 +496,20 @@ export function Catalogue({
                     surFavori={() => {
                         surFavori(choisi.id);
                     }}
+                    surRegles={() => {
+                        surRegles(true);
+                    }}
                     surFermeture={() => {
                         surOuverture(null);
+                    }}
+                />
+            )}
+            {choisi && regles && (
+                <ReglesTele
+                    jeu={choisi.id}
+                    nom={choisi.nom}
+                    surFermeture={() => {
+                        surRegles(false);
                     }}
                 />
             )}

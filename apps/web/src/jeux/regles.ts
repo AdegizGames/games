@@ -1,0 +1,1049 @@
+export interface Section {
+    titre: string;
+    points: string[];
+}
+
+const ECRANS =
+    'Le téléviseur montre ce que tout le monde doit voir. Ton cellulaire montre ce qui est à toi seul et te sert à jouer.';
+
+export const REGLES: Record<string, Section[]> = {
+    'serpents-echelles': [
+        {
+            titre: 'Le but',
+            points: [
+                'Être le premier à amener son pion sur la case 100, tout en haut du plateau.',
+                'C’est un jeu de pur hasard : il n’y a aucune décision à prendre, il suffit de lancer le dé. Parfait pour se mettre en train.',
+            ],
+        },
+        {
+            titre: 'Le plateau',
+            points: [
+                'Le plateau compte 100 cases numérotées. On part de la case 1, en bas à gauche, et on monte en serpentin : une rangée vers la droite, la suivante vers la gauche.',
+                'Les échelles sont des raccourcis : leur pied est sur une petite case, leur sommet sur une case plus haute.',
+                'Les serpents sont des pièges : leur tête est sur une grande case, leur queue sur une case plus basse.',
+                'Le plateau change d’une partie à l’autre : il y en a quatre, chacun avec 8 échelles et 8 serpents.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Appuie sur « Lancer le dé » sur ton cellulaire. Ton pion avance tout seul du nombre de cases indiqué.',
+                'Si tu t’arrêtes au pied d’une échelle, tu grimpes jusqu’à son sommet.',
+                'Si tu t’arrêtes sur la tête d’un serpent, tu glisses jusqu’à sa queue.',
+                'Si tu fais un 6, tu rejoues tout de suite.',
+            ],
+        },
+        {
+            titre: 'Finir la partie',
+            points: [
+                'Il faut tomber pile sur la case 100. Si ton dé est trop grand, ton pion ne bouge pas et tu réessaies au tour suivant.',
+                'Le premier arrivé gagne. Les autres sont classés selon la case où ils se trouvent.',
+            ],
+        },
+    ],
+    'trou-de-cul': [
+        {
+            titre: 'Le but',
+            points: [
+                'Te débarrasser de toutes tes cartes avant les autres.',
+                'Le premier à vider sa main devient président, le dernier devient trou d’cul. On joue trois manches, et ces titres comptent pour la manche suivante.',
+            ],
+        },
+        {
+            titre: 'La force des cartes',
+            points: [
+                'La carte la plus faible est le 3. Viennent ensuite 4, 5, 6, 7, 8, 9, 10, valet, dame, roi, puis l’as.',
+                'Le 2 est la carte la plus forte de toutes.',
+                'Les couleurs (cœur, pique, etc.) ne comptent pas.',
+            ],
+        },
+        {
+            titre: 'Un pli, pas à pas',
+            points: [
+                'Tout le paquet est distribué. À la première manche, le joueur qui a le 3 de trèfle commence.',
+                'Celui qui ouvre pose ce qu’il veut : une seule carte, une paire (deux cartes de même valeur), un brelan (trois) ou un carré (quatre).',
+                'Chacun à son tour doit poser le même nombre de cartes, d’une valeur strictement plus forte, ou passer.',
+                'Si tu passes, tu ne joues plus jusqu’à la fin de ce pli.',
+                'Quand tous les autres ont passé, le dernier à avoir posé ramasse le pli et ouvre le suivant avec ce qu’il veut.',
+                'Poser un ou plusieurs 2 nettoie la table : le pli s’arrête aussitôt et tu rouvres.',
+            ],
+        },
+        {
+            titre: 'Les titres et l’échange de cartes',
+            points: [
+                'Le premier à vider sa main est président, le dernier trou d’cul. À quatre joueurs ou plus, le deuxième est vice-président et l’avant-dernier vice-trou.',
+                'Au début de la manche suivante, le trou d’cul donne ses 2 meilleures cartes au président, et le vice-trou sa meilleure carte au vice-président. Le jeu le fait tout seul.',
+                'Le président et le vice-président rendent ensuite le même nombre de cartes, celles qu’ils veulent : en général leurs plus mauvaises.',
+                'Le président ouvre la manche.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Chaque manche te rapporte un point par joueur que tu as battu.',
+                'Après trois manches, le plus grand total gagne. En cas d’égalité, la dernière manche départage.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Débarrasse-toi d’abord de tes petites cartes : ce sont elles qui restent coincées en fin de manche.',
+                'Garde un 2 pour reprendre la main au bon moment.',
+                'Les paires et les brelans sont précieux : peu de joueurs peuvent y répondre.',
+            ],
+        },
+    ],
+    'sans-pitie': [
+        {
+            titre: 'Le but',
+            points: [
+                'Être le premier à poser sa dernière carte.',
+                'Attention : dans cette version, les cartes qui font piocher s’accumulent, et un joueur qui se retrouve avec 25 cartes ou plus est éliminé.',
+            ],
+        },
+        {
+            titre: 'Les cartes',
+            points: [
+                'Quatre couleurs : azur, menthe, lavande et pêche. Dans chacune : des chiffres de 0 à 9 et des cartes spéciales.',
+                'Il y a aussi des jokers, qui se posent sur n’importe quoi.',
+                'Chacun commence avec 7 cartes. Une carte chiffre est retournée au milieu pour commencer.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Pose une carte de la couleur demandée, ou une carte qui porte le même chiffre ou le même symbole que celle du dessus, ou un joker.',
+                'Quand tu poses un joker, tu choisis la couleur que le joueur suivant devra jouer.',
+                'Si tu ne peux rien poser, tu pioches jusqu’à tirer une carte jouable, et tu la joues. Tu ne peux pas piocher par choix si tu as une carte jouable.',
+            ],
+        },
+        {
+            titre: 'Les cartes spéciales',
+            points: [
+                'Passe : le joueur suivant saute son tour.',
+                'Inverse : le sens du jeu change. À deux joueurs, tu rejoues.',
+                'Passe tous : tout le monde saute son tour, donc tu rejoues.',
+                'Jette tout : tu jettes aussi toutes tes autres cartes de cette couleur.',
+                'Le 7 : tu échanges ta main avec le joueur de ton choix.',
+                'Le 0 : toutes les mains passent au voisin, dans le sens du jeu.',
+                'Roulette : le joueur suivant choisit une couleur et pioche jusqu’à en tirer une carte, puis perd son tour.',
+            ],
+        },
+        {
+            titre: 'Les pénalités, qui s’empilent',
+            points: [
+                'Les cartes +2, +4, Inverse +4, +6 et +10 font piocher le joueur suivant.',
+                'Si tu es visé, tu peux répondre en posant une carte de pioche au moins aussi forte que la dernière : le total s’additionne et passe au joueur d’après.',
+                'Si tu ne réponds pas, tu pioches tout le total et tu perds ton tour.',
+                'Si tu as 25 cartes ou plus après avoir pioché, tu es éliminé.',
+            ],
+        },
+        {
+            titre: 'Finir la partie',
+            points: [
+                'Le premier à poser sa dernière carte gagne. Si tous les autres sont éliminés, le dernier joueur en lice gagne.',
+                'Les autres sont classés par nombre de cartes en main ; les éliminés sont derniers.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Garde une carte de pioche en réserve : c’est ton seul bouclier contre une pénalité.',
+                'Surveille le nombre de cartes des autres, affiché au téléviseur : un 7 bien placé te donne la plus petite main.',
+            ],
+        },
+    ],
+    'rami-des-fous': [
+        {
+            titre: 'Le but',
+            points: [
+                'Poser toutes tes cartes sur la table en formant des combinaisons, puis jeter ta dernière carte.',
+                'On joue trois manches. À chaque manche, les cartes qui te restent en main te coûtent des points : le plus petit total gagne.',
+            ],
+        },
+        {
+            titre: 'Les combinaisons',
+            points: [
+                'Un groupe : 3 ou 4 cartes de même valeur, toutes de couleurs différentes. Exemple : 8 de cœur, 8 de pique, 8 de trèfle.',
+                'Une suite : au moins 3 cartes qui se suivent dans la même couleur. Exemple : 4, 5, 6 de carreau.',
+                'L’as se place avant le 2 ou après le roi, mais pas les deux à la fois.',
+                'Un fou remplace n’importe quelle carte. Une combinaison doit garder au moins deux vraies cartes.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'D’abord, pioche une carte : celle du dessus de la pioche, ou celle du dessus de la défausse si elle t’arrange.',
+                'Ensuite, si tu veux, étale des combinaisons ou complète celles de la table.',
+                'Enfin, jette une carte sur la défausse. Tu dois toujours garder une carte à jeter.',
+            ],
+        },
+        {
+            titre: 'Ouvrir',
+            points: [
+                'La première fois que tu étales, tes combinaisons posées d’un coup doivent valoir au moins 51 points.',
+                'Les chiffres valent leur valeur, les figures 10, l’as 11 (ou 1 au début d’une suite). Un fou vaut la carte qu’il remplace.',
+                'Une fois ouvert, tu peux étaler sans minimum, ajouter des cartes aux combinaisons de n’importe qui, et reprendre un fou de la table en posant à sa place la vraie carte.',
+            ],
+        },
+        {
+            titre: 'Fin de manche et points',
+            points: [
+                'La manche s’arrête dès qu’un joueur jette sa dernière carte.',
+                'Les autres comptent ce qui leur reste : un fou coûte 20, un as 11, une figure 10, un chiffre sa valeur.',
+                'Après trois manches, le plus petit total gagne.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Ne garde pas trop longtemps les grosses cartes : si quelqu’un finit, elles te coûtent cher.',
+                'Un fou en main vaut 20 points de pénalité : pose-le dès que tu peux.',
+            ],
+        },
+    ],
+    'poker-de-cuisine': [
+        {
+            titre: 'Le but',
+            points: [
+                'Gagner tous les jetons. Chacun commence avec 1000 jetons, qui ne valent rien en dehors du jeu.',
+                'À chaque main, on mise sur ses cartes. On gagne le pot en ayant la meilleure main, ou en faisant abandonner tous les autres.',
+            ],
+        },
+        {
+            titre: 'Une main, pas à pas',
+            points: [
+                'Deux joueurs posent des mises obligatoires, les blindes (10 et 20 au début, doublées toutes les cinq mains).',
+                'Chacun reçoit deux cartes, visibles sur son cellulaire seulement.',
+                'Premier tour de mises. Puis trois cartes communes sont retournées au milieu, visibles de tous.',
+                'Deuxième tour de mises, puis une quatrième carte commune. Troisième tour, puis une cinquième. Dernier tour de mises.',
+                'Ceux qui restent montrent leurs cartes : la meilleure main de cinq cartes, parmi tes deux cartes et les cinq du milieu, remporte le pot.',
+            ],
+        },
+        {
+            titre: 'À ton tour de parler',
+            points: [
+                'Te coucher : tu abandonnes la main et ce que tu y as déjà misé.',
+                'Suivre : tu mets autant que la mise la plus haute. S’il n’y a rien à suivre, tu dis « parole » et tu restes en jeu sans payer.',
+                'Relancer : tu augmentes la mise ; les autres devront suivre pour rester.',
+                'Faire tapis : tu mises tous tes jetons. C’est toujours permis.',
+            ],
+        },
+        {
+            titre: 'Les mains, de la plus forte à la plus faible',
+            points: [
+                'Quinte flush : cinq cartes qui se suivent, de la même couleur.',
+                'Carré : quatre cartes de même valeur.',
+                'Main pleine : un brelan et une paire.',
+                'Couleur : cinq cartes de la même couleur.',
+                'Suite : cinq cartes qui se suivent. L’as peut être tout en haut, ou tout en bas (as, 2, 3, 4, 5).',
+                'Brelan : trois cartes de même valeur. Deux paires. Une paire. Sinon, la carte la plus haute.',
+            ],
+        },
+        {
+            titre: 'Finir la partie',
+            points: [
+                'Un joueur sans jetons est éliminé. Le dernier joueur avec des jetons gagne.',
+                'Si deux mains sont égales, le pot est partagé.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Tu n’es pas obligé de jouer toutes les mains : te coucher avec de mauvaises cartes est une bonne décision.',
+                'Deux cartes hautes ou une paire en main sont un bon départ.',
+            ],
+        },
+    ],
+    'abece-choc': [
+        {
+            titre: 'Le but',
+            points: [
+                'Te débarrasser de toutes tes cartes. Presque toutes portent une lettre : pour en poser une, il faut donner un mot qui commence par cette lettre et qui entre dans la liste du moment.',
+                'Le premier à gagner 3 manches gagne la partie.',
+            ],
+        },
+        {
+            titre: 'Avant de commencer',
+            points: [
+                'Chacun reçoit 8 cartes.',
+                'Un joueur choisit une liste parmi trois, par exemple « Choses qu’on trouve dans un chalet ». Elle s’affiche au téléviseur.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Choisis une carte lettre et écris un mot de la liste qui commence par cette lettre. Les accents, les majuscules et l’article ne comptent pas.',
+                'Un arbitre juge ton mot. S’il est accepté, ta carte est posée.',
+                'S’il est refusé, ou s’il a déjà été dit pour cette liste, tu gardes ta carte, tu en pioches une et tu passes.',
+                'Tu peux aussi poser une carte Action, ou piocher une carte et passer.',
+                'Tu as 30 secondes par tour (20 quand il ne te reste qu’une carte). Temps écoulé : tu pioches et tu passes.',
+            ],
+        },
+        {
+            titre: 'Les lettres difficiles et les cartes Action',
+            points: [
+                'Poser H, I, J, O ou U fait piocher 1 carte à un adversaire. K, W, Y ou Z en font piocher 2. Q ou X en font piocher 3, que tu répartis comme tu veux.',
+                'Demi-tour : le sens du jeu change. Halte : le joueur suivant passe son tour.',
+                'Troc : tu échanges ta main avec le joueur de ton choix.',
+                'Nouvelle liste : tu choisis une nouvelle liste parmi trois.',
+                'Ta dernière carte doit être une lettre : on ne finit pas sur une carte Action.',
+            ],
+        },
+        {
+            titre: 'L’arbitre',
+            points: [
+                'Les mots sont jugés automatiquement. Si l’arbitre ne répond pas, les autres joueurs votent pendant 20 secondes : le mot n’est refusé que si la majorité le refuse.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Débarrasse-toi tôt des lettres difficiles : elles font piocher les autres et sont dures à placer.',
+                'Si la liste ne t’inspire pas, une carte Nouvelle liste vaut de l’or.',
+            ],
+        },
+    ],
+    'mot-mystere': [
+        {
+            titre: 'Le but',
+            points: [
+                'Trouver un mot caché en six essais au plus. Tout le monde cherche le même mot en même temps, chacun sur son cellulaire.',
+                'Moins tu prends d’essais, plus tu marques.',
+            ],
+        },
+        {
+            titre: 'Avant de commencer',
+            points: [
+                'L’hôte choisit la longueur du mot (5, 6 ou 7 lettres) et le nombre de manches (3, 5 ou 10).',
+            ],
+        },
+        {
+            titre: 'Un essai, pas à pas',
+            points: [
+                'Écris un vrai mot de la bonne longueur. Les accents ne comptent pas.',
+                'Chaque lettre de ton essai prend une couleur.',
+                'Une couleur dit que la lettre est dans le mot, à la bonne place.',
+                'Une autre dit que la lettre est dans le mot, mais ailleurs.',
+                'La dernière dit que la lettre n’est pas dans le mot.',
+                'Sers-toi de ces indices pour ton essai suivant.',
+            ],
+        },
+        {
+            titre: 'Au téléviseur',
+            points: [
+                'On y voit la grille de couleurs de chaque joueur, sans les lettres : tu sais qui approche, sans pouvoir copier.',
+                'Le mot est révélé à la fin de la manche, quand tout le monde a trouvé, épuisé ses essais ou abandonné, ou après 3 minutes.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu’à 1 point au sixième.',
+                'Le plus de points après la dernière manche gagne.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Commence par un mot avec des lettres courantes et différentes : E, A, R, S, T, I.',
+                'Une lettre absente ne revient plus : ne la réutilise pas.',
+            ],
+        },
+    ],
+    'secoue-lettres': [
+        {
+            titre: 'Le but',
+            points: [
+                'Trouver le plus de mots possible dans une grille de 16 lettres, en trois minutes.',
+                'On joue trois manches. Les mots longs rapportent plus, et un mot trouvé par plusieurs joueurs ne rapporte rien.',
+            ],
+        },
+        {
+            titre: 'Comment se forme un mot',
+            points: [
+                'La grille, quatre lettres sur quatre, s’affiche au téléviseur.',
+                'Un mot se trace de lettre en lettre voisine : à côté, au-dessus, en dessous ou en diagonale.',
+                'Tu ne peux pas passer deux fois par la même case dans un même mot.',
+                'Un mot compte au moins 3 lettres et doit être un vrai mot. Les accents ne comptent pas.',
+            ],
+        },
+        {
+            titre: 'Pendant la manche',
+            points: [
+                'Écris tes mots sur ton cellulaire, un par un. Le jeu te dit tout de suite s’il est accepté.',
+                'Le téléviseur montre combien de mots chacun a trouvés, sans les montrer.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'À la fin de la manche, tous les mots s’affichent. Un mot trouvé par plusieurs joueurs est annulé pour tout le monde.',
+                'Les autres valent 1 point pour 3 ou 4 lettres, 2 points pour 5, 3 pour 6, 5 pour 7, et 11 pour 8 lettres ou plus.',
+                'Le plus de points après trois manches gagne.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Cherche les pluriels et les verbes conjugués : un mot trouvé donne souvent ses cousins.',
+                'Les petits mots évidents seront trouvés par tous : vise un peu plus long.',
+            ],
+        },
+    ],
+    'ptit-bac': [
+        {
+            titre: 'Le but',
+            points: [
+                'Une lettre est tirée, avec douze catégories. Trouve pour chaque catégorie une réponse qui commence par cette lettre.',
+                'Une réponse ne rapporte un point que si personne d’autre n’a donné la même.',
+            ],
+        },
+        {
+            titre: 'Une manche, pas à pas',
+            points: [
+                'Le téléviseur affiche la lettre et les douze catégories, par exemple « Choses qu’on met dans une valise ».',
+                'Écris tes réponses sur ton cellulaire. Elles sont gardées au fur et à mesure.',
+                'La manche dure 3 minutes, ou s’arrête quand tout le monde a fini.',
+                'Une réponse doit commencer par la lettre. Les accents, les majuscules et l’article ne comptent pas : « la tuque » compte pour T.',
+            ],
+        },
+        {
+            titre: 'Le jugement',
+            points: [
+                'Un arbitre juge toutes les réponses d’un coup.',
+                'S’il ne répond pas, chaque joueur marque les réponses des autres qu’il refuse : une réponse est refusée si plus de la moitié des autres la refusent.',
+                'Le téléviseur montre ensuite le tableau de toutes les réponses.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Une réponse acceptée que tu es seul à avoir donnée dans sa catégorie rapporte 1 point.',
+                'Deux réponses identiques s’annulent.',
+                'On joue trois manches, avec une lettre et des catégories différentes. Le plus de points gagne.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Évite la première idée qui te vient : c’est aussi celle des autres.',
+                'Mieux vaut une réponse originale dans huit catégories qu’une réponse banale dans douze.',
+            ],
+        },
+    ],
+    'tuiles-et-lettres': [
+        {
+            titre: 'Le but',
+            points: [
+                'Marquer le plus de points en formant des mots sur un plateau, façon mots croisés, avec des tuiles qui portent chacune une lettre et une valeur.',
+            ],
+        },
+        {
+            titre: 'Le matériel',
+            points: [
+                'Tu as toujours sept tuiles sur ton chevalet, visibles sur ton cellulaire seulement.',
+                'Les lettres courantes valent peu (le E vaut 1 point), les lettres rares valent beaucoup (K, W, X, Y, Z valent 10).',
+                'Deux jokers remplacent la lettre de ton choix, mais valent zéro.',
+                'Le plateau fait quinze cases sur quinze. Certaines cases comptent double ou triple, pour la lettre ou pour le mot entier.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Pose une ou plusieurs tuiles sur une même rangée ou une même colonne, sans trou, pour former un mot.',
+                'Le tout premier mot passe par la case centrale. Les suivants doivent toucher une tuile déjà posée.',
+                'Tous les mots formés, y compris ceux qui se croisent, doivent être de vrais mots.',
+                'Tu repioches ensuite pour revenir à sept tuiles.',
+                'Au lieu de poser, tu peux échanger des tuiles (tant qu’il en reste au moins sept dans le sac) ou passer.',
+                'Un coup refusé ne te coûte rien : tu reprends tes tuiles et tu réessaies.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Chaque mot formé rapporte la somme de ses lettres.',
+                'Les cases de prime ne comptent que pour les tuiles que tu viens de poser.',
+                'Poser tes sept tuiles d’un coup rapporte 50 points de plus.',
+            ],
+        },
+        {
+            titre: 'Finir la partie',
+            points: [
+                'La partie s’arrête quand un joueur vide son chevalet alors que le sac est vide : il gagne la valeur des tuiles des autres, qui la perdent.',
+                'Elle s’arrête aussi quand tout le monde a passé ou échangé deux fois de suite : chacun perd alors la valeur de ses tuiles.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Un petit mot sur une case « mot triple » vaut souvent plus qu’un long mot ailleurs.',
+                'Ajouter une lettre à un mot existant te fait marquer tout le mot.',
+            ],
+        },
+    ],
+    gribouillis: [
+        {
+            titre: 'Le but',
+            points: [
+                'Un joueur dessine un mot sur son cellulaire. Le dessin apparaît au téléviseur, trait par trait, et les autres doivent deviner ce que c’est.',
+                'On marque en devinant vite, et en dessinant assez bien pour être deviné.',
+            ],
+        },
+        {
+            titre: 'Quand tu dessines',
+            points: [
+                'Tu choisis ton mot parmi trois, en 20 secondes.',
+                'Tu as 80 secondes pour dessiner avec ton doigt : plusieurs couleurs, une gomme, trois épaisseurs, un bouton pour annuler et un pour tout effacer.',
+                'Ni lettres ni chiffres : seulement du dessin.',
+            ],
+        },
+        {
+            titre: 'Quand tu devines',
+            points: [
+                'Le téléviseur montre le dessin et la forme du mot : un tiret par lettre.',
+                'Écris ta réponse sur ton cellulaire, autant de fois que tu veux. Les accents et les majuscules ne comptent pas.',
+                'Les mauvaises réponses s’affichent pour tout le monde : elles peuvent mettre les autres sur la piste.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Le premier à trouver marque 100 points, le deuxième 80, le troisième 60, puis 40 pour tous les suivants.',
+                'Le dessinateur marque 30 points par joueur qui a trouvé.',
+                'Chacun dessine à son tour : deux fois par partie jusqu’à quatre joueurs, une fois au-delà.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Dessine d’abord l’idée générale, puis les détails : les autres devinent pendant que tu dessines.',
+                'Une flèche pour montrer la partie importante du dessin aide beaucoup.',
+            ],
+        },
+    ],
+    'fil-rouge': [
+        {
+            titre: 'Le but',
+            points: [
+                'Deux équipes, Corail et Azur. Vingt-cinq mots sont affichés. Certains appartiennent à ton équipe, mais seul ton guide sait lesquels.',
+                'Le guide fait deviner les mots de son équipe avec des indices d’un seul mot. La première équipe à trouver tous ses mots gagne.',
+            ],
+        },
+        {
+            titre: 'Avant de commencer',
+            points: [
+                'Les joueurs sont répartis au hasard en deux équipes, avec un guide chacune. L’hôte peut remélanger.',
+                'Les deux guides voient la clé secrète sur leur cellulaire : 9 mots pour l’équipe qui commence, 8 pour l’autre, 7 mots neutres et 1 piège.',
+            ],
+        },
+        {
+            titre: 'Le tour du guide',
+            points: [
+                'Le guide donne un indice : un seul mot, et un nombre. Le nombre dit combien de mots de la grille cet indice relie.',
+                'Exemple : « océan, 2 » pour faire trouver « baleine » et « vague ».',
+                'L’indice ne peut pas être un mot de la grille, ni en contenir un.',
+                'Le guide ne dit rien d’autre : ni geste, ni grimace.',
+            ],
+        },
+        {
+            titre: 'Le tour des coéquipiers',
+            points: [
+                'Ils se concertent à voix haute, puis désignent un mot sur leur cellulaire.',
+                'Si c’est un mot de leur équipe, ils peuvent continuer, jusqu’à un essai de plus que le nombre annoncé.',
+                'Si c’est un mot neutre, leur tour s’arrête.',
+                'Si c’est un mot de l’autre équipe, leur tour s’arrête et le mot compte pour l’adversaire.',
+                'Si c’est le piège, leur équipe perd la partie sur-le-champ.',
+                'Après au moins un essai, ils peuvent choisir de s’arrêter.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Guide : avant de donner ton indice, vérifie qu’il ne mène pas au piège.',
+                'Un indice sûr pour deux mots vaut mieux qu’un indice risqué pour quatre.',
+            ],
+        },
+    ],
+    'entre-deux': [
+        {
+            titre: 'Le but',
+            points: [
+                'Deux équipes. À chaque manche, une échelle entre deux extrêmes s’affiche, par exemple « Froid — Chaud », avec une cible cachée quelque part dessus.',
+                'Un joueur, le médium, voit la cible et donne un indice. Son équipe doit placer un curseur le plus près possible de la cible.',
+                'La première équipe à 10 points gagne.',
+            ],
+        },
+        {
+            titre: 'Une manche, pas à pas',
+            points: [
+                'Le médium voit la cible sur son cellulaire. Il écrit un indice libre qui évoque cet endroit de l’échelle.',
+                'Exemple : sur « Froid — Chaud », une cible un peu à droite du milieu pourrait donner « un bain tiède ».',
+                'Ses coéquipiers discutent, déplacent le curseur commun, puis valident.',
+                'L’autre équipe parie ensuite : la vraie cible est-elle plus à gauche ou plus à droite du curseur ?',
+                'La cible est révélée.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Curseur à 2 crans ou moins de la cible : 4 points. À 7 crans ou moins : 3 points. À 12 ou moins : 2 points. Au-delà : rien.',
+                'L’autre équipe marque 1 point si son pari est bon, sauf quand l’équipe au curseur marque 4 points.',
+                'Rattrapage : une équipe qui marque 4 points mais reste derrière rejoue aussitôt.',
+            ],
+        },
+        {
+            titre: 'Le temps',
+            points: [
+                '2 minutes pour l’indice, 2 minutes pour placer le curseur, 30 secondes pour le pari.',
+                'Le rôle de médium tourne dans chaque équipe.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Médium : pense à ce que ton équipe connaît, pas à ce qui est vrai en général.',
+                'Équipe : demandez-vous « où mettrait-il cet indice ? », pas « où est-ce vraiment ? ».',
+            ],
+        },
+    ],
+    nuancier: [
+        {
+            titre: 'Le but',
+            points: [
+                'Un grand tableau de 480 nuances de couleurs. Un joueur doit en faire deviner une précise avec seulement un mot, puis deux.',
+                'Les autres posent des pions sur le tableau : plus un pion est près de la bonne nuance, plus il rapporte.',
+            ],
+        },
+        {
+            titre: 'Quand tu donnes les indices',
+            points: [
+                'Tu reçois quatre nuances au hasard et tu en choisis une.',
+                'Premier indice : un seul mot, en 90 secondes. Exemple : « menthe » ou « brique ».',
+                'Les noms de couleurs sont interdits : pas de « bleu », « rouge » ou « turquoise ». C’est la tablée qui y veille.',
+                'Après les premiers pions, tu peux préciser en deux mots au plus, ou passer.',
+            ],
+        },
+        {
+            titre: 'Quand tu devines',
+            points: [
+                'Après le premier indice, pose un pion sur la case du tableau que tu crois être la bonne. Deux pions ne peuvent pas partager une case.',
+                'Si le donneur précise, tu poses un second pion.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Un pion pile sur la nuance : 3 points. Sur une case voisine, diagonales comprises : 2 points. À deux cases : 1 point.',
+                'Le donneur marque 1 point par pion posé sur la nuance ou juste à côté.',
+                'Chacun donne les indices à son tour. Le plus de points à la fin gagne.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Pense à des objets que tout le monde voit de la même couleur : une tomate, un jean, du sable.',
+                'Ton second indice sert à corriger : « plus pâle », « presque gris ».',
+            ],
+        },
+    ],
+    'nuit-au-village': [
+        {
+            titre: 'Le but',
+            points: [
+                'Un jeu de rôles cachés. Quelques joueurs sont des loups-garous, les autres sont des villageois.',
+                'Chaque nuit, les loups dévorent un villageois. Chaque jour, tout le village débat et élimine un suspect par vote.',
+                'Le village gagne si tous les loups-garous sont éliminés. Les loups gagnent dès qu’ils sont au moins aussi nombreux que les autres.',
+            ],
+        },
+        {
+            titre: 'Les rôles',
+            points: [
+                'Ton rôle s’affiche sur ton cellulaire. Ne le montre à personne.',
+                'Loup-garou : la nuit, tu choisis une proie avec les autres loups. Le jour, tu fais semblant d’être un villageois.',
+                'Voyante : chaque nuit, tu découvres le vrai rôle d’un joueur.',
+                'Sorcière (à partir de 6 joueurs) : tu apprends qui est attaqué. Tu as une potion pour le sauver et une potion pour tuer quelqu’un, une seule fois chacune dans la partie.',
+                'Chasseur (à partir de 7 joueurs) : si tu meurs, tu désignes un joueur qui meurt avec toi.',
+                'Villageois : pas de pouvoir, mais ta voix compte au vote.',
+            ],
+        },
+        {
+            titre: 'La nuit',
+            points: [
+                'Le téléviseur fait le narrateur. Chaque rôle agit à son tour, en secret, sur son cellulaire.',
+                'Les autres attendent : regarde ton écran pour ne rien trahir.',
+            ],
+        },
+        {
+            titre: 'Le jour',
+            points: [
+                'Le téléviseur annonce les morts de la nuit et leur rôle.',
+                'Tout le monde débat à voix haute, pendant 3 minutes au plus. Les loups mentent, la voyante hésite à se dévoiler.',
+                'Chaque joueur vivant vote ensuite contre un autre joueur. Le plus désigné est éliminé et son rôle est révélé. En cas d’égalité, personne ne meurt.',
+                'Les morts ne parlent plus et ne votent plus.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Villageois : observe qui accuse qui, et qui change d’avis au dernier moment.',
+                'Loup : ne défends pas trop un autre loup, ça se voit.',
+                'Voyante : si tu te dévoiles trop tôt, tu seras la prochaine proie.',
+            ],
+        },
+    ],
+    'songe-creux': [
+        {
+            titre: 'Le but',
+            points: [
+                'Chacun a en main des images étranges, comme sorties d’un rêve. À chaque tour, un joueur est le conteur.',
+                'Le conteur donne un titre à l’une de ses images. Les autres doivent retrouver cette image parmi d’autres.',
+                'L’astuce : le titre ne doit être ni trop évident, ni trop obscur.',
+            ],
+        },
+        {
+            titre: 'Un tour, pas à pas',
+            points: [
+                'Le conteur choisit une de ses six images et lui donne un titre : un mot, une phrase, une chanson, ce qu’il veut.',
+                'Chaque autre joueur choisit dans sa main l’image qui va le mieux avec ce titre, pour brouiller les pistes.',
+                'Toutes ces images sont mélangées et montrées au téléviseur.',
+                'Chacun, sauf le conteur, vote sur son cellulaire pour l’image qu’il croit être celle du conteur. On ne peut pas voter pour la sienne.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Si tout le monde trouve l’image du conteur, ou si personne ne la trouve : le conteur ne marque rien et les autres marquent 2 points.',
+                'Sinon, le conteur et ceux qui ont trouvé marquent 3 points.',
+                'En plus, chaque joueur marque 1 point par vote reçu sur son image, jusqu’à 3.',
+                'Chacun repioche une image. La partie s’arrête quand un joueur atteint 30 points, ou quand il ne reste plus assez d’images.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Conteur : vise un titre que la moitié des joueurs comprendra.',
+                'Une blague entre amis ou un souvenir commun fait un excellent titre : seuls certains le saisiront.',
+            ],
+        },
+    ],
+    'geo-flair': [
+        {
+            titre: 'Le but',
+            points: [
+                'Reconnaître où l’on se trouve dans le monde, puis planter son épingle sur une carte, le plus près possible du bon endroit.',
+                'On joue cinq manches. Plus ton épingle est près, plus tu marques.',
+            ],
+        },
+        {
+            titre: 'Une manche, pas à pas',
+            points: [
+                'Un lieu s’affiche : une vue de la rue que tu peux explorer, ou une photo.',
+                'Sur ton cellulaire, glisse le doigt pour regarder autour de toi, et touche les flèches au sol pour avancer.',
+                'Cherche des indices : la langue des panneaux, le côté de la route où roulent les voitures, la végétation, l’architecture, les plaques des voitures.',
+                'Quand tu as une idée, touche « Placer mon épingle » : une carte du monde apparaît.',
+                'Touche la carte à l’endroit voulu. Chaque touche rapproche la vue, pour être plus précis.',
+                'Touche « C’est ici » pour valider. Tu ne peux plus changer ensuite.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'La distance se mesure en ligne droite entre ton épingle et le vrai lieu.',
+                'Une réponse parfaite vaut 5000 points. Les points fondent avec la distance : environ 1840 points à 2000 km, presque rien au-delà de 10 000 km.',
+                'Pas de réponse avant la fin du temps : pas de point.',
+                'À la fin de la manche, le téléviseur montre le lieu et les épingles de tout le monde.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Trouve d’abord le continent, puis le pays : même une épingle approximative rapporte.',
+                'Une réponse imprécise vaut mieux que pas de réponse : surveille le temps.',
+            ],
+        },
+    ],
+    courtepointe: [
+        {
+            titre: 'Le but',
+            points: [
+                'Chacun construit son domaine autour de son château, en y ajoutant des dominos de terrains.',
+                'À la fin, les grands territoires d’un même terrain rapportent des points, à condition de contenir des couronnes.',
+            ],
+        },
+        {
+            titre: 'Le matériel',
+            points: [
+                'Un domino est fait de deux carrés. Chaque carré montre un terrain : champ, forêt, lac, pré, marais ou mine.',
+                'Certains carrés portent une ou plusieurs couronnes.',
+                'Chaque domino a un numéro : les petits numéros sont modestes, les grands sont riches en couronnes.',
+                'Ton domaine tient dans un carré de cinq cases sur cinq, château compris.',
+            ],
+        },
+        {
+            titre: 'Une manche, pas à pas',
+            points: [
+                'Des dominos sont tirés et rangés du plus petit numéro au plus grand.',
+                'Chacun à son tour réserve un domino de cette ligne.',
+                'Au tour suivant, on joue dans l’ordre des dominos réservés : celui qui a pris le plus petit numéro joue en premier.',
+                'À ton tour, tu poses le domino que tu avais réservé, puis tu en réserves un dans la nouvelle ligne.',
+                'C’est le dilemme du jeu : un beau domino te fait choisir plus tard au tour suivant.',
+            ],
+        },
+        {
+            titre: 'Poser un domino',
+            points: [
+                'Un domino se pose à côté du château, ou de façon qu’un de ses carrés touche par un côté un carré du même terrain.',
+                'Ton domaine ne peut jamais dépasser cinq cases sur cinq.',
+                'Un domino qui ne rentre nulle part est défaussé : il est perdu.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Un territoire, c’est un groupe de carrés du même terrain qui se touchent par un côté.',
+                'Chaque territoire vaut sa taille multipliée par son nombre de couronnes.',
+                'Exemple : une forêt de 5 carrés avec 2 couronnes vaut 10 points. Sans couronne, elle ne vaut rien.',
+                'Le plus de points gagne. Les points s’affichent en continu.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Regroupe les mêmes terrains, et cherche les couronnes pour tes plus grands territoires.',
+                'Pense à la forme de ton carré dès le début : un château dans un coin laisse moins de possibilités.',
+            ],
+        },
+    ],
+    'panique-au-chalet': [
+        {
+            titre: 'Le but',
+            points: [
+                'Un drame a eu lieu au chalet. Il faut découvrir trois choses : qui est le coupable, avec quel objet, et dans quelle pièce.',
+                'Le premier à porter la bonne accusation gagne.',
+            ],
+        },
+        {
+            titre: 'Le principe',
+            points: [
+                'Il y a 6 suspects, 6 objets et 9 pièces, chacun sur une carte.',
+                'Au début, une carte suspect, une carte objet et une carte pièce sont mises de côté, sans que personne les voie : c’est la solution.',
+                'Toutes les autres cartes sont distribuées aux joueurs. Une carte que tu as en main ne peut donc pas faire partie de la solution.',
+                'Tout le jeu consiste à découvrir quelles cartes ont les autres, pour trouver par élimination les trois cartes manquantes.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Lance les dés sur ton cellulaire.',
+                'Choisis une pièce. Si elle est assez proche, tu y entres. Sinon, tu t’en approches du nombre de cases obtenu.',
+                'Deux passages secrets relient des pièces d’angle : cuisine et cellier, véranda et atelier. Les emprunter remplace le lancer.',
+                'Tu ne peux pas rentrer dans la pièce d’où tu viens de sortir.',
+            ],
+        },
+        {
+            titre: 'L’hypothèse',
+            points: [
+                'Quand tu entres dans une pièce, tu formules une hypothèse : un suspect et un objet, dans cette pièce.',
+                'Le joueur suivant regarde sa main. S’il a une de ces trois cartes, il doit t’en montrer une, à toi seul.',
+                'S’il n’en a aucune, c’est au joueur d’après, et ainsi de suite.',
+                'Tout le monde voit qui a montré une carte, ou que personne n’a pu, mais pas quelle carte.',
+                'Si personne ne peut contredire ton hypothèse, tu tiens peut-être la solution… ou tu as les cartes toi-même.',
+            ],
+        },
+        {
+            titre: 'Le carnet',
+            points: [
+                'Ton cellulaire tient un carnet : tes cartes, celles qu’on t’a montrées, et celles que tu écartes toi-même.',
+                'Note aussi dans ta tête ce que les autres demandent, et qui leur répond.',
+            ],
+        },
+        {
+            titre: 'L’accusation',
+            points: [
+                'Au début ou à la fin de ton tour, tu peux accuser : un suspect, un objet et une pièce.',
+                'Si tu as raison, tu gagnes.',
+                'Si tu as tort, tu es éliminé : tu ne joues plus, mais tu continues de montrer tes cartes aux autres.',
+                'N’accuse que lorsque tu es sûr.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Mets dans tes hypothèses une carte que tu as en main : tu sauras mieux ce que les autres cachent.',
+                'Une hypothèse que personne ne contredit est une information énorme, pour toi comme pour les autres.',
+            ],
+        },
+    ],
+    'magnats-du-quartier': [
+        {
+            titre: 'Le but',
+            points: [
+                'Devenir le joueur le plus riche du quartier, et ruiner tous les autres.',
+                'On achète des rues, on y bâtit, et on fait payer un loyer à ceux qui s’y arrêtent. Le dernier joueur qui n’a pas fait faillite gagne.',
+            ],
+        },
+        {
+            titre: 'Le plateau',
+            points: [
+                'Quarante cases en boucle. Chacun commence avec 1500 et reçoit 200 chaque fois qu’il repasse par le Départ.',
+                '22 rues, réparties en 8 groupes de couleur. 4 stations et 2 services, qui s’achètent aussi.',
+                'Des cases Coup du sort et Cagnotte font tirer une carte : un gain, une dépense, un déplacement, parfois la prison.',
+                'Deux cases de taxe, une case Prison, une case qui y envoie, et une case de repos.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Lance les deux dés et avance d’autant.',
+                'Un double te fait rejouer. Trois doubles de suite t’envoient en prison.',
+                'Ce qui se passe ensuite dépend de la case où tu t’arrêtes.',
+            ],
+        },
+        {
+            titre: 'Acheter',
+            points: [
+                'Si tu t’arrêtes sur une rue, une station ou un service libre, tu peux l’acheter à son prix.',
+                'Si tu ne l’achètes pas, il part aux enchères : chacun, à son tour, mise plus haut ou passe. Le dernier enchérisseur l’emporte, même pour presque rien.',
+            ],
+        },
+        {
+            titre: 'Payer un loyer',
+            points: [
+                'Si tu t’arrêtes chez un autre joueur, tu lui paies un loyer.',
+                'Une rue nue rapporte peu. Si son propriétaire a toutes les rues du groupe, le loyer est doublé.',
+                'Avec des maisons, puis un hôtel, le loyer devient énorme.',
+                'Une station rapporte 25, 50, 100 ou 200 selon le nombre de stations de son propriétaire.',
+                'Un service rapporte 4 fois tes dés, ou 10 fois si son propriétaire a les deux.',
+            ],
+        },
+        {
+            titre: 'Bâtir',
+            points: [
+                'Quand tu possèdes toutes les rues d’un groupe de couleur, tu peux y bâtir des maisons.',
+                'Il faut bâtir également : pas de deuxième maison sur une rue tant que les autres rues du groupe n’en ont pas une.',
+                'Après quatre maisons, la cinquième construction est un hôtel.',
+                'Tu peux bâtir à tout moment, même hors de ton tour.',
+            ],
+        },
+        {
+            titre: 'Manquer d’argent',
+            points: [
+                'Si tu ne peux pas payer, tu dois trouver l’argent : démolir des maisons (à moitié prix) ou hypothéquer des biens.',
+                'Hypothéquer te rapporte la moitié du prix d’achat, mais le bien ne rapporte plus de loyer. Lever l’hypothèque coûte 10 % de plus.',
+                'Si tu ne peux vraiment pas payer, tu fais faillite : tes biens vont à celui que tu devais payer, ou aux enchères si c’est la banque.',
+            ],
+        },
+        {
+            titre: 'La prison et les échanges',
+            points: [
+                'En prison, tu peux payer 50, utiliser un laissez-passer, ou tenter un double. Au troisième échec, tu paies 50 et tu sors.',
+                'En prison, tu touches quand même tes loyers.',
+                'À ton tour, tu peux proposer un échange à un autre joueur : des biens et de l’argent, dans un sens ou l’autre. Il accepte ou refuse.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Achète presque tout au début : les rues ne rapportent qu’à ceux qui les ont.',
+                'Un groupe complet avec trois maisons par rue est la meilleure affaire du jeu.',
+                'Les échanges font gagner : cède une rue pour compléter ton groupe.',
+            ],
+        },
+    ],
+    havre: [
+        {
+            titre: 'Le but',
+            points: [
+                'Chacun colonise une île. On récolte des ressources, on bâtit des routes, des colonies et des villes.',
+                'Le premier joueur à atteindre 10 points gagne.',
+            ],
+        },
+        {
+            titre: 'L’île',
+            points: [
+                'L’île est faite de 19 terrains en forme d’hexagone. Chaque terrain produit une ressource : la forêt donne du bois, la carrière de l’argile, le pré de la laine, le champ du blé, la mine du minerai. Le désert ne donne rien.',
+                'Chaque terrain porte un numéro, de 2 à 12. Les numéros en rouge, 6 et 8, sortent le plus souvent aux dés.',
+                'On bâtit sur les intersections, là où les terrains se touchent, et sur les chemins entre deux intersections.',
+            ],
+        },
+        {
+            titre: 'La fondation',
+            points: [
+                'Avant de commencer, chacun pose une colonie et une route, à tour de rôle.',
+                'Puis chacun en pose une seconde, dans l’ordre inverse. Cette seconde colonie rapporte tout de suite une ressource par terrain voisin.',
+                'Sur ton cellulaire, touche un rond blanc pour la colonie, puis un chemin blanc pour la route.',
+                'Deux colonies ne peuvent jamais être voisines : il faut au moins deux chemins entre elles.',
+            ],
+        },
+        {
+            titre: 'À ton tour',
+            points: [
+                'Lance les deux dés. Tous les terrains qui portent ce numéro produisent, pour tous les joueurs.',
+                'Chaque colonie au bord d’un terrain qui produit rapporte 1 ressource à son propriétaire, chaque ville 2.',
+                'Ensuite, tu peux commercer et bâtir, autant que tu veux, dans l’ordre que tu veux.',
+                'Quand tu as fini, touche « Finir mon tour ».',
+            ],
+        },
+        {
+            titre: 'Bâtir',
+            points: [
+                'Une route coûte 1 bois et 1 argile. Elle doit toucher une de tes routes ou de tes colonies.',
+                'Une colonie coûte 1 bois, 1 argile, 1 laine et 1 blé. Elle se pose au bout d’une de tes routes, à deux chemins des autres. Elle vaut 1 point.',
+                'Une ville coûte 2 blé et 3 minerai. Elle remplace une de tes colonies, vaut 2 points et produit le double.',
+                'Une carte de progrès coûte 1 laine, 1 blé et 1 minerai.',
+            ],
+        },
+        {
+            titre: 'Commercer',
+            points: [
+                'Avec la banque : 4 ressources identiques contre 1 de ton choix.',
+                'Une colonie sur un port améliore ce taux : 3 contre 1, ou 2 contre 1 pour une ressource précise.',
+                'Avec les autres : fais une offre à tous. Chacun accepte, refuse ou te fait une contre-offre, et tu choisis avec qui conclure.',
+            ],
+        },
+        {
+            titre: 'Le 7 et le goéland',
+            points: [
+                'Quand les dés font 7, aucun terrain ne produit.',
+                'Tous les joueurs qui ont plus de 7 cartes en défaussent la moitié.',
+                'Puis tu déplaces le goéland sur le terrain de ton choix : ce terrain ne produit plus tant qu’il y reste.',
+                'Tu chipes une carte au hasard à un joueur qui a une colonie ou une ville au bord de ce terrain.',
+            ],
+        },
+        {
+            titre: 'Les cartes de progrès',
+            points: [
+                'Garde-côte : déplace le goéland, comme pour un 7, sans la défausse.',
+                'Merveille : vaut 1 point, gardé secret jusqu’à la fin.',
+                'Chantier : pose 2 routes gratuites. Trouvaille : prends 2 ressources à la banque.',
+                'Monopole : nomme une ressource, tous les autres te donnent toutes les leurs.',
+                'Une seule carte par tour, et jamais celle que tu viens d’acheter.',
+            ],
+        },
+        {
+            titre: 'Les points',
+            points: [
+                'Colonie : 1 point. Ville : 2 points. Merveille : 1 point.',
+                'Plus longue route : 2 points à celui qui a le plus long tracé continu, d’au moins 5 chemins.',
+                'Plus grande garde : 2 points à celui qui a joué le plus de garde-côtes, au moins 3.',
+                'Ces deux bonus changent de mains quand quelqu’un fait mieux.',
+            ],
+        },
+        {
+            titre: 'Conseils pour débuter',
+            points: [
+                'Pose tes premières colonies près des numéros 6 et 8, et sur des ressources variées.',
+                'Le bois et l’argile comptent au début, pour les routes et les colonies. Le blé et le minerai comptent ensuite, pour les villes.',
+                'Ne garde pas plus de 7 cartes en main : un 7 t’en ferait perdre la moitié.',
+            ],
+        },
+    ],
+};
+
+export function reglesDe(jeu: string): Section[] {
+    return [
+        ...(REGLES[jeu] ?? []),
+        { titre: 'Les deux écrans', points: [ECRANS] },
+    ];
+}
