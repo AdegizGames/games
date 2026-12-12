@@ -330,7 +330,7 @@ Acheter, bâtir et ruiner les autres. 2 à 6 joueurs. Le plateau de 40 cases, le
 - Une dette peut tomber hors de son tour : la carte qui fait recevoir de chaque joueur met en dette celui qui ne peut pas payer sa part, et il peut y faire faillite au profit du joueur du tour, dont le tour continue ensuite.
 - Le service atteint par une carte se paie dix fois de nouveaux dés, lancés pour l'occasion, s'il appartient à un autre joueur.
 - Un bien hypothéqué qui change de mains, par échange ou par faillite, coûte tout de suite à celui qui le reçoit 10 % de l'hypothèque. Un échange que l'un des deux ne peut pas payer, intérêts compris, est refusé ; l'héritier d'un failli paie ce qu'il peut.
-- Écart assumé : celui qui reçoit un bien hypothéqué ne peut pas lever l'hypothèque aussitôt sans payer une seconde fois les 10 %.
+- Celui qui vient de recevoir un bien hypothéqué peut lever l'hypothèque sans second intérêt, pour la moitié du prix, jusqu'à la fin du tour en cours (`exemptes`) ; plus tard, la levée coûte de nouveau 10 % de plus.
 - Coup automatique : lancer, acheter si l'argent suffit (sinon enchères), passer aux enchères, refuser un échange, payer une dette en démolissant puis en hypothéquant (faillite en dernier recours), finir son tour.
 
 ## Havre

@@ -42,6 +42,7 @@ interface VuePublique {
     dette: { debiteur: string; montant: number } | null;
     offre: Offre | null;
     faillis: string[];
+    exemptes: number[];
     aVendre: number[];
     journal: Evenement[];
 }
@@ -787,7 +788,7 @@ export function ManetteMagnats({ salle, moi, envoyer }: PropsManette) {
                             },
                             {
                                 type: 'lever',
-                                texte: `Racheter (−${String(Math.round(prix * 0.55))})`,
+                                texte: `Racheter (−${String(Math.round(prix * (vue.exemptes.includes(indice) ? 0.5 : 0.55)))})`,
                             },
                         ].filter(({ type }) =>
                             prive[type as keyof VuePrivee].includes(indice),

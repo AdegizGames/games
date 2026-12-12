@@ -312,9 +312,9 @@ function Detail({
             data-portee
             role="dialog"
             aria-label={jeu.nom}
-            class="fixed inset-0 z-10 flex gap-[2.5rem] bg-ciel p-[2.5rem]"
+            class="fixed inset-0 z-10 flex gap-[2.5rem] overflow-hidden bg-ciel p-[2rem]"
         >
-            <div class="flex w-[44rem] shrink-0 flex-col gap-[1.5rem]">
+            <div class="flex min-h-0 w-[42rem] shrink-0 flex-col gap-[1.2rem] overflow-hidden">
                 <div
                     class={`relative aspect-video overflow-hidden rounded-[1.2rem] border-[0.15rem] border-encre ${FONDS[fiche.categorie] ?? ''}`}
                 >
@@ -351,14 +351,18 @@ function Detail({
                     ))}
                 </ol>
             </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-[1rem]">
-                <p class="text-xl text-ardoise">
-                    {categorie} · {joueurs} · environ {fiche.duree} min
-                </p>
-                <h2 class="font-titre text-6xl font-extrabold">{jeu.nom}</h2>
-                <p class="font-main text-4xl text-lien">{fiche.accroche}</p>
-                <p class="text-2xl">{fiche.description}</p>
-                <div class="mt-auto flex flex-col gap-[0.8rem]">
+            <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-[0.8rem]">
+                <div class="flex min-h-0 flex-1 flex-col gap-[0.8rem] overflow-hidden">
+                    <p class="text-xl text-ardoise">
+                        {categorie} · {joueurs} · environ {fiche.duree} min
+                    </p>
+                    <h2 class="font-titre text-5xl font-extrabold">
+                        {jeu.nom}
+                    </h2>
+                    <p class="font-main text-3xl text-lien">{fiche.accroche}</p>
+                    <p class="text-xl">{fiche.description}</p>
+                </div>
+                <div class="flex shrink-0 flex-col gap-[0.6rem]">
                     <p class="min-h-[1.8rem] text-xl text-ardoise">
                         {erreur ||
                             (possible
@@ -373,12 +377,12 @@ function Detail({
                     >
                         ▶ Jouer
                     </BoutonTele>
-                    <BoutonTele surClic={surFavori}>
-                        {favori
-                            ? '★ Retirer des favoris'
-                            : '☆ Mettre en favori'}
-                    </BoutonTele>
-                    <BoutonTele surClic={surFermeture}>← Retour</BoutonTele>
+                    <div class="grid grid-cols-2 gap-[0.6rem]">
+                        <BoutonTele surClic={surFavori}>
+                            {favori ? '★ Favori' : '☆ Mettre en favori'}
+                        </BoutonTele>
+                        <BoutonTele surClic={surFermeture}>← Retour</BoutonTele>
+                    </div>
                 </div>
             </div>
         </div>
