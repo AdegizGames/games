@@ -33,7 +33,19 @@
     }
 
     .tele {
-        font-size: calc(100vw / 80);
+        font-size: min(calc(100vw / 80), calc(100vh / 45));
+    }
+
+    @media (min-width: 64rem) and (min-height: 40rem) {
+        html:not(.tele) {
+            font-size: 125%;
+        }
+    }
+
+    @media (min-width: 100rem) and (min-height: 56rem) {
+        html:not(.tele) {
+            font-size: 150%;
+        }
     }
 
     .dark {
