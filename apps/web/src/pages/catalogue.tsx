@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORIES, FICHES, type Fiche } from '../jeux/catalogue';
+import { effet } from '../son';
 import type { JeuOffert } from '../temps-reel';
 import { type ModeRegles, ReglesTele, VideoTele } from './regles';
 
@@ -67,6 +68,9 @@ function deplacer(direction: Direction): void {
             meilleur = candidat;
             record = score;
         }
+    }
+    if (meilleur) {
+        effet('nav');
     }
     viser(meilleur);
 }
@@ -186,7 +190,10 @@ function Vignette({
             type="button"
             data-nav
             data-jeu={jeu.id}
-            onClick={surChoix}
+            onClick={() => {
+                effet('clic');
+                surChoix();
+            }}
             class={`relative aspect-video w-[14rem] shrink-0 overflow-hidden rounded-[0.9rem] border-[0.15rem] border-encre text-left transition-transform focus:scale-105 ${FONDS[fiche.categorie] ?? ''} ${ANNEAU}`}
         >
             <img
@@ -231,6 +238,7 @@ function BoutonTele({
             aria-disabled={inactif}
             onClick={() => {
                 if (!inactif) {
+                    effet('clic');
                     surClic();
                 }
             }}

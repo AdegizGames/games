@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
+import { useVibrationAMonTour } from '../son';
 import { useSalle } from '../temps-reel';
 import { ReglesCellulaire } from './regles';
 import {
@@ -24,6 +25,10 @@ export function Manette({ profil }: { profil: Profil }) {
     );
     const [pseudo, setPseudo] = useState(profil.pseudo);
     useEcranAllume(salle !== null);
+    useVibrationAMonTour(
+        salle?.partie?.attendus.includes(moi?.id ?? '') === true &&
+            salle.partie.classement === null,
+    );
 
     const moiJoueur = salle?.joueurs.find((joueur) => joueur.id === moi?.id);
     const pseudoServeur = moiJoueur?.pseudo;
