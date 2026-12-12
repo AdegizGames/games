@@ -27,6 +27,7 @@ export function nomDeValeur(valeur: number, pluriel: boolean): string {
 }
 
 const TAILLES = {
+    mini: 'h-12 w-full text-base rounded-md',
     petite: 'h-16 w-11 text-lg rounded-lg',
     moyenne: 'h-24 w-16 text-2xl rounded-xl',
     grande: 'h-44 w-32 text-6xl rounded-2xl',

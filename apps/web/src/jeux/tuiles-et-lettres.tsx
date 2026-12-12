@@ -96,7 +96,7 @@ function Plateau({
         : 'aspect-square text-[0.7rem]';
     return (
         <div
-            class={`grid gap-px ${grand ? '' : 'w-full max-w-[50dvh] self-center'}`}
+            class={`grid gap-px ${grand ? '' : 'w-full max-w-[calc(100dvh-18.5rem)] self-center'}`}
             style={{ gridTemplateColumns: 'repeat(15, minmax(0, 1fr))' }}
         >
             {vue.plateau.map((posee, position) => {
@@ -324,7 +324,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     if (monTour) {
         consigne = echange
             ? 'Touche les tuiles à remettre dans le sac.'
-            : 'À toi : glisse tes tuiles sur le plateau.';
+            : 'À toi : glisse tes tuiles.';
     }
 
     return (
@@ -341,7 +341,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                 {...(monTour && !echange ? { surCase: toucherCase } : {})}
             />
             {caseDuJoker !== null && (
-                <div class="flex flex-col gap-2">
+                <div class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border-2 border-encre bg-surface p-3 shadow-petite">
                     <p class="text-sm font-semibold">
                         Quelle lettre pour le joker ?
                     </p>
@@ -361,7 +361,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     </div>
                 </div>
             )}
-            <div class="flex flex-wrap justify-center gap-1.5">
+            <div class="flex min-h-11 justify-center gap-1">
                 {libres.map((tuile) => {
                     const active =
                         tuile.id === choisie ||
@@ -424,7 +424,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                                 depart.current = null;
                                 setGlisse(null);
                             }}
-                            class={`relative flex h-11 w-[2.4rem] touch-none items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
+                            class={`relative flex h-11 min-w-0 max-w-[2.4rem] flex-1 touch-none items-center justify-center rounded-lg border-2 border-[#0f2240] font-titre text-xl font-extrabold text-[#0f2240] transition ${active ? '-translate-y-2 bg-[#6ee7c5]' : 'bg-[#fff7e0]'}`}
                         >
                             {tuile.lettre === JOKER ? '★' : tuile.lettre}
                             <span class="absolute right-0.5 bottom-0 text-[0.6rem] font-normal">
@@ -435,7 +435,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                 })}
             </div>
             {monTour && !echange && (
-                <div class="flex flex-col gap-2">
+                <div class="grid grid-cols-[1.4fr_1fr_1fr_1fr] gap-1.5 [&_button]:w-full [&_button]:px-0.5 [&_button]:text-xs">
                     <Bouton
                         desactive={poses.length === 0}
                         surClic={() => {
@@ -449,9 +449,9 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                             });
                         }}
                     >
-                        Jouer ce coup
+                        Jouer
                     </Bouton>
-                    <div class="grid grid-cols-3 gap-2 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm">
+                    <div class="contents">
                         <Bouton
                             variante="discret"
                             desactive={poses.length === 0}
@@ -505,7 +505,9 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     </Bouton>
                 </div>
             )}
-            <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            {!monTour && (
+                <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            )}
             {glisse && (
                 <span
                     class="pointer-events-none fixed z-50 flex h-12 w-11 items-center justify-center rounded-lg border-2 border-[#0f2240] bg-[#6ee7c5] font-titre text-2xl font-extrabold text-[#0f2240] shadow-petite"

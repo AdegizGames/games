@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, useSecondes } from './commun';
 
 interface MotJuge {
@@ -146,7 +146,7 @@ function GrilleTactile({
                     : (retour?.texte ?? '')}
             </p>
             <div
-                class={`grid w-full max-w-[19rem] touch-none select-none ${cote === 5 ? 'grid-cols-5 gap-1.5' : 'grid-cols-4 gap-2'}`}
+                class={`grid w-full max-w-[min(19rem,calc(100dvh-17rem))] touch-none select-none ${cote === 5 ? 'grid-cols-5 gap-1.5' : 'grid-cols-4 gap-2'}`}
                 onPointerDown={(evenement) => {
                     evenement.preventDefault();
                     setChemin([]);
@@ -284,7 +284,6 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
     const { mots } = salle.partie.privee as VuePrivee;
     const secondes = useSecondes(salle.partie);
-    const [mot, setMot] = useState('');
     const id = moi.id ?? '';
     const pret = vue.prets.includes(id);
     const nombre = mots.length;
@@ -297,9 +296,6 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
     );
     useEffect(() => {
         const avant = vus.current;
-        if (nombre !== avant.nombre || vue.manche !== avant.manche) {
-            setMot('');
-        }
         const rang = refus?.rang ?? 0;
         vus.current = { nombre, rang, manche: vue.manche };
         if (vue.manche !== avant.manche) {
@@ -344,75 +340,59 @@ export function ManetteSecoue({ salle, moi, envoyer, refus }: PropsManette) {
         coup({ type: 'proposer', mot: essai });
     };
 
+    const enRecherche = vue.phase === 'recherche' && !pret;
     return (
         <Cadre>
-            <p class="text-sm text-ardoise">
-                Manche {vue.manche} de {vue.manches} · {vue.points[id] ?? 0}{' '}
-                point{(vue.points[id] ?? 0) > 1 ? 's' : ''}
-                {vue.phase === 'recherche' &&
-                    ` · cette manche : ${String(provisoire)}`}
-                {vue.phase === 'recherche' &&
-                    secondes !== null &&
-                    ` · ${String(secondes)} s`}
-            </p>
-            {vue.phase === 'recherche' && !pret ? (
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-sm text-ardoise">
+                    Manche {vue.manche}/{vue.manches} · {vue.points[id] ?? 0} pt
+                    {(vue.points[id] ?? 0) > 1 ? 's' : ''}
+                    {vue.phase === 'recherche' && ` · +${String(provisoire)}`}
+                    {vue.phase === 'recherche' &&
+                        secondes !== null &&
+                        ` · ${String(secondes)} s`}
+                </p>
+                {enRecherche && (
+                    <button
+                        type="button"
+                        class="min-h-9 shrink-0 rounded-full border-2 border-encre px-3 text-xs font-semibold"
+                        onClick={() => {
+                            coup({ type: 'terminer' });
+                        }}
+                    >
+                        J'ai fini
+                    </button>
+                )}
+            </div>
+            {enRecherche && (
                 <GrilleTactile
                     lettres={vue.grille}
                     surMot={proposer}
                     retour={retour}
                 />
-            ) : (
-                <div class="flex justify-center">
-                    <Grille lettres={vue.grille} grande={false} />
-                </div>
-            )}
-            {vue.phase === 'recherche' && !pret && (
-                <>
-                    <form
-                        class="flex flex-col gap-2"
-                        onSubmit={(evenement) => {
-                            evenement.preventDefault();
-                            proposer(mot);
-                        }}
-                    >
-                        <Champ
-                            etiquette="Glisse sur la grille, ou écris le mot ici"
-                            nom="mot"
-                            type="text"
-                            valeur={mot}
-                            surSaisie={setMot}
-                            autoComplete="off"
-                            maxLength={18}
-                        />
-                        <Bouton type="submit">Proposer</Bouton>
-                    </form>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            coup({ type: 'terminer' });
-                        }}
-                    >
-                        J'ai fini
-                    </Bouton>
-                </>
             )}
             {vue.phase === 'recherche' && pret && (
                 <p class="font-semibold">On attend les autres.</p>
             )}
             {vue.mots ? (
-                <p class="text-lg">
+                <p class="max-h-[45dvh] overflow-y-auto text-base">
                     <ListeDeMots mots={vue.mots[id] ?? []} />
                 </p>
             ) : (
-                <p class="flex flex-wrap gap-x-3 gap-y-1 text-lg">
-                    {mots.map((trouve) => (
+                <p class="flex h-12 flex-wrap content-start gap-x-3 overflow-hidden text-base leading-6">
+                    {mots.length === 0 && enRecherche && (
+                        <span class="text-sm text-ardoise">
+                            Glisse ton doigt de lettre en lettre.
+                        </span>
+                    )}
+                    {[...mots].reverse().map((trouve) => (
                         <span key={trouve}>{trouve}</span>
                     ))}
                 </p>
             )}
             {vue.phase === 'resultats' && (
                 <>
-                    <p class="font-semibold">
+                    <p class="text-sm font-semibold">
                         Tu gagnes {vue.gains[id] ?? 0} point
                         {(vue.gains[id] ?? 0) > 1 ? 's' : ''}. Les mots barrés
                         ont été trouvés par plusieurs joueurs.

@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 
 type Indice = 'place' | 'present' | 'absent';
@@ -40,10 +40,11 @@ const FONDS: Record<Indice, string> = {
 const CASES = {
     mini: 'h-5 w-5 rounded-sm',
     moyenne: 'h-7 w-7 rounded-md',
-    pleine: 'h-11 w-11 rounded-lg text-xl font-extrabold',
+    grande: 'h-10 w-10 rounded-md',
+    pleine: 'rounded-lg text-xl font-extrabold',
 };
 
-const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const RANGEES = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 const FORCE: Record<Indice, number> = { absent: 1, present: 2, place: 3 };
 
 function Grille({
@@ -51,25 +52,34 @@ function Grille({
     longueur,
     essaisMax,
     taille,
+    reserve = 0,
 }: {
     lignes: { indices: Indice[]; mot?: string }[];
     longueur: number;
     essaisMax: number;
     taille: keyof typeof CASES;
+    reserve?: number;
 }) {
-    const serre = taille !== 'pleine';
+    const cote =
+        taille === 'pleine'
+            ? `min(2.75rem, calc((100dvh - ${String(reserve)}rem) / ${String(essaisMax)} - 0.25rem), calc((100vw - 3rem) / ${String(longueur)} - 0.25rem))`
+            : undefined;
     return (
-        <div class={`flex flex-col ${serre ? 'gap-1' : 'gap-2'}`}>
+        <div class="flex flex-col gap-1">
             {Array.from({ length: essaisMax }, (_, rang) => (
-                <div key={rang} class={`flex ${serre ? 'gap-1' : 'gap-2'}`}>
+                <div key={rang} class="flex gap-1">
                     {Array.from({ length: longueur }, (_vide, colonne) => {
                         const indice = lignes[rang]?.indices[colonne];
+                        const lettre = lignes[rang]?.mot?.[colonne] ?? '';
                         return (
                             <span
                                 key={colonne}
-                                class={`flex items-center justify-center font-titre ${CASES[taille]} ${indice ? FONDS[indice] : 'border-2 border-brume'}`}
+                                style={
+                                    cote ? { width: cote, height: cote } : {}
+                                }
+                                class={`flex items-center justify-center font-titre ${CASES[taille]} ${indice ? FONDS[indice] : lettre ? 'border-2 border-encre' : 'border-2 border-brume'}`}
                             >
-                                {lignes[rang]?.mot?.[colonne] ?? ''}
+                                {lettre}
                             </span>
                         );
                     })}
@@ -127,7 +137,13 @@ export function EcranMot({ salle }: PropsEcran) {
                                 )}
                                 longueur={vue.longueur}
                                 essaisMax={vue.essaisMax}
-                                taille={joueurs.length > 4 ? 'mini' : 'moyenne'}
+                                taille={
+                                    joueurs.length > 4
+                                        ? 'mini'
+                                        : vue.longueur > 6
+                                          ? 'moyenne'
+                                          : 'grande'
+                                }
                             />
                             <div class="flex min-w-0 flex-col items-center gap-1">
                                 <span class="flex items-center gap-2">
@@ -189,6 +205,53 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
     const coup = (contenu: object) => {
         envoyer({ type: 'coup', coup: contenu });
     };
+    const actif = vue.phase === 'devine' && !fini;
+    const taper = (lettre: string) => {
+        setMot((avant) =>
+            avant.length < vue.longueur ? avant + lettre : avant,
+        );
+    };
+    const effacer = () => {
+        setMot((avant) => avant.slice(0, -1));
+    };
+    const valider = () => {
+        if (mot.length === vue.longueur) {
+            coup({ type: 'essayer', mot });
+        }
+    };
+    const validerRef = useRef(valider);
+    validerRef.current = valider;
+    useEffect(() => {
+        if (!actif) {
+            return undefined;
+        }
+        const surTouche = (evenement: KeyboardEvent) => {
+            if (
+                evenement.ctrlKey ||
+                evenement.metaKey ||
+                evenement.altKey ||
+                evenement.repeat
+            ) {
+                return;
+            }
+            const touche = evenement.key
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toUpperCase();
+            if (evenement.key === 'Enter') {
+                evenement.preventDefault();
+                validerRef.current();
+            } else if (evenement.key === 'Backspace') {
+                effacer();
+            } else if (/^[A-Z]$/.test(touche)) {
+                taper(touche);
+            }
+        };
+        window.addEventListener('keydown', surTouche);
+        return () => {
+            window.removeEventListener('keydown', surTouche);
+        };
+    }, [actif, vue.longueur]);
 
     const connues = new Map<string, Indice>();
     for (const essai of essais) {
@@ -269,15 +332,33 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
         );
     }
 
+    const enJeu = vue.phase === 'devine' && !fini;
+    const lignes: { indices: Indice[]; mot?: string }[] = enJeu
+        ? [...essais, { indices: [], mot }]
+        : essais;
     return (
         <Cadre>
-            <p class="text-sm text-ardoise">
-                Manche {vue.manche} de {vue.manches} · {vue.points[id] ?? 0}{' '}
-                point{(vue.points[id] ?? 0) > 1 ? 's' : ''}
-                {vue.phase === 'devine' &&
-                    secondes !== null &&
-                    ` · ${String(secondes)} s`}
-            </p>
+            <div class="flex items-center justify-between gap-2">
+                <p class="text-sm text-ardoise">
+                    Manche {vue.manche} de {vue.manches} · {vue.points[id] ?? 0}{' '}
+                    point
+                    {(vue.points[id] ?? 0) > 1 ? 's' : ''}
+                    {vue.phase === 'devine' &&
+                        secondes !== null &&
+                        ` · ${String(secondes)} s`}
+                </p>
+                {enJeu && (
+                    <button
+                        type="button"
+                        class="min-h-9 shrink-0 rounded-full border-2 border-encre px-3 text-xs font-semibold"
+                        onClick={() => {
+                            coup({ type: 'abandonner' });
+                        }}
+                    >
+                        Abandonner
+                    </button>
+                )}
+            </div>
             {vue.secret && (
                 <p class="font-semibold">
                     Le mot était {vue.secret}.{' '}
@@ -288,54 +369,54 @@ export function ManetteMot({ salle, moi, envoyer }: PropsManette) {
             )}
             <div class="flex justify-center">
                 <Grille
-                    lignes={essais}
+                    lignes={lignes}
                     longueur={vue.longueur}
                     essaisMax={vue.essaisMax}
                     taille="pleine"
+                    reserve={enJeu ? 18.5 : 15}
                 />
             </div>
-            {vue.phase === 'devine' && !fini && (
-                <>
-                    <form
-                        class="flex flex-col gap-2"
-                        onSubmit={(evenement) => {
-                            evenement.preventDefault();
-                            coup({ type: 'essayer', mot });
-                        }}
-                    >
-                        <Champ
-                            etiquette={`Ton mot de ${String(vue.longueur)} lettres`}
-                            nom="mot"
-                            type="text"
-                            valeur={mot}
-                            surSaisie={setMot}
-                            autoComplete="off"
-                            maxLength={vue.longueur + 2}
-                        />
-                        <Bouton type="submit">Essayer</Bouton>
-                    </form>
-                    <div class="flex flex-wrap justify-center gap-1">
-                        {ALPHABET.map((lettre) => {
-                            const indice = connues.get(lettre);
-                            return (
-                                <span
-                                    key={lettre}
-                                    class={`flex h-7 w-7 items-center justify-center rounded font-titre text-sm font-bold ${indice ? FONDS[indice] : 'border border-brume'}`}
+            {enJeu && (
+                <div class="-mx-2 flex flex-col gap-1.5" aria-label="Clavier">
+                    {RANGEES.map((rangee, rang) => (
+                        <div key={rangee} class="flex justify-center gap-1">
+                            {rang === 2 && (
+                                <button
+                                    type="button"
+                                    class="h-11 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-bleu font-titre text-xs font-bold text-white"
+                                    onClick={valider}
                                 >
-                                    {lettre}
-                                </span>
-                            );
-                        })}
-                    </div>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            coup({ type: 'abandonner' });
-                        }}
-                    >
-                        Abandonner ce mot
-                    </Bouton>
-                </>
+                                    Entrée
+                                </button>
+                            )}
+                            {[...rangee].map((lettre) => {
+                                const indice = connues.get(lettre);
+                                return (
+                                    <button
+                                        key={lettre}
+                                        type="button"
+                                        class={`h-11 min-w-0 flex-1 rounded-md font-titre text-base font-bold ${indice ? FONDS[indice] : 'border-2 border-encre bg-surface'}`}
+                                        onClick={() => {
+                                            taper(lettre);
+                                        }}
+                                    >
+                                        {lettre}
+                                    </button>
+                                );
+                            })}
+                            {rang === 2 && (
+                                <button
+                                    type="button"
+                                    aria-label="Effacer"
+                                    class="h-11 min-w-0 flex-[1.6] rounded-md border-2 border-encre bg-surface font-titre text-lg font-bold"
+                                    onClick={effacer}
+                                >
+                                    ⌫
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </div>
             )}
             {vue.phase === 'devine' && fini && (
                 <p class="font-semibold">

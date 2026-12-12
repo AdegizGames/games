@@ -212,7 +212,13 @@ function Cibles({
     surChoix: (cible: string) => void;
 }) {
     return (
-        <div class="flex flex-col gap-2">
+        <div
+            class={
+                cibles.length > 5
+                    ? 'grid grid-cols-2 gap-2 [&_button]:w-full [&_button]:px-1'
+                    : 'flex flex-col gap-2'
+            }
+        >
             {cibles.map((cible) => (
                 <Bouton
                     key={cible}
@@ -221,7 +227,8 @@ function Cibles({
                         surChoix(cible);
                     }}
                 >
-                    {verbe} {pseudoDe(joueurs, cible)}
+                    {cibles.length > 5 ? '' : `${verbe} `}
+                    {pseudoDe(joueurs, cible)}
                     {notes?.[cible] ? ` (${notes[cible]})` : ''}
                 </Bouton>
             ))}

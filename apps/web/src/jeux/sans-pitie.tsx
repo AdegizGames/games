@@ -81,7 +81,18 @@ function description(carte: CarteSP): string {
 
 const TAILLES = {
     petite: 'h-20 w-14 rounded-lg text-sm',
+    m4: 'h-20 w-full rounded-lg text-sm',
+    m5: 'h-16 w-full rounded-lg text-xs',
+    m6: 'h-12 w-full rounded-md text-[0.65rem]',
+    m8: 'h-11 w-full rounded-md text-[0.55rem]',
     grande: 'h-56 w-40 rounded-3xl text-3xl',
+};
+
+const GRILLES = {
+    m4: 'grid-cols-4',
+    m5: 'grid-cols-5',
+    m6: 'grid-cols-6',
+    m8: 'grid-cols-8',
 };
 
 function CarteVue({
@@ -343,10 +354,19 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                 : "Rien à jouer : pioche jusqu'à trouver.";
     }
 
+    let format: 'm4' | 'm5' | 'm6' | 'm8' = 'm8';
+    if (main.length <= 8) {
+        format = 'm4';
+    } else if (main.length <= 15) {
+        format = 'm5';
+    } else if (main.length <= 24) {
+        format = 'm6';
+    }
+
     return (
         <Cadre>
             <p class="flex items-center gap-2 text-sm text-ardoise">
-                Couleur demandée
+                Couleur
                 <span
                     class="rounded-md border-2 border-encre px-2 font-semibold text-[#0f2240]"
                     style={{ background: fondDe(vue.couleur) }}
@@ -424,14 +444,14 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                     Dernière carte !
                 </label>
             )}
-            <div class="flex flex-wrap gap-2">
+            <div class={`grid gap-1.5 ${GRILLES[format]}`}>
                 {main.map((carte) => {
                     const jouable = monTour && jouables.includes(carte.id);
                     return jouable ? (
                         <CarteVue
                             key={carte.id}
                             carte={carte}
-                            taille="petite"
+                            taille={format}
                             surClic={() => {
                                 toucher(carte);
                             }}
@@ -440,7 +460,7 @@ export function ManetteSansPitie({ salle, moi, envoyer }: PropsManette) {
                         <CarteVue
                             key={carte.id}
                             carte={carte}
-                            taille="petite"
+                            taille={format}
                             attenuee={monTour}
                         />
                     );

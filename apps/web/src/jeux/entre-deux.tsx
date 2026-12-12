@@ -267,7 +267,7 @@ export function ManetteEntreDeux({ salle, moi, envoyer }: PropsManette) {
                 <>
                     <input
                         type="range"
-                        class="w-full"
+                        class="h-9 w-full"
                         aria-label="Position du curseur"
                         min={0}
                         max={100}

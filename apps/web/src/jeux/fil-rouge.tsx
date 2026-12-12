@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import type { Participant, PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { pseudoDe, useSecondes } from './commun';
 
 interface VuePublique {
@@ -64,7 +64,7 @@ function Grille({
                 } else if (secrete !== undefined) {
                     style = `bg-surface text-encre ${LISERES[secrete] ?? ''}`;
                 }
-                const classes = `flex items-center justify-center text-center font-bold ${grande ? 'h-20 rounded-2xl border-4 px-2 text-2xl' : 'min-h-12 rounded-lg border-2 text-[0.58rem] leading-tight tracking-tighter'} ${style}`;
+                const classes = `flex items-center justify-center text-center font-bold ${grande ? 'h-20 rounded-2xl border-4 px-2 text-2xl' : 'min-h-[min(3rem,calc((100dvh-19.5rem)/5))] rounded-lg border-2 text-[0.58rem] leading-tight tracking-tighter'} ${style}`;
                 if (!surCase || vue.reveles[rang]) {
                     return (
                         <span key={mot} class={classes}>
@@ -252,8 +252,7 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
     const jeGuide = vue.phase === 'indice' && aMonEquipe && guide;
     let consigne = titre(joueurs, vue);
     if (jeGuide) {
-        consigne =
-            'Donne un indice en un seul mot, et le nombre de mots qu’il relie.';
+        consigne = 'Un seul mot, et le nombre de mots qu’il relie.';
     } else if (jeDevine && vue.indice) {
         const reste = vue.indice.nombre + 1 - vue.essais;
         const libre = vue.indice.nombre === 0 || vue.indice.nombre === 10;
@@ -289,16 +288,24 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                         coup({ type: 'indice', mot, nombre });
                     }}
                 >
-                    <Champ
-                        etiquette="Ton indice"
-                        nom="indice"
-                        type="text"
-                        valeur={mot}
-                        surSaisie={setMot}
-                        autoComplete="off"
-                        maxLength={25}
-                    />
-                    <div class="flex flex-wrap gap-1">
+                    <div class="flex gap-2">
+                        <input
+                            class="min-w-0 flex-1 rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
+                            name="indice"
+                            type="text"
+                            aria-label="Ton indice"
+                            placeholder="Ton indice…"
+                            value={mot}
+                            autoComplete="off"
+                            required
+                            maxLength={25}
+                            onInput={(evenement) => {
+                                setMot(evenement.currentTarget.value);
+                            }}
+                        />
+                        <Bouton type="submit">Donner</Bouton>
+                    </div>
+                    <div class="grid grid-cols-11 gap-0.5">
                         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((valeur) => (
                             <button
                                 key={valeur}
@@ -307,13 +314,12 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                                 onClick={() => {
                                     setNombre(valeur);
                                 }}
-                                class={`h-10 w-8 rounded-lg border-2 border-encre font-bold ${valeur === nombre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                                class={`h-10 min-w-0 rounded-lg border-2 border-encre text-sm font-bold ${valeur === nombre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                             >
                                 {nomDuNombre(valeur)}
                             </button>
                         ))}
                     </div>
-                    <Bouton type="submit">Donner l'indice</Bouton>
                 </form>
             )}
             {jeDevine && (
@@ -327,7 +333,9 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                     On s'arrête là
                 </Bouton>
             )}
-            <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            {!jeGuide && (
+                <p class="text-sm text-ardoise">{recit(joueurs, vue)}</p>
+            )}
         </Cadre>
     );
 }

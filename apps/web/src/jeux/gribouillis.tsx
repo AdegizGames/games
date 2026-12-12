@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { PropsEcran, PropsManette } from '../temps-reel';
-import { Bouton, Carte as Cadre, Champ } from '../ui';
+import { Bouton, Carte as Cadre } from '../ui';
 import { COULEURS_JOUEURS, pseudoDe, useSecondes } from './commun';
 
 interface Trait {
@@ -265,7 +265,7 @@ function Toile({
         <div class="flex flex-col gap-2">
             <svg
                 viewBox={`0 0 ${String(TOILE)} ${String(TOILE)}`}
-                class="aspect-square w-full touch-none rounded-2xl border-2 border-encre bg-white"
+                class="aspect-square w-full max-w-[calc(100dvh-17.5rem)] touch-none self-center rounded-2xl border-2 border-encre bg-white"
                 role="img"
                 aria-label="Ta toile"
                 onPointerDown={commencer}
@@ -275,7 +275,7 @@ function Toile({
             >
                 <Dessin traits={visibles} />
             </svg>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex justify-between gap-1">
                 {ENCRES.map((encre, rang) => (
                     <button
                         key={encre}
@@ -285,7 +285,7 @@ function Toile({
                         onClick={() => {
                             setCouleur(rang);
                         }}
-                        class={`h-9 w-9 rounded-full border-2 ${rang === couleur ? 'border-bleu ring-2 ring-bleu' : 'border-encre'}`}
+                        class={`aspect-square w-9 min-w-0 shrink rounded-full border-2 ${rang === couleur ? 'border-bleu ring-2 ring-bleu' : 'border-encre'}`}
                     >
                         <svg viewBox="0 0 2 2" aria-hidden="true">
                             <circle cx="1" cy="1" r="1" fill={encre} />
@@ -293,7 +293,7 @@ function Toile({
                     </button>
                 ))}
             </div>
-            <div class="flex flex-wrap gap-2">
+            <div class="grid grid-cols-5 gap-1 [&_button]:px-0 [&_button]:text-xs">
                 {NOMS_EPAISSEURS.map((nom, rang) => (
                     <Bouton
                         key={nom}
@@ -319,7 +319,7 @@ function Toile({
                         envoyer({ type: 'effacer' });
                     }}
                 >
-                    Tout effacer
+                    Effacer
                 </Bouton>
             </div>
         </div>
@@ -406,13 +406,13 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
             <Cadre>
                 {entete}
                 <p class="font-semibold">
-                    Dessine : {prive.mot}. Ni lettres ni chiffres !
+                    Dessine : {prive.mot}{' '}
+                    <span class="text-sm font-normal text-ardoise">
+                        · {vue.trouves.length} trouvé
+                        {vue.trouves.length > 1 ? 's' : ''}
+                    </span>
                 </p>
                 <Toile traits={vue.traits} envoyer={coup} />
-                <p class="text-sm text-ardoise">
-                    {vue.trouves.length} joueur
-                    {vue.trouves.length > 1 ? 's ont' : ' a'} trouvé.
-                </p>
             </Cadre>
         );
     }
@@ -424,35 +424,40 @@ export function ManetteGribouillis({ salle, moi, envoyer }: PropsManette) {
             <p class="font-semibold">
                 {trouve
                     ? 'Trouvé ! On attend les autres.'
-                    : `${qui} dessine. Regarde le téléviseur et devine.`}
+                    : `${qui} dessine : regarde le téléviseur.`}
             </p>
             <p class="font-titre text-2xl font-extrabold tracking-[0.3em] break-all">
                 {vue.indice}
             </p>
             {!trouve && (
                 <form
-                    class="flex flex-col gap-2"
+                    class="flex gap-2"
                     onSubmit={(evenement) => {
                         evenement.preventDefault();
                         coup({ type: 'deviner', mot });
                         setMot('');
                     }}
                 >
-                    <Champ
-                        etiquette="Ta réponse"
-                        nom="mot"
+                    <input
+                        class="min-w-0 flex-1 rounded-lg border-2 border-encre bg-surface px-3 py-2 text-base text-encre focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-bleu"
+                        name="mot"
                         type="text"
-                        valeur={mot}
-                        surSaisie={setMot}
+                        aria-label="Ta réponse"
+                        placeholder="Ta réponse…"
+                        value={mot}
                         autoComplete="off"
+                        required
                         maxLength={40}
+                        onInput={(evenement) => {
+                            setMot(evenement.currentTarget.value);
+                        }}
                     />
                     <Bouton type="submit">Deviner</Bouton>
                 </form>
             )}
             <ul class="flex flex-col gap-1 text-sm text-ardoise">
-                {vue.essais.map((essai, rang) => (
-                    <li key={rang}>
+                {vue.essais.slice(-5).map((essai, rang) => (
+                    <li key={rang} class="truncate">
                         {pseudoDe(joueurs, essai.joueur)} : {essai.mot}
                     </li>
                 ))}

@@ -322,17 +322,21 @@ function Choix({
     titre,
     cartes,
     choisie,
+    colonnes = 2,
     surChoix,
 }: {
     titre: string;
     cartes: string[];
     choisie: string;
+    colonnes?: 2 | 3;
     surChoix: (carte: string) => void;
 }) {
     return (
-        <div class="flex flex-col gap-1">
-            <p class="text-sm text-ardoise">{titre}</p>
-            <div class="flex flex-wrap gap-1">
+        <div class="flex flex-col gap-0.5">
+            <p class="text-xs text-ardoise">{titre}</p>
+            <div
+                class={`grid gap-1 ${colonnes === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}
+            >
                 {cartes.map((carte) => (
                     <button
                         key={carte}
@@ -341,7 +345,7 @@ function Choix({
                         onClick={() => {
                             surChoix(carte);
                         }}
-                        class={`min-h-10 rounded-lg border-2 border-encre px-2 text-sm font-semibold ${carte === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
+                        class={`min-h-9 min-w-0 truncate rounded-lg border-2 border-encre px-1 text-sm font-semibold ${carte === choisie ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                     >
                         {nom(carte)}
                     </button>
@@ -360,6 +364,7 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
     const [piece, setPiece] = useState('');
     const [accusation, setAccusation] = useState(false);
     const [ecartees, setEcartees] = useState<string[]>([]);
+    const [onglet, setOnglet] = useState<'jeu' | 'carnet' | 'journal'>('jeu');
     const id = moi.id ?? '';
     const monTour = vue.tour === id && vue.phase !== 'fini';
     const { phase, tour } = vue;
@@ -380,247 +385,330 @@ export function ManetteChalet({ salle, moi, envoyer }: PropsManette) {
             vue.phase === 'fin');
     const monSuspect = vue.incarnes[id];
     const maPosition = monSuspect ? vue.positions[monSuspect] : undefined;
+    const sollicite =
+        monTour || (vue.phase === 'refutation' && vue.refutateur === id);
+    useEffect(() => {
+        if (sollicite) {
+            setOnglet('jeu');
+        }
+    }, [sollicite, phase, tour]);
+    const ONGLETS = [
+        ['jeu', 'Jeu'],
+        ['carnet', 'Carnet'],
+        ['journal', 'Journal'],
+    ] as const;
+    const carnet = (titre: string, cartes: string[], colonnes: string) => (
+        <div class="flex flex-col gap-0.5">
+            <p class="text-xs text-ardoise">{titre}</p>
+            <div class={`grid gap-1 ${colonnes}`}>
+                {cartes.map((carte) => {
+                    const vue_ = prive.vues.find(
+                        (autre) => autre.carte === carte,
+                    );
+                    const aMoi = prive.main.includes(carte);
+                    const ecartee = ecartees.includes(carte);
+                    let style = 'bg-surface text-encre';
+                    if (aMoi) {
+                        style = 'bg-[#6ee7c5] text-[#0f2240]';
+                    } else if (vue_) {
+                        style = 'bg-[#f2e08a] text-[#0f2240]';
+                    } else if (ecartee) {
+                        style = 'bg-surface text-ardoise line-through';
+                    }
+                    return (
+                        <button
+                            key={carte}
+                            type="button"
+                            disabled={aMoi || vue_ !== undefined}
+                            onClick={() => {
+                                setEcartees(
+                                    ecartee
+                                        ? ecartees.filter(
+                                              (autre) => autre !== carte,
+                                          )
+                                        : [...ecartees, carte],
+                                );
+                            }}
+                            class={`flex min-h-9 min-w-0 flex-col items-center justify-center rounded-md border border-encre px-1 text-xs leading-tight ${style}`}
+                        >
+                            <span class="w-full truncate">{nom(carte)}</span>
+                            {aMoi && <span class="text-[0.6rem]">à toi</span>}
+                            {vue_ && (
+                                <span class="w-full truncate text-[0.6rem]">
+                                    {pseudoDe(joueurs, vue_.par)}
+                                </span>
+                            )}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
 
     return (
         <Cadre>
-            <p class="font-semibold">
-                {vue.elimines.includes(id)
-                    ? 'Ton accusation était fausse : tu ne joues plus, mais tu montres encore tes cartes.'
-                    : `${recit(joueurs, vue)}.`}
-            </p>
-            {monSuspect && (
-                <p class="flex items-center gap-2 text-sm">
-                    <svg
-                        aria-hidden="true"
-                        viewBox="0 0 2 2"
-                        class="h-4 w-4 shrink-0"
+            <div class="grid grid-cols-3 gap-1" role="tablist">
+                {ONGLETS.map(([cle, titre]) => (
+                    <button
+                        key={cle}
+                        type="button"
+                        role="tab"
+                        aria-selected={onglet === cle}
+                        class={`min-h-9 rounded-lg border-2 border-encre text-sm font-semibold ${onglet === cle ? 'bg-encre text-white' : 'bg-surface text-encre'}`}
+                        onClick={() => {
+                            setOnglet(cle);
+                        }}
                     >
-                        <circle
-                            cx="1"
-                            cy="1"
-                            r="1"
-                            fill={couleurDe(monSuspect)}
-                            stroke="#0f2240"
-                            stroke-width="0.2"
+                        {titre}
+                    </button>
+                ))}
+            </div>
+            {onglet === 'carnet' && (
+                <>
+                    <p class="text-xs text-ardoise">
+                        Touche une carte pour la rayer. Vert : à toi. Jaune :
+                        montrée par un joueur.
+                    </p>
+                    {carnet('Suspects', SUSPECTS, 'grid-cols-2')}
+                    {carnet('Armes', ARMES, 'grid-cols-3')}
+                    {carnet('Pièces', PIECES, 'grid-cols-3')}
+                </>
+            )}
+            {onglet === 'journal' && (
+                <div class="text-sm leading-tight">
+                    {vue.journal.length === 0 ? (
+                        <p class="text-ardoise">
+                            Aucune hypothèse pour l'instant.
+                        </p>
+                    ) : (
+                        <Journal
+                            joueurs={joueurs}
+                            entrees={vue.journal.slice(-6)}
                         />
-                    </svg>
-                    Tu incarnes {nom(monSuspect)}.
-                </p>
-            )}
-            {vue.solution && <p>C'était {phrase(vue.solution)}.</p>}
-            {vue.hypothese && !vue.solution && (
-                <p class="text-sm">{phrase(vue.hypothese)} ?</p>
-            )}
-            {vue.phase === 'refutation' && vue.refutateur === id && (
-                <Choix
-                    titre="Montre une de ces cartes"
-                    cartes={prive.aMontrer}
-                    choisie=""
-                    surChoix={(carte) => {
-                        coup({ type: 'montrer', carte });
-                    }}
-                />
-            )}
-            {monTour && vue.phase === 'deplacement' && !accusation && (
-                <div class="flex flex-col gap-2">
-                    <Bouton
-                        surClic={() => {
-                            coup({ type: 'lancer' });
-                        }}
-                    >
-                        Lancer les dés
-                    </Bouton>
-                    {vue.surPlace && typeof maPosition === 'string' && (
-                        <Bouton
-                            variante="discret"
-                            surClic={() => {
-                                coup({ type: 'rester' });
-                            }}
-                        >
-                            Faire une hypothèse sur place, dans{' '}
-                            {avecArticle(maPosition)}
-                        </Bouton>
-                    )}
-                    {vue.passage && (
-                        <Bouton
-                            variante="discret"
-                            surClic={() => {
-                                coup({ type: 'passage' });
-                            }}
-                        >
-                            Passage secret vers {avecArticle(vue.passage)}
-                        </Bouton>
                     )}
                 </div>
             )}
-            {monTour && vue.phase === 'trajet' && (
-                <div class="flex flex-col gap-2">
-                    {vue.destinations.map((destination) => (
-                        <Bouton
-                            key={destination.piece}
-                            variante={
-                                destination.reste === 0
-                                    ? 'principal'
-                                    : 'discret'
-                            }
-                            surClic={() => {
-                                coup({
-                                    type: 'aller',
-                                    piece: destination.piece,
-                                });
+            {onglet === 'jeu' && (
+                <>
+                    {!accusation && (
+                        <p class="leading-tight font-semibold">
+                            {vue.elimines.includes(id)
+                                ? 'Ton accusation était fausse : tu ne joues plus, mais tu montres encore tes cartes.'
+                                : `${recit(joueurs, vue)}.`}
+                        </p>
+                    )}
+                    {monSuspect && !accusation && (
+                        <p class="flex items-center gap-2 text-sm">
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 2 2"
+                                class="h-4 w-4 shrink-0"
+                            >
+                                <circle
+                                    cx="1"
+                                    cy="1"
+                                    r="1"
+                                    fill={couleurDe(monSuspect)}
+                                    stroke="#0f2240"
+                                    stroke-width="0.2"
+                                />
+                            </svg>
+                            Tu incarnes {nom(monSuspect)}
+                            {typeof maPosition === 'string' &&
+                                ` · ${nom(maPosition)}`}
+                        </p>
+                    )}
+                    {vue.solution && <p>C'était {phrase(vue.solution)}.</p>}
+                    {vue.hypothese && !vue.solution && (
+                        <p class="text-sm">{phrase(vue.hypothese)} ?</p>
+                    )}
+                    {monTour &&
+                        vue.phase === 'fin' &&
+                        vue.journal.at(-1)?.joueur === id &&
+                        vue.journal.at(-1)?.par &&
+                        prive.vues.length > 0 && (
+                            <p class="rounded-lg bg-[#f2e08a] px-2 py-1 text-sm font-semibold text-[#0f2240]">
+                                {pseudoDe(
+                                    joueurs,
+                                    prive.vues.at(-1)?.par ?? '',
+                                )}{' '}
+                                te montre :{' '}
+                                {nom(prive.vues.at(-1)?.carte ?? '')}
+                            </p>
+                        )}
+                    {vue.phase === 'refutation' && vue.refutateur === id && (
+                        <Choix
+                            titre="Montre une de ces cartes"
+                            cartes={prive.aMontrer}
+                            choisie=""
+                            surChoix={(carte) => {
+                                coup({ type: 'montrer', carte });
                             }}
-                        >
-                            {destination.reste === 0
-                                ? `Entrer : ${nom(destination.piece)}`
-                                : `Vers ${avecArticle(destination.piece)} (encore ${String(destination.reste)})`}
-                        </Bouton>
-                    ))}
-                </div>
-            )}
-            {monTour && vue.phase === 'hypothese' && !accusation && (
-                <div class="flex flex-col gap-2">
-                    <Choix
-                        titre="Qui ?"
-                        cartes={SUSPECTS}
-                        choisie={suspect}
-                        surChoix={setSuspect}
-                    />
-                    <Choix
-                        titre="Avec quoi ?"
-                        cartes={ARMES}
-                        choisie={arme}
-                        surChoix={setArme}
-                    />
-                    <Bouton
-                        desactive={!suspect || !arme}
-                        surClic={() => {
-                            coup({ type: 'supposer', suspect, arme });
-                        }}
-                    >
-                        Proposer cette hypothèse
-                    </Bouton>
-                    <Bouton
-                        variante="discret"
-                        surClic={() => {
-                            coup({ type: 'finir' });
-                        }}
-                    >
-                        Ne pas faire d’hypothèse
-                    </Bouton>
-                </div>
-            )}
-            {monTour && vue.phase === 'fin' && !accusation && (
-                <Bouton
-                    surClic={() => {
-                        coup({ type: 'finir' });
-                    }}
-                >
-                    Finir mon tour
-                </Bouton>
-            )}
-            {peutAccuser && !accusation && (
-                <Bouton
-                    variante="discret"
-                    surClic={() => {
-                        setAccusation(true);
-                    }}
-                >
-                    Accuser (une erreur t'élimine)
-                </Bouton>
-            )}
-            {peutAccuser && accusation && (
-                <div class="flex flex-col gap-2">
-                    <Choix
-                        titre="Qui ?"
-                        cartes={SUSPECTS}
-                        choisie={suspect}
-                        surChoix={setSuspect}
-                    />
-                    <Choix
-                        titre="Avec quoi ?"
-                        cartes={ARMES}
-                        choisie={arme}
-                        surChoix={setArme}
-                    />
-                    <Choix
-                        titre="Où ?"
-                        cartes={PIECES}
-                        choisie={piece}
-                        surChoix={setPiece}
-                    />
-                    <div class="flex gap-2">
-                        <Bouton
-                            variante="discret"
-                            surClic={() => {
-                                setAccusation(false);
-                            }}
-                        >
-                            Annuler
-                        </Bouton>
-                        <div class="flex flex-1 flex-col">
+                        />
+                    )}
+                    {monTour && vue.phase === 'deplacement' && !accusation && (
+                        <div class="flex flex-col gap-2">
                             <Bouton
-                                desactive={!suspect || !arme || !piece}
                                 surClic={() => {
-                                    coup({
-                                        type: 'accuser',
-                                        suspect,
-                                        arme,
-                                        piece,
-                                    });
+                                    coup({ type: 'lancer' });
                                 }}
                             >
-                                J'accuse
+                                Lancer les dés
+                            </Bouton>
+                            {vue.surPlace && typeof maPosition === 'string' && (
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        coup({ type: 'rester' });
+                                    }}
+                                >
+                                    Hypothèse sur place ({nom(maPosition)})
+                                </Bouton>
+                            )}
+                            {vue.passage && (
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        coup({ type: 'passage' });
+                                    }}
+                                >
+                                    Passage secret : {nom(vue.passage)}
+                                </Bouton>
+                            )}
+                        </div>
+                    )}
+                    {monTour && vue.phase === 'trajet' && (
+                        <div class="grid grid-cols-2 gap-1.5 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm [&_button]:leading-tight">
+                            {vue.destinations.map((destination) => (
+                                <Bouton
+                                    key={destination.piece}
+                                    variante={
+                                        destination.reste === 0
+                                            ? 'principal'
+                                            : 'discret'
+                                    }
+                                    surClic={() => {
+                                        coup({
+                                            type: 'aller',
+                                            piece: destination.piece,
+                                        });
+                                    }}
+                                >
+                                    {destination.reste === 0
+                                        ? `Entrer : ${nom(destination.piece)}`
+                                        : `${nom(destination.piece)} (à ${String(destination.reste)})`}
+                                </Bouton>
+                            ))}
+                        </div>
+                    )}
+                    {monTour && vue.phase === 'hypothese' && !accusation && (
+                        <div class="flex flex-col gap-2">
+                            <Choix
+                                titre="Qui ?"
+                                cartes={SUSPECTS}
+                                choisie={suspect}
+                                surChoix={setSuspect}
+                            />
+                            <Choix
+                                titre="Avec quoi ?"
+                                cartes={ARMES}
+                                choisie={arme}
+                                colonnes={3}
+                                surChoix={setArme}
+                            />
+                            <Bouton
+                                desactive={!suspect || !arme}
+                                surClic={() => {
+                                    coup({ type: 'supposer', suspect, arme });
+                                }}
+                            >
+                                Proposer cette hypothèse
                             </Bouton>
                         </div>
-                    </div>
-                </div>
-            )}
-            <div class="flex flex-col gap-1">
-                <p class="text-sm text-ardoise">
-                    Ton carnet : touche une carte pour l'écarter.
-                </p>
-                <div class="flex flex-wrap gap-1">
-                    {[...SUSPECTS, ...ARMES, ...PIECES].map((carte) => {
-                        const vue_ = prive.vues.find(
-                            (autre) => autre.carte === carte,
-                        );
-                        const aMoi = prive.main.includes(carte);
-                        const ecartee = ecartees.includes(carte);
-                        let style = 'bg-surface text-encre';
-                        if (aMoi) {
-                            style = 'bg-[#6ee7c5] text-[#0f2240]';
-                        } else if (vue_) {
-                            style = 'bg-[#f2e08a] text-[#0f2240]';
-                        } else if (ecartee) {
-                            style = 'bg-surface text-ardoise line-through';
-                        }
-                        return (
-                            <button
-                                key={carte}
-                                type="button"
-                                disabled={aMoi || vue_ !== undefined}
-                                onClick={() => {
-                                    setEcartees(
-                                        ecartee
-                                            ? ecartees.filter(
-                                                  (autre) => autre !== carte,
-                                              )
-                                            : [...ecartees, carte],
-                                    );
+                    )}
+                    {monTour && vue.phase === 'fin' && !accusation && (
+                        <Bouton
+                            surClic={() => {
+                                coup({ type: 'finir' });
+                            }}
+                        >
+                            Finir mon tour
+                        </Bouton>
+                    )}
+                    {peutAccuser && !accusation && (
+                        <div class="grid grid-cols-2 gap-2 [&_button]:w-full [&_button]:px-1 [&_button]:text-sm">
+                            {vue.phase === 'hypothese' && (
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        coup({ type: 'finir' });
+                                    }}
+                                >
+                                    Pas d’hypothèse
+                                </Bouton>
+                            )}
+                            <Bouton
+                                variante="discret"
+                                surClic={() => {
+                                    setAccusation(true);
                                 }}
-                                class={`rounded-md border border-encre px-2 py-1 text-xs ${style}`}
                             >
-                                {nom(carte)}
-                                {aMoi && ' (à toi)'}
-                                {vue_ && ` (${pseudoDe(joueurs, vue_.par)})`}
-                            </button>
-                        );
-                    })}
-                </div>
-            </div>
-            <div class="text-sm">
-                <Journal joueurs={joueurs} entrees={vue.journal.slice(-6)} />
-            </div>
+                                Accuser…
+                            </Bouton>
+                        </div>
+                    )}
+                    {peutAccuser && accusation && (
+                        <div class="flex flex-col gap-1.5">
+                            <p class="text-sm leading-tight font-semibold">
+                                Accusation : une erreur t'élimine.
+                            </p>
+                            <Choix
+                                titre="Qui ?"
+                                cartes={SUSPECTS}
+                                choisie={suspect}
+                                surChoix={setSuspect}
+                            />
+                            <Choix
+                                titre="Avec quoi ?"
+                                cartes={ARMES}
+                                choisie={arme}
+                                colonnes={3}
+                                surChoix={setArme}
+                            />
+                            <Choix
+                                titre="Où ?"
+                                cartes={PIECES}
+                                choisie={piece}
+                                colonnes={3}
+                                surChoix={setPiece}
+                            />
+                            <div class="grid grid-cols-2 gap-2 [&_button]:w-full">
+                                <Bouton
+                                    variante="discret"
+                                    surClic={() => {
+                                        setAccusation(false);
+                                    }}
+                                >
+                                    Annuler
+                                </Bouton>
+                                <Bouton
+                                    desactive={!suspect || !arme || !piece}
+                                    surClic={() => {
+                                        coup({
+                                            type: 'accuser',
+                                            suspect,
+                                            arme,
+                                            piece,
+                                        });
+                                    }}
+                                >
+                                    J'accuse
+                                </Bouton>
+                            </div>
+                        </div>
+                    )}
+                </>
+            )}
         </Cadre>
     );
 }
