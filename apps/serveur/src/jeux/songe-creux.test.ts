@@ -29,6 +29,7 @@ function etatDe(surcharge: Partial<EtatSonge> = {}): EtatSonge {
         recit: '',
         image: null,
         choix: {},
+        seconds: {},
         table: [],
         votes: {},
         points: { a: 0, b: 0, c: 0, d: 0 },
@@ -125,11 +126,13 @@ describe('récit', () => {
         expect(jeu.vuePrivee(raconte, 'a')).toEqual({
             main: [0, 1, 2, 4, 5],
             mienne: 3,
+            seconde: null,
         });
         expect(jeu.vuePrivee(raconte, 'b')).toMatchObject({ mienne: null });
         expect(jeu.vuePrivee(raconte, 'tele')).toEqual({
             main: [],
             mienne: null,
+            seconde: null,
         });
     });
 
@@ -321,5 +324,66 @@ describe('réglages de la partie', () => {
             reglages,
         ) as { regles: unknown };
         expect(etat.regles).toEqual(reglages);
+    });
+});
+
+describe('partie à trois', () => {
+    const aTrois = (surcharge: Partial<EtatSonge> = {}) =>
+        etatDe({
+            ordre: ['a', 'b', 'c'],
+            mains: {
+                a: [0, 1, 2, 3, 4, 5],
+                b: [10, 11, 12, 13, 14, 15, 16],
+                c: [20, 21, 22, 23, 24, 25, 26],
+            },
+            points: { a: 0, b: 0, c: 0 },
+            phase: 'choix',
+            recit: 'un rêve',
+            image: 6,
+            ...surcharge,
+        });
+
+    it('distribue sept images à chacun', () => {
+        const etat = jeu.creer(['a', 'b', 'c'], ALEA_FIXE) as EtatSonge;
+        expect(etat.mains.a).toHaveLength(7);
+        expect(etat.pioche).toHaveLength(84 - 21);
+    });
+
+    it('fait poser deux images à chacun, puis compte les voix des deux', () => {
+        const un = suite(aTrois(), 'b', proposer(10));
+        expect(jeu.attendus(un)).toEqual(['b', 'c']);
+        expect(jeu.vuePublique(un)).toMatchObject({ proposes: [] });
+        const deux = suite(un, 'b', proposer(11));
+        expect(jeu.attendus(deux)).toEqual(['c']);
+        expect(jeu.vuePublique(deux)).toMatchObject({ proposes: ['b'] });
+        const vote = suite(suite(deux, 'c', proposer(20)), 'c', proposer(21));
+        expect(vote.phase).toBe('vote');
+        expect([...vote.table].sort((x, y) => x - y)).toEqual([
+            6, 10, 11, 20, 21,
+        ]);
+        expect(jeu.vuePrivee(vote, 'b')).toMatchObject({
+            mienne: 10,
+            seconde: 11,
+        });
+        expect(refus(vote, 'b', voter(11))).toBe('coup_invalide');
+        const bilan = suite(suite(vote, 'b', voter(6)), 'c', voter(11));
+        expect(bilan.gains).toEqual({ a: 3, b: 4, c: 0 });
+        expect(jeu.vuePublique(bilan)).toMatchObject({
+            seconds: { b: 11, c: 21 },
+        });
+        const suivant = suite(bilan, 'a', { type: 'suite' });
+        expect(suivant.phase).toBe('recit');
+        expect(suivant.mains.a).toHaveLength(7);
+        expect(suivant.mains.b).toHaveLength(7);
+        expect(suivant.pioche).toHaveLength(8 - 5);
+        expect(suivant.seconds).toEqual({});
+    });
+
+    it('complète les deux images de chacun quand le temps est écoulé', () => {
+        const un = suite(aTrois(), 'b', proposer(10));
+        const vote = suite(un, ARBITRE, TEMPS);
+        expect(vote.phase).toBe('vote');
+        expect(vote.table).toHaveLength(5);
+        expect(vote.seconds).toEqual({ b: 11, c: 21 });
     });
 });

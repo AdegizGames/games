@@ -14,6 +14,7 @@ interface VuePublique {
     votants: string[];
     image: number | null;
     auteurs: Record<string, number> | null;
+    seconds: Record<string, number> | null;
     votes: Record<string, number> | null;
     points: Record<string, number>;
     gains: Record<string, number>;
@@ -24,6 +25,7 @@ interface VuePublique {
 interface VuePrivee {
     main: number[];
     mienne: number | null;
+    seconde: number | null;
 }
 
 function titre(joueurs: Participant[], vue: VuePublique): string {
@@ -42,12 +44,14 @@ function Images({
     images,
     choisie,
     interdite,
+    autreInterdite,
     colonnes,
     surChoix,
 }: {
     images: number[];
     choisie: number | null;
     interdite?: number | null;
+    autreInterdite?: number | null;
     colonnes: string;
     surChoix?: (image: number) => void;
 }) {
@@ -58,11 +62,15 @@ function Images({
                     key={image}
                     type="button"
                     aria-pressed={image === choisie}
-                    disabled={!surChoix || image === interdite}
+                    disabled={
+                        !surChoix ||
+                        image === interdite ||
+                        image === autreInterdite
+                    }
                     onClick={() => {
                         surChoix?.(image);
                     }}
-                    class={`overflow-hidden rounded-xl border-4 ${image === choisie ? 'border-bleu' : 'border-transparent'} ${image === interdite ? 'opacity-40' : ''}`}
+                    class={`overflow-hidden rounded-xl border-4 ${image === choisie ? 'border-bleu' : 'border-transparent'} ${image === interdite || image === autreInterdite ? 'opacity-40' : ''}`}
                 >
                     <Songe image={image} />
                 </button>
@@ -80,9 +88,10 @@ export function EcranSonge({ salle }: PropsEcran) {
             return vue.conteur;
         }
         return (
-            Object.entries(vue.auteurs ?? {}).find(
-                ([, autre]) => autre === image,
-            )?.[0] ?? ''
+            [
+                ...Object.entries(vue.auteurs ?? {}),
+                ...Object.entries(vue.seconds ?? {}),
+            ].find(([, autre]) => autre === image)?.[0] ?? ''
         );
     };
     let taille = 'h-[19rem] w-[12.7rem]';
@@ -210,7 +219,10 @@ export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
         consigne =
             'Choisis une image et donne-lui un titre, un mot, une phrase : ni trop évident, ni trop obscur.';
     } else if (aProposer) {
-        consigne = `« ${vue.recit} » : choisis l’image de ta main qui trompera les autres.`;
+        consigne =
+            joueurs.length === 3
+                ? `« ${vue.recit} » : à trois, choisis deux images de ta main, l’une après l’autre.`
+                : `« ${vue.recit} » : choisis l’image de ta main qui trompera les autres.`;
     } else if (aVoter) {
         consigne = `« ${vue.recit} » : laquelle est l’image de ${pseudoDe(joueurs, vue.conteur)} ?`;
     } else if (vue.phase === 'bilan') {
@@ -233,6 +245,7 @@ export function ManetteSonge({ salle, moi, envoyer }: PropsManette) {
                         images={vue.table}
                         choisie={choisie}
                         interdite={prive.mienne}
+                        autreInterdite={prive.seconde}
                         colonnes="grid-cols-3"
                         surChoix={setChoisie}
                     />

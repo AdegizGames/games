@@ -93,6 +93,13 @@ function aJuger(etat: EtatBac): { id: string; joueur: string; rang: number }[] {
     );
 }
 
+export function pointsDeReponse(texte: string, lettre: string): number {
+    const mots = texte
+        .split(/[\s-]+/)
+        .filter((mot) => mot !== '' && commencePar(mot, lettre));
+    return Math.max(1, mots.length);
+}
+
 export function etatDeReponse(
     etat: EtatBac,
     joueur: string,
@@ -149,10 +156,17 @@ function conclure(etat: EtatBac, verdicts: Record<string, boolean>): EtatBac {
     const gains = Object.fromEntries(
         etat.ordre.map((joueur) => [
             joueur,
-            etat.categories.filter(
-                (_categorie, rang) =>
-                    etatDeReponse(juge, joueur, rang) === 'valide',
-            ).length,
+            etat.categories.reduce(
+                (total, _categorie, rang) =>
+                    etatDeReponse(juge, joueur, rang) === 'valide'
+                        ? total +
+                          pointsDeReponse(
+                              reponsesDe(juge, joueur)[rang] as string,
+                              etat.lettre,
+                          )
+                        : total,
+                0,
+            ),
         ]),
     );
     return {

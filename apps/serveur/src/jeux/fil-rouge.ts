@@ -21,6 +21,12 @@ export const DELAI_DEVINE_MS = 180_000;
 export const INDICE_MAX = 25;
 export const MOT_COURT = 4;
 
+export const ILLIMITE = 10;
+
+export function sansLimite(nombre: number): boolean {
+    return nombre === 0 || nombre === ILLIMITE;
+}
+
 export interface Indice {
     mot: string;
     nombre: number;
@@ -152,7 +158,7 @@ function donnerIndice(
         typeof saisie !== 'string' ||
         !Number.isInteger(nombre) ||
         (nombre as number) < 0 ||
-        (nombre as number) > 9
+        (nombre as number) > ILLIMITE
     ) {
         return { erreur: 'coup_invalide' };
     }
@@ -243,6 +249,7 @@ function deviner(etat: EtatFil, joueur: string, coup: unknown): Tour<EtatFil> {
     const trouve: EvenementFil = { joueur, action: 'trouve', mot };
     return {
         etat:
+            !sansLimite((etat.indice as Indice).nombre) &&
             revele.essais > (etat.indice as Indice).nombre
                 ? passerLaMain(revele, trouve)
                 : { ...revele, dernier: trouve },

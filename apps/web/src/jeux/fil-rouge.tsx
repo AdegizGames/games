@@ -38,6 +38,10 @@ const LISERES = [
 ];
 const TEXTES_EQUIPES = ['text-[#ff9ec4]', 'text-[#9ed8ff]'];
 
+function nomDuNombre(nombre: number): string {
+    return nombre === 10 ? '∞' : String(nombre);
+}
+
 function Grille({
     vue,
     cle,
@@ -138,7 +142,7 @@ function titre(joueurs: Participant[], vue: VuePublique): string {
     if (vue.phase === 'indice' || !vue.indice) {
         return `${equipe} : ${pseudoDe(joueurs, vue.guides[vue.tour] ?? '')} cherche un indice`;
     }
-    return `${equipe} : ${vue.indice.mot.toUpperCase()} · ${String(vue.indice.nombre)}`;
+    return `${equipe} : ${vue.indice.mot.toUpperCase()} · ${nomDuNombre(vue.indice.nombre)}`;
 }
 
 function recit(joueurs: Participant[], vue: VuePublique): string {
@@ -252,7 +256,8 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
             'Donne un indice en un seul mot, et le nombre de mots qu’il relie.';
     } else if (jeDevine && vue.indice) {
         const reste = vue.indice.nombre + 1 - vue.essais;
-        consigne = `Indice : ${vue.indice.mot.toUpperCase()} · ${String(vue.indice.nombre)}. Touche un mot (${String(reste)} essai${reste > 1 ? 's' : ''}).`;
+        const libre = vue.indice.nombre === 0 || vue.indice.nombre === 10;
+        consigne = `Indice : ${vue.indice.mot.toUpperCase()} · ${nomDuNombre(vue.indice.nombre)}. Touche un mot (${libre ? 'autant d’essais que vous voulez' : `${String(reste)} essai${reste > 1 ? 's' : ''}`}).`;
     }
 
     return (
@@ -294,7 +299,7 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                         maxLength={25}
                     />
                     <div class="flex flex-wrap gap-1">
-                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((valeur) => (
+                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((valeur) => (
                             <button
                                 key={valeur}
                                 type="button"
@@ -304,7 +309,7 @@ export function ManetteFil({ salle, moi, envoyer }: PropsManette) {
                                 }}
                                 class={`h-10 w-8 rounded-lg border-2 border-encre font-bold ${valeur === nombre ? 'bg-bleu text-white' : 'bg-surface text-encre'}`}
                             >
-                                {valeur}
+                                {nomDuNombre(valeur)}
                             </button>
                         ))}
                     </div>

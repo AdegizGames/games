@@ -294,7 +294,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
         ordre: joueurs,
         phase: 'equipes',
         equipes: repartir(joueurs, alea),
-        scores: [0, 0],
+        scores: [0, 1],
         tour: 0,
         manche: 0,
         mediums: [0, 0],
