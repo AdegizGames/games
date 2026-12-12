@@ -207,7 +207,23 @@ let horloge = 0;
 let pas = 0;
 let prochain = 0;
 
-const lire = (cle: string) => window.localStorage.getItem(cle) !== 'non';
+function lire(cle: string): boolean {
+    try {
+        return window.localStorage.getItem(cle) !== 'non';
+    } catch {
+        return true;
+    }
+}
+
+function garder(cle: string, active: boolean): void {
+    try {
+        window.localStorage.setItem(cle, active ? 'oui' : 'non');
+    } catch {
+        return;
+    }
+}
+
+let musiqueCoupee = !lire(CLE_MUSIQUE);
 
 function moteur(): AudioContext | null {
     if (contexte) {
@@ -378,7 +394,7 @@ function jouerPas(regles: Ambiance, instant: number, rang: number): void {
 function avancer(): void {
     const audio = contexte;
     const regles = piste === null ? undefined : AMBIANCES[piste];
-    if (!audio || !regles || audio.state !== 'running') {
+    if (!audio || !regles || musiqueCoupee || audio.state !== 'running') {
         return;
     }
     if (prochain < audio.currentTime) {
@@ -497,13 +513,11 @@ export function useReglagesDuSon(): {
         effetsActifs,
         basculer: (quoi) => {
             const active = quoi === 'musique' ? !musiqueActive : !effetsActifs;
-            window.localStorage.setItem(
-                quoi === 'musique' ? CLE_MUSIQUE : CLE_EFFETS,
-                active ? 'oui' : 'non',
-            );
+            garder(quoi === 'musique' ? CLE_MUSIQUE : CLE_EFFETS, active);
             moteur();
             if (quoi === 'musique') {
                 setMusique(active);
+                musiqueCoupee = !active;
                 if (busMusique) {
                     busMusique.gain.value = active ? 0.16 : 0;
                 }
@@ -541,13 +555,16 @@ export function useEffetsDePartie(
 
     useEffect(() => {
         const precedent = avant.current;
-        avant.current = { texte, des };
         const maintenant = Date.now();
         if (
-            !precedent ||
-            precedent.texte === texte ||
+            precedent &&
+            precedent.texte !== texte &&
             maintenant - dernier.current < ESPACEMENT_MS
         ) {
+            return;
+        }
+        avant.current = { texte, des };
+        if (!precedent || precedent.texte === texte) {
             return;
         }
         dernier.current = maintenant;
@@ -564,7 +581,8 @@ export function useEffetsDePartie(
         }
     }, [fini]);
 
-    const urgent = resteMs !== null && resteMs <= 10_000 && !fini;
+    const urgent =
+        resteMs !== null && resteMs > 0 && resteMs <= 10_000 && !fini;
     useEffect(() => {
         if (!urgent) {
             return undefined;
