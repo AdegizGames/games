@@ -214,6 +214,7 @@ export interface EtatMagnats {
     enAttente: Dette[];
     offre: Offre | null;
     faillis: string[];
+    exemptes: number[];
     aVendre: number[];
     journal: Evenement[];
 }
@@ -539,6 +540,7 @@ function passerLaMain(etat: EtatMagnats): EtatMagnats {
         retour: 'fin',
         doubles: 0,
         dette: null,
+        exemptes: [],
     };
 }
 
@@ -654,7 +656,10 @@ function disponible(etat: EtatMagnats, joueur: string): number {
     return argentDe(etat, joueur) - engage;
 }
 
-const coutDeLevee = (indice: number) => Math.round(caseDe(indice).prix * 0.55);
+export function coutDeLevee(etat: EtatMagnats, indice: number): number {
+    const taux = etat.exemptes.includes(indice) ? 0.5 : 0.55;
+    return Math.round(caseDe(indice).prix * taux);
+}
 
 const REFUS: Record<
     Gestion,
@@ -721,7 +726,7 @@ const REFUS: Record<
         ) {
             return 'coup_invalide';
         }
-        return disponible(etat, joueur) < coutDeLevee(indice)
+        return disponible(etat, joueur) < coutDeLevee(etat, indice)
             ? 'argent_insuffisant'
             : null;
     },
@@ -787,8 +792,9 @@ function gerer(
     }
     return {
         etat: {
-            ...crediter(etat, joueur, -coutDeLevee(indice)),
+            ...crediter(etat, joueur, -coutDeLevee(etat, indice)),
             hypotheques: etat.hypotheques.filter((autre) => autre !== indice),
+            exemptes: etat.exemptes.filter((autre) => autre !== indice),
         },
     };
 }
@@ -872,7 +878,18 @@ function echanger(etat: EtatMagnats): EtatMagnats {
         argent - interets(etat, donne),
     );
     return noter(
-        { ...paye, proprietaires, offre: null, phase: etat.retour },
+        {
+            ...paye,
+            proprietaires,
+            offre: null,
+            phase: etat.retour,
+            exemptes: [
+                ...etat.exemptes,
+                ...[...donne, ...recoit].filter((indice) =>
+                    etat.hypotheques.includes(indice),
+                ),
+            ],
+        },
         { type: 'echange', joueur: de, autre: a },
     );
 }
@@ -940,6 +957,15 @@ function faillite(etat: EtatMagnats, alea: Alea): EtatMagnats {
                   }
                 : etat.paquets,
         prison: liberer(etat, joueur).prison,
+        exemptes:
+            heritier === undefined
+                ? etat.exemptes.filter((indice) => !biens.includes(indice))
+                : [
+                      ...etat.exemptes,
+                      ...biens.filter((indice) =>
+                          etat.hypotheques.includes(indice),
+                      ),
+                  ],
         faillis: [...etat.faillis, joueur],
     };
     for (const beneficiaire of beneficiaires) {
@@ -1117,6 +1143,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
             enAttente: [],
             offre: null,
             faillis: [],
+            exemptes: [],
             aVendre: [],
             journal: [],
         };
@@ -1148,6 +1175,7 @@ export const magnatsDuQuartier = definirJeu<EtatMagnats>({
         dette: etat.dette,
         offre: etat.offre,
         faillis: etat.faillis,
+        exemptes: etat.exemptes,
         aVendre: etat.aVendre,
         journal: etat.journal,
     }),
