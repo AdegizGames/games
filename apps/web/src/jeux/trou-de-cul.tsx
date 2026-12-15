@@ -8,6 +8,7 @@ import { MainLibre } from './main-libre';
 interface Pli {
     cartes: Carte[];
     force: number;
+    taille: number;
     par: string;
 }
 
@@ -21,8 +22,10 @@ interface VuePublique {
     manche: number;
     manches: number;
     phase: 'echange' | 'jeu' | 'fini';
+    table: string[];
     pli: Pli | null;
     passes: string[];
+    aJouer: string[];
     tour: string;
     sortis: string[];
     rangs: string[];
@@ -47,14 +50,13 @@ function titre(rangs: string[], joueur: string): string {
     if (rang === rangs.length - 1) {
         return "Trou d'cul";
     }
-    if (rangs.length > 3 && rang === 1) {
-        return 'Vice-président';
-    }
-    if (rangs.length > 3 && rang === rangs.length - 2) {
+    if (rang === rangs.length - 2) {
         return 'Secrétaire';
     }
-    return 'Neutre';
+    return rang === 1 ? 'Vice-président' : 'Député';
 }
+
+const GROUPES = ['', 'une carte', 'une paire', 'un trio', 'un quatuor'];
 
 function decrirePli(pli: Pli): string {
     const premiere = pli.cartes[0];
@@ -62,12 +64,21 @@ function decrirePli(pli: Pli): string {
         return '';
     }
     const { valeur } = premiere;
+    if (premiere.couleur === null) {
+        return 'un joker';
+    }
+    if (valeur === 2) {
+        const nombre = pli.cartes.length;
+        const deux = nombre === 1 ? 'un 2' : `${String(nombre)} deux`;
+        return nombre === pli.taille
+            ? deux
+            : `${deux}, qui ${nombre === 1 ? 'vaut' : 'valent'} ${GROUPES[pli.taille] ?? ''}`;
+    }
     if (pli.cartes.length === 1) {
         return `${valeur === 12 ? 'une' : 'un'} ${nomDeValeur(valeur, false)}`;
     }
-    const groupes = ['', '', 'une paire', 'un brelan', 'un carré'];
     const liaison = valeur === 1 ? "d'" : 'de ';
-    return `${groupes[pli.cartes.length] ?? ''} ${liaison}${nomDeValeur(valeur, true)}`;
+    return `${GROUPES[pli.cartes.length] ?? ''} ${liaison}${nomDeValeur(valeur, true)}`;
 }
 
 function recit(joueurs: Participant[], vue: VuePublique): string {
@@ -80,21 +91,21 @@ function recit(joueurs: Participant[], vue: VuePublique): string {
             .join(' · ');
     }
     if (!vue.dernier) {
-        return 'Le 3 de trèfle ouvre la partie.';
+        return "Le trou d'cul ouvre la partie.";
     }
     const qui = pseudoDe(joueurs, vue.dernier.joueur);
+    const ouvre = vue.pli
+        ? ''
+        : ` Tour de table fini : ${pseudoDe(joueurs, vue.tour)} ouvre.`;
     if (vue.dernier.action === 'passe') {
-        return `${qui} passe.`;
-    }
-    if (vue.dernier.action === 'nettoie') {
-        return `${qui} nettoie la table avec un 2 et rejoue.`;
+        return `${qui} passe.${ouvre}`;
     }
     if (vue.dernier.action === 'donne') {
         return `${qui} a rendu ses cartes.`;
     }
     return vue.pli
         ? `${qui} joue ${decrirePli(vue.pli)}.`
-        : `${qui} a joué. La table est vide.`;
+        : `${qui} a joué.${ouvre}`;
 }
 
 function statut(vue: VuePublique, joueur: string): string {
@@ -115,6 +126,12 @@ function statut(vue: VuePublique, joueur: string): string {
 export function EcranTrou({ salle }: PropsEcran) {
     const vue = salle.partie.publique as VuePublique;
     const { joueurs } = salle.partie;
+    const places = joueurs
+        .map((joueur, rang) => ({ joueur, rang }))
+        .sort(
+            (a, b) =>
+                vue.table.indexOf(a.joueur.id) - vue.table.indexOf(b.joueur.id),
+        );
     return (
         <div class="flex min-h-0 flex-1 flex-col gap-6">
             <div class="flex items-baseline justify-between gap-6">
@@ -132,6 +149,7 @@ export function EcranTrou({ salle }: PropsEcran) {
                     <div class="flex gap-4">
                         {vue.pli.cartes.map((carte) => (
                             <CarteVue
+                                fou="Joker"
                                 key={carte.id}
                                 carte={carte}
                                 taille="grande"
@@ -146,8 +164,8 @@ export function EcranTrou({ salle }: PropsEcran) {
                 <div class="flex max-w-md flex-col gap-3">
                     <p class="text-3xl">{recit(joueurs, vue)}</p>
                     <p class="text-xl text-ardoise">
-                        Même nombre de cartes, plus fortes, ou on passe. Le 2
-                        nettoie la table.
+                        Un seul tour de table : même nombre de cartes, plus
+                        fortes, ou on passe. Le joker bat tout.
                     </p>
                 </div>
             </div>
@@ -157,7 +175,7 @@ export function EcranTrou({ salle }: PropsEcran) {
                     gridTemplateColumns: `repeat(${String(joueurs.length)}, minmax(0, 1fr))`,
                 }}
             >
-                {joueurs.map((joueur, rang) => {
+                {places.map(({ joueur, rang }) => {
                     const actif = vue.phase === 'jeu' && vue.tour === joueur.id;
                     return (
                         <li
@@ -200,6 +218,14 @@ export function EcranTrou({ salle }: PropsEcran) {
     );
 }
 
+const AIDES = [
+    '',
+    'Un 2 bat l’as, un joker bat tout.',
+    'Un 2 seul vaut une paire, un joker bat tout.',
+    'Deux 2 valent un trio, un joker bat tout.',
+    'Trois 2 valent un quatuor, un joker bat tout.',
+];
+
 export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
     const vue = salle.partie.publique as VuePublique;
     const { main } = salle.partie.privee as VuePrivee;
@@ -219,11 +245,12 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
         }
         const memeValeur =
             don !== undefined ||
-            choix.every(
-                (autre) =>
-                    main.find((candidate) => candidate.id === autre)?.valeur ===
-                    carte.valeur,
-            );
+            (carte.couleur !== null &&
+                choix.every(
+                    (autre) =>
+                        main.find((candidate) => candidate.id === autre)
+                            ?.valeur === carte.valeur,
+                ));
         setChoisies(memeValeur ? [...choix, carte.id] : [carte.id]);
     }
 
@@ -241,7 +268,7 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
         consigne = 'Tu es sorti. Bien joué!';
     } else if (monTour) {
         consigne = vue.pli
-            ? `À toi : bats ${decrirePli(vue.pli)}, ou passe.`
+            ? `À toi : bats ${decrirePli(vue.pli)}, ou passe. ${AIDES[vue.pli.taille] ?? ''}`
             : 'À toi : ouvre avec ce que tu veux.';
     }
 
@@ -263,6 +290,7 @@ export function ManetteTrou({ salle, moi, envoyer }: PropsManette) {
                 classe="flex flex-wrap gap-2 pt-3"
                 rendu={(carte) => (
                     <CarteVue
+                        fou="Joker"
                         carte={carte}
                         taille="petite"
                         choisie={choix.includes(carte.id)}

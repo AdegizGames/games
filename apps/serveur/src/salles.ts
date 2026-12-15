@@ -441,16 +441,18 @@ export class Salles {
             return;
         }
         partie.arbitrage = demande.cle;
-        void this.options.arbitre(demande.questions).then((verdicts) => {
-            if (
-                salle.partie !== partie ||
-                partie.jeu.arbitrage?.(partie.etat)?.cle !== demande.cle
-            ) {
-                return;
-            }
-            this.appliquer(salle, ARBITRE, { type: 'verdicts', verdicts });
-            this.options.surChangement(salle);
-        });
+        void this.options
+            .arbitre(demande.questions, demande.severe === true)
+            .then((verdicts) => {
+                if (
+                    salle.partie !== partie ||
+                    partie.jeu.arbitrage?.(partie.etat)?.cle !== demande.cle
+                ) {
+                    return;
+                }
+                this.appliquer(salle, ARBITRE, { type: 'verdicts', verdicts });
+                this.options.surChangement(salle);
+            });
     }
 
     private suivreAbsents(salle: Salle): void {

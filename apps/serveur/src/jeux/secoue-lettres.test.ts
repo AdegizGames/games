@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAI_RECHERCHE_MS,
-    DELAI_RESULTATS_MS,
     DES,
     type EtatSecoue,
     MANCHES_SECOUE,
@@ -165,12 +164,7 @@ describe('résultats', () => {
             },
         });
         expect(jeu.attendus(etat)).toEqual(['a', 'b']);
-        expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'resultats-1',
-            delaiMs: DELAI_RESULTATS_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        });
+        expect(jeu.echeance?.(etat)).toBeNull();
     });
 
     it('enchaîne sur une nouvelle grille', () => {
@@ -207,13 +201,13 @@ describe('résultats', () => {
 });
 
 describe('coup automatique', () => {
-    it('termine la recherche ou passe à la suite', () => {
+    it('termine la recherche, mais ne quitte jamais les résultats', () => {
         expect(jeu.coupAutomatique?.(etatDe(), 'a')).toEqual({
             type: 'terminer',
         });
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'resultats' }), 'a'),
-        ).toEqual({ type: 'suite' });
+        ).toBeNull();
     });
 });
 

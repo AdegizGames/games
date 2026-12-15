@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-    DELAI_BILAN_MS,
     DELAI_CHOIX_MS,
     DELAI_DESSIN_MS,
     ESSAIS_AFFICHES,
@@ -359,12 +358,7 @@ describe('bilan et fin', () => {
     it('passe au dessinateur suivant avec des mots neufs', () => {
         const etat = bilan();
         expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c']);
-        expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'bilan-1',
-            delaiMs: DELAI_BILAN_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        });
+        expect(jeu.echeance?.(etat)).toBeNull();
         expect(refus(etat, 'a', deviner('chat'))).toBe('coup_invalide');
         const suivant = suite(etat, 'c', { type: 'suite' });
         expect(suivant).toMatchObject({
@@ -395,16 +389,16 @@ describe('bilan et fin', () => {
 });
 
 describe('coup automatique', () => {
-    it('choisit, abandonne ou continue selon la phase', () => {
+    it('choisit ou abandonne, mais ne quitte jamais le bilan', () => {
         expect(jeu.coupAutomatique?.(etatDe({ phase: 'choix' }), 'a')).toEqual({
             type: 'hasard',
         });
         expect(jeu.coupAutomatique?.(etatDe(), 'b')).toEqual({
             type: 'abandonner',
         });
-        expect(jeu.coupAutomatique?.(etatDe({ phase: 'bilan' }), 'b')).toEqual({
-            type: 'suite',
-        });
+        expect(
+            jeu.coupAutomatique?.(etatDe({ phase: 'bilan' }), 'b'),
+        ).toBeNull();
     });
 });
 

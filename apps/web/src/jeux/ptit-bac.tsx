@@ -10,6 +10,7 @@ interface ReponseVue {
     texte: string;
     etat: EtatReponse | null;
     aJuger: boolean;
+    contestee: string[];
 }
 
 interface VuePublique {
@@ -17,6 +18,7 @@ interface VuePublique {
     manche: number;
     manches: number;
     lettre: string;
+    seuil: number;
     categories: string[];
     prets: string[];
     votants: string[];
@@ -44,6 +46,14 @@ const LEGENDES: Record<EtatReponse, string> = {
     refusee: 'refusée',
     doublon: 'en double',
     valide: '1 point',
+};
+
+const VERDICTS: Record<EtatReponse, string> = {
+    vide: '',
+    hors_lettre: 'mauvaise lettre',
+    refusee: 'refusée',
+    doublon: 'en double',
+    valide: 'acceptée',
 };
 
 const TITRES = {
@@ -114,12 +124,24 @@ export function EcranBac({ salle }: PropsEcran) {
                                 {joueurs.map((joueur) => {
                                     const reponse =
                                         vue.reponses?.[joueur.id]?.[rang];
+                                    const contestee =
+                                        reponse?.contestee.length ?? 0;
                                     return (
-                                        <td
-                                            key={joueur.id}
-                                            class={`truncate ${STYLES[reponse?.etat ?? 'vide']}`}
-                                        >
-                                            {reponse?.texte || '—'}
+                                        <td key={joueur.id} class="truncate">
+                                            <span
+                                                class={
+                                                    STYLES[
+                                                        reponse?.etat ?? 'vide'
+                                                    ]
+                                                }
+                                            >
+                                                {reponse?.texte || '—'}
+                                            </span>
+                                            {contestee > 0 && (
+                                                <span class="text-[#ffd3a8]">
+                                                    {` ⚑ ${String(contestee)}/${String(vue.seuil)}`}
+                                                </span>
+                                            )}
                                         </td>
                                     );
                                 })}
@@ -140,6 +162,12 @@ export function EcranBac({ salle }: PropsEcran) {
                         ))}
                     </ol>
                 </div>
+            )}
+            {vue.phase === 'resultats' && (
+                <p class="text-xl text-ardoise">
+                    Pas d’accord avec un verdict ? Conteste-le sur ton
+                    cellulaire : à {vue.seuil} joueurs, il s’inverse.
+                </p>
             )}
             <ul
                 class="grid gap-3"
@@ -186,6 +214,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
     const [saisies, setSaisies] = useState<string[]>(prive.reponses);
     const [refuses, setRefuses] = useState<string[]>([]);
     const [courante, setCourante] = useState(0);
+    const [revision, setRevision] = useState(false);
     const remplies = saisies.filter((saisie) => saisie !== '').length;
     const attente = useRef<ReturnType<typeof setTimeout> | null>(null);
     const id = moi.id ?? '';
@@ -194,6 +223,7 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
         setSaisies(prive.reponses);
         setRefuses([]);
         setCourante(0);
+        setRevision(false);
     }, [manche]);
 
     useEffect(
@@ -395,6 +425,106 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
         );
     }
 
+    if (vue.phase === 'resultats' && vue.reponses && revision) {
+        const { reponses } = vue;
+        return (
+            <Cadre>
+                {entete}
+                <p class="text-sm font-semibold">
+                    Touche une réponse pour contester son verdict : à{' '}
+                    {vue.seuil} joueurs, il s’inverse.
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                    {vue.categories.map((categorie, rang) => {
+                        const contestee = joueurs.some(
+                            (joueur) =>
+                                (reponses[joueur.id]?.[rang]?.contestee
+                                    .length ?? 0) > 0,
+                        );
+                        let fond = 'bg-surface';
+                        if (rang === courante) {
+                            fond = 'bg-bleu text-white';
+                        } else if (contestee) {
+                            fond = 'bg-[#ffd3a8] text-[#0f2240]';
+                        }
+                        return (
+                            <button
+                                key={categorie}
+                                type="button"
+                                aria-label={categorie}
+                                aria-current={rang === courante}
+                                class={`h-8 w-8 rounded-full border-2 border-encre text-sm font-bold ${fond}`}
+                                onClick={() => {
+                                    setCourante(rang);
+                                }}
+                            >
+                                {rang + 1}
+                            </button>
+                        );
+                    })}
+                </div>
+                <p class="font-titre text-lg leading-tight font-extrabold">
+                    {vue.categories[courante]}
+                </p>
+                <ul class="flex flex-col gap-1">
+                    {joueurs.map((joueur) => {
+                        const reponse = reponses[joueur.id]?.[courante];
+                        if (!reponse || reponse.texte === '') {
+                            return null;
+                        }
+                        const etat = reponse.etat ?? 'vide';
+                        const parMoi = reponse.contestee.includes(id);
+                        return (
+                            <li key={joueur.id}>
+                                <button
+                                    type="button"
+                                    disabled={!reponse.aJuger}
+                                    aria-pressed={parMoi}
+                                    onClick={() => {
+                                        coup({
+                                            type: 'contester',
+                                            id: reponse.id,
+                                        });
+                                    }}
+                                    class={`flex min-h-9 w-full items-center gap-2 rounded-xl border-2 border-encre px-3 py-1 text-left text-sm disabled:opacity-60 ${parMoi ? 'bg-[#ffd3a8] text-[#0f2240]' : 'bg-surface text-encre'}`}
+                                >
+                                    <span class="min-w-0 flex-1 truncate">
+                                        <span class="font-bold">
+                                            {joueur.pseudo}
+                                        </span>
+                                        {' : '}
+                                        <span
+                                            class={
+                                                etat === 'valide'
+                                                    ? ''
+                                                    : 'line-through'
+                                            }
+                                        >
+                                            {reponse.texte}
+                                        </span>
+                                    </span>
+                                    <span class="shrink-0 text-xs">
+                                        {VERDICTS[etat]}
+                                        {reponse.contestee.length > 0 &&
+                                            ` · ⚑ ${String(reponse.contestee.length)}/${String(vue.seuil)}`}
+                                    </span>
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+                <Bouton
+                    variante="discret"
+                    surClic={() => {
+                        setRevision(false);
+                    }}
+                >
+                    Retour à mes réponses
+                </Bouton>
+            </Cadre>
+        );
+    }
+
     if (vue.phase === 'resultats' && vue.reponses) {
         const miennes = vue.reponses[id] ?? [];
         return (
@@ -429,6 +559,15 @@ export function ManetteBac({ salle, moi, envoyer }: PropsManette) {
                         );
                     })}
                 </ul>
+                <Bouton
+                    variante="discret"
+                    surClic={() => {
+                        setCourante(0);
+                        setRevision(true);
+                    }}
+                >
+                    Contester un verdict
+                </Bouton>
                 <Bouton
                     surClic={() => {
                         coup({ type: 'suite' });

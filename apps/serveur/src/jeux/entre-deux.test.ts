@@ -4,7 +4,6 @@ import {
     DELAI_PARI_MS,
     DELAI_REGLAGE_MS,
     CARTES_ENSEMBLE,
-    DELAI_REVELATION_ED_MS,
     type EtatEntreDeux,
     entreDeux as jeu,
     pointsDeLEcart,
@@ -253,7 +252,7 @@ describe('suite et fin', () => {
     it('passe à l’autre équipe et change de médium', () => {
         const etat = revelation();
         expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c', 'd']);
-        expect(jeu.echeance?.(etat)?.delaiMs).toBe(DELAI_REVELATION_ED_MS);
+        expect(jeu.echeance?.(etat)).toBeNull();
         expect(refus(etat, 'intrus', { type: 'suite' })).toBe('pas_ton_tour');
         expect(refus(etat, 'a', parier('gauche'))).toBe('coup_invalide');
         const suivante = suite(etat, 'd', { type: 'suite' });
@@ -305,7 +304,7 @@ describe('coup automatique', () => {
         expect(auto('indice')).toEqual({ type: 'passer' });
         expect(auto('reglage')).toBeNull();
         expect(auto('pari')).toBeNull();
-        expect(auto('revelation')).toEqual({ type: 'suite' });
+        expect(auto('revelation')).toBeNull();
     });
 });
 

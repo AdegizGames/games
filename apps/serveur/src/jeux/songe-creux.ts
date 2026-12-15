@@ -19,7 +19,6 @@ export const DELAIS_SONGE = {
     recit: 120_000,
     choix: 90_000,
     vote: 60_000,
-    bilan: 20_000,
 };
 
 export const REGLAGES: OptionJeu[] = [
@@ -317,7 +316,7 @@ function attendus(etat: EtatSonge): string[] {
 }
 
 function echeance(etat: EtatSonge): Echeance | null {
-    if (etat.phase === 'fini') {
+    if (etat.phase === 'bilan' || etat.phase === 'fini') {
         return null;
     }
     return {
@@ -403,7 +402,5 @@ export const songeCreux = definirJeu<EtatSonge>({
             joueur === etat.conteur ? etat.image : (etat.choix[joueur] ?? null),
         seconde: etat.seconds[joueur] ?? null,
     }),
-    coupAutomatique: (etat) =>
-        etat.phase === 'bilan' ? { type: 'suite' } : null,
     echeance,
 });

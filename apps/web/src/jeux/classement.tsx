@@ -6,11 +6,13 @@ export function Classement({
     classement,
     grand,
     ensemble = null,
+    pointages = null,
 }: {
     joueurs: Participant[];
     classement: string[];
     grand: boolean;
     ensemble?: string | null;
+    pointages?: { valeurs: Record<string, number>; unite: string } | null;
 }) {
     if (ensemble !== null) {
         return (
@@ -38,6 +40,11 @@ export function Classement({
                     <span class="font-titre font-extrabold">{rang + 1}</span>
                     <span class="flex-1 truncate">{pseudoDe(joueurs, id)}</span>
                     {rang === 0 && <span>Victoire</span>}
+                    {pointages && (
+                        <span class="shrink-0 font-titre font-extrabold">
+                            {pointages.valeurs[id]} {pointages.unite}
+                        </span>
+                    )}
                 </li>
             ))}
         </ol>

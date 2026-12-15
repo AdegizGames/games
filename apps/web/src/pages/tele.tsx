@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { type Profil, api } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
+import { pointagesDe } from '../jeux/commun';
 import { CodeQr } from '../qr';
 import { FICHES } from '../jeux/catalogue';
 import { useEffetsDePartie, useReglagesDuSon, useSon } from '../son';
@@ -164,6 +165,10 @@ function Partie({
                         joueurs={salle.partie.joueurs}
                         classement={classement}
                         grand
+                        pointages={pointagesDe(
+                            salle.partie.publique,
+                            salle.partie.joueurs,
+                        )}
                         ensemble={
                             jeu?.ensemble?.(salle.partie.publique) ?? null
                         }
