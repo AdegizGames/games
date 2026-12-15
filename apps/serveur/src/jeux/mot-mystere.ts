@@ -15,7 +15,6 @@ export const ESSAIS_MAX = 6;
 export const LONGUEURS = [5, 6, 7];
 export const MANCHES = [3, 5, 10];
 export const DELAI_MANCHE_MS = 180_000;
-export const DELAI_REVELATION_MS = 15_000;
 
 export type Indice = 'place' | 'present' | 'absent';
 
@@ -261,14 +260,6 @@ function echeance(etat: EtatMot): Echeance | null {
             coup: { type: 'temps' },
         };
     }
-    if (etat.phase === 'revelation') {
-        return {
-            cle: `revelation-${String(etat.manche)}`,
-            delaiMs: DELAI_REVELATION_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        };
-    }
     return null;
 }
 
@@ -333,7 +324,7 @@ export const motMystere = definirJeu<EtatMot>({
         if (etat.phase === 'options') {
             return { type: 'commencer' };
         }
-        return { type: etat.phase === 'devine' ? 'abandonner' : 'suite' };
+        return etat.phase === 'devine' ? { type: 'abandonner' } : null;
     },
     echeance,
 });

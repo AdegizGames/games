@@ -3,7 +3,6 @@ import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAI_INDICE_NUANCIER_MS,
     DELAI_POSE_MS,
-    DELAI_REVELATION_NUANCIER_MS,
     type EtatNuancier,
     NUANCES,
     ecart,
@@ -22,7 +21,7 @@ function etatDe(surcharge: Partial<EtatNuancier> = {}): EtatNuancier {
         tour: 1,
         tours: 6,
         etape: 1,
-        rang: 0,
+        poses: [],
         donneur: 'a',
         options: [100, 5, 200, 300],
         cible: 100,
@@ -69,6 +68,13 @@ describe('barème', () => {
         ).toEqual([0, 1, 2, 3, 1, 1]);
         expect([0, 1, 2, 3, 9].map(pointsDuPion)).toEqual([3, 2, 1, 0, 0]);
     });
+
+    it('referme le cercle des teintes : les deux bords se touchent', () => {
+        expect([29, 59, 28, 15, 16].map((nuance) => ecart(nuance, 0))).toEqual([
+            1, 1, 2, 15, 14,
+        ]);
+        expect(ecart(0, 29)).toBe(1);
+    });
 });
 
 describe('premier indice', () => {
@@ -96,7 +102,7 @@ describe('premier indice', () => {
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
         expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'indice-1-1-0',
+            cle: 'indice-1-1',
             delaiMs: DELAI_INDICE_NUANCIER_MS,
             joueur: ARBITRE,
             coup: TEMPS,
@@ -108,7 +114,7 @@ describe('premier indice', () => {
         expect(jeu.vuePrivee(etat, 'b')).toEqual({ options: [], cible: null });
         expect(jeu.vuePublique(etat)).toMatchObject({
             cible: null,
-            poseur: null,
+            poses: [],
             indices: [],
         });
     });
@@ -134,11 +140,11 @@ describe('premier indice', () => {
             cible: 200,
             indices: ['Océan'],
         });
-        expect(jeu.attendus(etat)).toEqual(['b']);
-        expect(jeu.vuePublique(etat)).toMatchObject({ poseur: 'b' });
+        expect(jeu.attendus(etat)).toEqual(['b', 'c']);
+        expect(jeu.vuePublique(etat)).toMatchObject({ poses: [] });
         expect(jeu.vuePrivee(etat, 'a')).toMatchObject({ cible: 200 });
         expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'pose-1-1-0',
+            cle: 'pose-1-1',
             delaiMs: DELAI_POSE_MS,
             joueur: ARBITRE,
             coup: TEMPS,
@@ -159,10 +165,10 @@ describe('premier indice', () => {
 });
 
 describe('pose des pions', () => {
-    it('donne une case libre à chaque joueur, chacun son tour', () => {
+    it('laisse tout le monde poser en même temps, sur des cases distinctes', () => {
         const etat = etatDe();
+        expect(jeu.attendus(etat)).toEqual(['b', 'c']);
         expect(refus(etat, 'a', poser(131))).toBe('pas_ton_tour');
-        expect(refus(etat, 'c', poser(131))).toBe('pas_ton_tour');
         expect(refus(etat, 'b', { type: 'lancer', case: 131 })).toBe(
             'coup_invalide',
         );
@@ -170,68 +176,30 @@ describe('pose des pions', () => {
         expect(refus(etat, 'b', poser(-1))).toBe('coup_invalide');
         expect(refus(etat, 'b', poser(NUANCES))).toBe('coup_invalide');
         expect(refus(etat, 'b', poser(1.5))).toBe('coup_invalide');
-        const un = suite(etat, 'b', poser(131));
-        expect(un.pions.b).toEqual([131]);
-        expect(un).toMatchObject({ phase: 'pose', rang: 1 });
-        expect(jeu.attendus(un)).toEqual(['c']);
-        expect(jeu.vuePublique(un)).toMatchObject({ poseur: 'c' });
-        expect(jeu.echeance?.(un)).toMatchObject({ cle: 'pose-1-1-1' });
-        expect(refus(un, 'c', poser(131))).toBe('case_prise');
-        expect(refus(un, 'b', poser(132))).toBe('pas_ton_tour');
-        const deux = suite(un, 'c', poser(162));
-        expect(deux).toMatchObject({ phase: 'indice', etape: 2, rang: 0 });
+        const un = suite(etat, 'c', poser(131));
+        expect(un.pions.c).toEqual([131]);
+        expect(un).toMatchObject({ phase: 'pose', poses: ['c'] });
+        expect(jeu.attendus(un)).toEqual(['b']);
+        expect(jeu.vuePublique(un)).toMatchObject({ poses: ['c'] });
+        expect(jeu.echeance?.(un)).toMatchObject({ cle: 'pose-1-1' });
+        expect(refus(un, 'b', poser(131))).toBe('case_prise');
+        expect(refus(un, 'c', poser(132))).toBe('pas_ton_tour');
+        const deux = suite(un, 'b', poser(162));
+        expect(deux).toMatchObject({ phase: 'indice', etape: 2, poses: [] });
         expect(jeu.attendus(deux)).toEqual(['a']);
     });
 
-    it('part du voisin du donneur, puis repart en sens inverse', () => {
-        const ordre = ['a', 'b', 'c', 'd'];
-        const pions = { a: [], b: [], c: [], d: [] };
-        const file = (depart: EtatNuancier) => {
-            const poseurs: string[] = [];
-            let etat = depart;
-            while (etat.phase === 'pose') {
-                const [qui] = jeu.attendus(etat) as [string];
-                poseurs.push(qui);
-                etat = suite(etat, qui, poser(poseurs.length));
-            }
-            return poseurs;
-        };
-        expect(file(etatDe({ ordre, pions, donneur: 'b' }))).toEqual([
-            'c',
-            'd',
-            'a',
-        ]);
-        expect(file(etatDe({ ordre, pions, donneur: 'b', etape: 2 }))).toEqual([
-            'a',
-            'd',
-            'c',
-        ]);
-        expect(file(etatDe({ ordre, pions, donneur: 'd', etape: 2 }))).toEqual([
-            'c',
-            'b',
-            'a',
-        ]);
-    });
-
-    it('saute le joueur qui tarde ou qui passe, sans lui donner de pion', () => {
-        const un = suite(etatDe(), ARBITRE, TEMPS);
-        expect(un).toMatchObject({ phase: 'pose', etape: 1, rang: 1 });
-        expect(un.pions).toEqual({ a: [], b: [], c: [] });
-        expect(jeu.attendus(un)).toEqual(['c']);
-        expect(suite(un, ARBITRE, TEMPS)).toMatchObject({
-            phase: 'indice',
-            etape: 2,
-            rang: 0,
-        });
+    it('laisse sans pion le joueur qui tarde ou qui passe', () => {
+        const tard = suite(suite(etatDe(), 'c', poser(5)), ARBITRE, TEMPS);
+        expect(tard).toMatchObject({ phase: 'indice', etape: 2, poses: [] });
+        expect(tard.pions).toEqual({ a: [], b: [], c: [5] });
         const passe = suite(etatDe(), 'b', { type: 'passer' });
         expect(passe.pions.b).toEqual([]);
         expect(jeu.attendus(passe)).toEqual(['c']);
         const second = etatDe({ etape: 2, pions: { a: [], b: [], c: [162] } });
-        expect(jeu.attendus(second)).toEqual(['c']);
-        const dernier = suite(second, ARBITRE, TEMPS);
-        expect(jeu.attendus(dernier)).toEqual(['b']);
-        expect(suite(dernier, 'b', poser(100)).pions.b).toEqual([100]);
-        expect(suite(dernier, ARBITRE, TEMPS).phase).toBe('revelation');
+        expect(jeu.attendus(second)).toEqual(['b', 'c']);
+        expect(suite(second, 'b', poser(100)).pions.b).toEqual([100]);
+        expect(suite(second, ARBITRE, TEMPS).phase).toBe('revelation');
     });
 });
 
@@ -282,12 +250,8 @@ describe('second indice et révélation', () => {
             pions: { b: [131, 100], c: [162, 103] },
         });
         expect(jeu.attendus(pose)).toEqual(['a', 'b', 'c']);
-        expect(jeu.echeance?.(pose)).toEqual({
-            cle: 'revelation-1-2-0',
-            delaiMs: DELAI_REVELATION_NUANCIER_MS,
-            joueur: ARBITRE,
-            coup: TEMPS,
-        });
+        expect(jeu.echeance?.(pose)).toBeNull();
+        expect(refus(pose, ARBITRE, TEMPS)).toBe('coup_invalide');
     });
 });
 
@@ -305,7 +269,6 @@ describe('suite et fin', () => {
             indices: [],
             pions: { a: [], b: [], c: [] },
         });
-        expect(suite(etat, ARBITRE, TEMPS).tour).toBe(2);
     });
 
     it('classe les joueurs aux points après le dernier tour', () => {
@@ -331,7 +294,7 @@ describe('coup automatique', () => {
     it('ne joue que ce qui ne demande aucun choix', () => {
         const auto = (surcharge: Partial<EtatNuancier>) =>
             jeu.coupAutomatique?.(etatDe(surcharge), 'a');
-        expect(auto({ phase: 'revelation' })).toEqual({ type: 'suite' });
+        expect(auto({ phase: 'revelation' })).toBeNull();
         expect(auto({ phase: 'indice', etape: 2 })).toEqual({ type: 'passer' });
         expect(auto({ phase: 'indice', etape: 1 })).toBeNull();
         expect(auto({ phase: 'pose' })).toEqual({ type: 'passer' });

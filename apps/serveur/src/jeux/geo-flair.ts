@@ -18,7 +18,6 @@ export const DEMI_PORTEE_KM = 2000;
 export const RAYON_TERRE_KM = 6371;
 export const DELAI_DEVINE_GEO_MS = 60_000;
 export const DELAI_DEVINE_RUES_MS = 120_000;
-export const DELAI_REVELATION_GEO_MS = 25_000;
 
 export interface Position {
     lat: number;
@@ -188,16 +187,13 @@ const DELAIS_DEVINE: Record<ModeGeo, number> = {
 };
 
 function echeance(etat: EtatGeo): Echeance | null {
-    if (etat.phase === 'fini') {
+    if (etat.phase !== 'devine') {
         return null;
     }
     return {
-        cle: `${etat.phase}-${String(etat.manche)}`,
+        cle: `devine-${String(etat.manche)}`,
         delaiMs:
-            etat.phase === 'devine'
-                ? (DELAIS_DEVINE[etat.mode] * (etat.regles.rythme as number)) /
-                  100
-                : DELAI_REVELATION_GEO_MS,
+            (DELAIS_DEVINE[etat.mode] * (etat.regles.rythme as number)) / 100,
         joueur: ARBITRE,
         coup: { type: 'temps' },
     };
@@ -273,8 +269,6 @@ const definir = (mode: ModeGeo) =>
         vuePrivee: (etat, joueur) => ({
             reponse: etat.reponses[joueur] ?? null,
         }),
-        coupAutomatique: (etat) =>
-            etat.phase === 'revelation' ? { type: 'suite' } : null,
         echeance,
     });
 

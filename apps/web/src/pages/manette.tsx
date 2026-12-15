@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Profil } from '../api';
 import { ECRANS_DE_JEU } from '../jeux';
 import { Classement } from '../jeux/classement';
+import { pointagesDe } from '../jeux/commun';
 import { useVibrationAMonTour } from '../son';
 import { useSalle } from '../temps-reel';
 import { ReglesCellulaire } from './regles';
@@ -167,6 +168,10 @@ export function Manette({ profil }: { profil: Profil }) {
                             joueurs={salle.partie.joueurs}
                             classement={classement}
                             grand={false}
+                            pointages={pointagesDe(
+                                salle.partie.publique,
+                                salle.partie.joueurs,
+                            )}
                             ensemble={
                                 jeu?.ensemble?.(salle.partie.publique) ?? null
                             }

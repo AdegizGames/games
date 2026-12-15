@@ -88,7 +88,7 @@ describe('récit', () => {
         expect(etat).toMatchObject({ phase: 'recit', tour: 1, conteur: 'a' });
         expect(jeu.attendus(etat)).toEqual(['a']);
         expect(jeu.classement(etat)).toBeNull();
-        expect(jeu.coupAutomatique?.(etat, 'a')).toBeNull();
+        expect(jeu.coupAutomatique).toBeUndefined();
         expect(jeu.echeance?.(etat)).toEqual({
             cle: 'recit-1',
             delaiMs: DELAIS_SONGE.recit,
@@ -263,7 +263,7 @@ describe('suite et fin', () => {
     it('complète les mains et passe au conteur suivant', () => {
         const etat = bilan();
         expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c', 'd']);
-        expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'suite' });
+        expect(jeu.echeance?.(etat)).toBeNull();
         expect(refus(etat, 'intrus', { type: 'suite' })).toBe('pas_ton_tour');
         expect(refus(etat, 'a', voter(3))).toBe('coup_invalide');
         const suivant = suite(etat, 'c', { type: 'suite' });

@@ -3,7 +3,6 @@ import { motsCourants } from '../dictionnaire.ts';
 import { ARBITRE, type Alea, lireReglages } from './jeu.ts';
 import {
     DELAI_MANCHE_MS,
-    DELAI_REVELATION_MS,
     ESSAIS_MAX,
     type EtatMot,
     comparer,
@@ -228,12 +227,7 @@ describe('fin de manche', () => {
             finis: ['a', 'b'],
         });
         expect(jeu.attendus(etat)).toEqual(['a', 'b']);
-        expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'revelation-1',
-            delaiMs: DELAI_REVELATION_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        });
+        expect(jeu.echeance?.(etat)).toBeNull();
     });
 
     it('se termine aussi quand le temps est écoulé', () => {
@@ -274,7 +268,7 @@ describe('fin de manche', () => {
 });
 
 describe('coup automatique', () => {
-    it('lance, abandonne ou continue selon la phase', () => {
+    it('lance ou abandonne, mais ne quitte jamais la révélation', () => {
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'options' }), 'a'),
         ).toEqual({ type: 'commencer' });
@@ -283,7 +277,7 @@ describe('coup automatique', () => {
         });
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'revelation' }), 'a'),
-        ).toEqual({ type: 'suite' });
+        ).toBeNull();
     });
 });
 

@@ -237,7 +237,10 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
     const [choisie, setChoisie] = useState('');
     const [poses, setPoses] = useState<Pose[]>([]);
     const [echange, setEchange] = useState<string[] | null>(null);
-    const [caseDuJoker, setCaseDuJoker] = useState<number | null>(null);
+    const [joker, setJoker] = useState<{
+        id: string;
+        position: number;
+    } | null>(null);
     const [glisse, setGlisse] = useState<{
         id: string;
         lettre: string;
@@ -254,7 +257,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
         setChoisie('');
         setPoses([]);
         setEchange(null);
-        setCaseDuJoker(null);
+        setJoker(null);
     }, [tour, empreinte]);
 
     const coup = (contenu: object) => {
@@ -267,8 +270,8 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
             return;
         }
         if (tuile.lettre === JOKER && !lettre) {
-            setChoisie(voulue);
-            setCaseDuJoker(position);
+            setChoisie('');
+            setJoker({ id: tuile.id, position });
             return;
         }
         setPoses([
@@ -276,15 +279,17 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
             {
                 id: tuile.id,
                 position,
-                lettre: lettre ?? tuile.lettre,
+                lettre:
+                    tuile.lettre === JOKER && lettre ? lettre : tuile.lettre,
                 valeur: tuile.valeur,
             },
         ]);
         setChoisie('');
-        setCaseDuJoker(null);
+        setJoker(null);
     }
 
     function toucherCase(position: number) {
+        setJoker(null);
         if (poses.some((pose) => pose.position === position)) {
             setPoses(poses.filter((pose) => pose.position !== position));
         } else {
@@ -313,6 +318,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                     : [...echange, tuile.id],
             );
         } else {
+            setJoker(null);
             setChoisie(tuile.id === choisie ? '' : tuile.id);
         }
     }
@@ -340,7 +346,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                 grand={false}
                 {...(monTour && !echange ? { surCase: toucherCase } : {})}
             />
-            {caseDuJoker !== null && (
+            {joker !== null && (
                 <div class="fixed inset-x-2 bottom-2 z-40 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border-2 border-encre bg-surface p-3 shadow-petite">
                     <p class="text-sm font-semibold">
                         Quelle lettre pour le joker ?
@@ -352,7 +358,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                                 type="button"
                                 class="h-9 w-9 rounded-lg border-2 border-encre bg-surface font-titre font-extrabold"
                                 onClick={() => {
-                                    placer(caseDuJoker, lettre);
+                                    placer(joker.position, lettre, joker.id);
                                 }}
                             >
                                 {lettre}
@@ -407,7 +413,14 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                             }}
                             onPointerUp={(evenement) => {
                                 depart.current = null;
-                                if (glisse) {
+                                const cadre =
+                                    evenement.currentTarget.getBoundingClientRect();
+                                const sortie =
+                                    evenement.clientX < cadre.left ||
+                                    evenement.clientX > cadre.right ||
+                                    evenement.clientY < cadre.top ||
+                                    evenement.clientY > cadre.bottom;
+                                if (glisse && sortie) {
                                     vientDeGlisser.current = true;
                                     setTimeout(() => {
                                         vientDeGlisser.current = false;
@@ -417,8 +430,8 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                                         evenement.clientY - 28,
                                         glisse.id,
                                     );
-                                    setGlisse(null);
                                 }
+                                setGlisse(null);
                             }}
                             onPointerCancel={() => {
                                 depart.current = null;
@@ -457,6 +470,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                             desactive={poses.length === 0}
                             surClic={() => {
                                 setPoses([]);
+                                setJoker(null);
                             }}
                         >
                             Reprendre
@@ -466,6 +480,7 @@ export function ManetteTuiles({ salle, moi, envoyer }: PropsManette) {
                             surClic={() => {
                                 setPoses([]);
                                 setChoisie('');
+                                setJoker(null);
                                 setEchange([]);
                             }}
                         >

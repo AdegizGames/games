@@ -21,6 +21,7 @@ export interface Echeance {
 export interface DemandeArbitrage {
     cle: string;
     questions: Question[];
+    severe?: boolean;
 }
 
 export interface Choix {
