@@ -5,7 +5,12 @@ import { Classement } from '../jeux/classement';
 import { pointagesDe } from '../jeux/commun';
 import { CodeQr } from '../qr';
 import { FICHES } from '../jeux/catalogue';
-import { useEffetsDePartie, useReglagesDuSon, useSon } from '../son';
+import {
+    creditDeMusique,
+    useEffetsDePartie,
+    useReglagesDuSon,
+    useSon,
+} from '../son';
 import { type SalleEnPartie, useSalle } from '../temps-reel';
 import {
     BoutonTele,
@@ -391,6 +396,10 @@ function Salon({ profil }: { profil: Profil }) {
                     <BoutonTele surClic={() => void deconnecter()}>
                         Déconnecter ce téléviseur
                     </BoutonTele>
+                    <p class="text-base text-ardoise">
+                        {creditDeMusique('menu')}. Le morceau de chaque jeu est
+                        crédité sur sa fiche.
+                    </p>
                 </Dialogue>
             )}
         </main>

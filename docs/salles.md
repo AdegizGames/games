@@ -41,9 +41,9 @@ Le jeu se choisit au téléviseur, à la télécommande, comme sur une console :
 
 ## Son
 
-Tout le son est fabriqué par le navigateur (`apps/web/src/son.ts`, API Web Audio) : aucun fichier audio, aucune musique reprise d'ailleurs.
+La musique vient d'enregistrements de piano sous licence libre ; les effets sont fabriqués par le navigateur (`apps/web/src/son.ts`, API Web Audio).
 
-- **Musique** : un petit séquenceur joue une ambiance par piste (`AMBIANCES`) : tempo, gamme, suite d'accords, motif de mélodie, percussions. `menu` accompagne le catalogue, et chaque jeu a la sienne (sombre et lente pour Nuit au Village, feutrée pour Poker de Cuisine, rêveuse pour Songe-Creux, etc.). Elle se tait pendant la vidéo des règles.
+- **Musique** : un morceau de piano par piste, lu en boucle (`apps/web/public/musique/<piste>.webm`, Opus, environ 36 Mo en tout). `menu` accompagne le catalogue, et chaque jeu a le sien, choisi pour son style (ragtime pour les jeux de cartes, sombre pour Nuit au Village, rêveur pour Nuancier et Songe-Creux, etc.). À la demande d'Ariane : rien de généré, ni par le navigateur ni par une IA. Auteurs et licences dans `docs/credits-musique.md`, `MUSIQUES` (`son.ts`), sur la fiche de chaque jeu et dans le menu du téléviseur ; ne jamais ajouter un morceau sans auteur ni licence vérifiés (CC BY, CC0 ou domaine public seulement). Les fichiers sont recompressés hors dépôt depuis les originaux, à volume égal. La musique se tait pendant la vidéo des règles.
 - **Effets** (`effet`) : déplacement et validation dans le catalogue ; pendant une partie, `useEffetsDePartie` écoute l'état public et joue des dés quand ils changent, sinon un son propre à la catégorie du jeu (carte, pion, bulle), un tic dans les dix dernières secondes d'un compte à rebours et une fanfare au classement.
 - Le son ne joue qu'au téléviseur. Le cellulaire vibre brièvement quand c'est au joueur d'agir.
 - Musique et effets se coupent séparément dans le menu « Téléviseur de … » ; le choix est gardé dans le navigateur.

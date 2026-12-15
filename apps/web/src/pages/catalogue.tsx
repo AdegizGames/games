@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { api } from '../api';
 import { CATEGORIES, FICHES, type Fiche } from '../jeux/catalogue';
-import { effet } from '../son';
+import { creditDeMusique, effet } from '../son';
 import type { JeuOffert } from '../temps-reel';
 import { type ModeRegles, ReglesTele, VideoTele } from './regles';
 
@@ -438,6 +438,9 @@ function Detail({
                     </h2>
                     <p class="font-main text-3xl text-lien">{fiche.accroche}</p>
                     <p class="text-xl">{fiche.description}</p>
+                    <p class="text-base text-ardoise">
+                        {creditDeMusique(jeu.id)}
+                    </p>
                 </div>
                 <div class="flex shrink-0 flex-col gap-[0.6rem]">
                     <p class="min-h-[1.8rem] text-xl text-ardoise">
