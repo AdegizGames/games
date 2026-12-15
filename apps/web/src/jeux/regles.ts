@@ -45,36 +45,39 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Le but',
             points: [
-                'Te débarrasser de toutes tes cartes avant les autres.',
+                'Te débarrasser de toutes tes cartes avant les autres. On joue à 3, 4 ou 5.',
                 'Le premier à vider sa main devient président, le dernier devient trou d’cul. On joue trois manches, et ces titres comptent pour la manche suivante.',
             ],
         },
         {
             titre: 'La force des cartes',
             points: [
+                'On joue avec un paquet classique et ses deux jokers.',
                 'La carte la plus faible est le 3. Viennent ensuite 4, 5, 6, 7, 8, 9, 10, valet, dame, roi, puis l’as.',
-                'Le 2 est la carte la plus forte de toutes.',
+                'Le 2 est plus fort que l’as. En plus, un 2 seul vaut une paire, deux 2 valent un trio et trois 2 valent un quatuor : ils battent alors n’importe quelle paire, n’importe quel trio ou n’importe quel quatuor.',
+                'Le joker bat tout, seul, quel que soit le nombre de cartes sur la table.',
                 'Les couleurs (cœur, pique, etc.) ne comptent pas.',
             ],
         },
         {
-            titre: 'Un pli, pas à pas',
+            titre: 'Un tour de table, pas à pas',
             points: [
-                'Tout le paquet est distribué. Les rôles (président, vice-président, secrétaire, trou d’cul) sont tirés au sort avant la première manche, et le président commence.',
-                'Celui qui ouvre pose ce qu’il veut : une seule carte, une paire (deux cartes de même valeur), un brelan (trois) ou un carré (quatre).',
-                'Chacun à son tour doit poser le même nombre de cartes, d’une valeur strictement plus forte, ou passer.',
-                'Si tu passes, tu ne joues plus jusqu’à la fin de ce pli.',
-                'Quand tous les autres ont passé, le dernier à avoir posé ramasse le pli et ouvre le suivant avec ce qu’il veut.',
-                'Poser un ou plusieurs 2 nettoie la table : le pli s’arrête aussitôt et tu rouvres.',
+                'Tout le paquet est distribué. Les titres sont tirés au sort avant la première manche.',
+                'On joue dans l’ordre des titres : trou d’cul, secrétaire, député, vice-président, président, puis on recommence.',
+                'Le trou d’cul ouvre la manche avec ce qu’il veut : une seule carte, une paire, un trio ou un quatuor.',
+                'Chacun à son tour doit poser le même nombre de cartes, d’une valeur strictement plus forte, ou passer. Sur une paire, il faut une paire plus forte ; même chose pour un trio ou un quatuor.',
+                'On ne fait qu’un seul tour de table : chacun joue ou passe une fois.',
+                'Le dernier à avoir posé des cartes ouvre le tour de table suivant, et l’ordre reprend à partir de lui.',
+                'Un joker clôt le tour de table aussitôt : celui qui l’a posé rouvre.',
             ],
         },
         {
             titre: 'Les titres et l’échange de cartes',
             points: [
-                'Le premier à vider sa main est président, le dernier trou d’cul. À quatre joueurs ou plus, le deuxième est vice-président et l’avant-dernier secrétaire.',
-                'Au début de chaque manche, le trou d’cul donne ses 2 meilleures cartes au président, et le secrétaire sa meilleure carte au vice-président. Le jeu le fait tout seul.',
-                'Le président et le vice-président rendent ensuite le même nombre de cartes, celles qu’ils veulent : en général leurs plus mauvaises.',
-                'Le président ouvre la manche.',
+                'À quatre : président, vice-président, secrétaire, trou d’cul. À trois, pas de vice-président. À cinq, un député s’ajoute au milieu.',
+                'Au début de chaque manche, le trou d’cul donne ses 2 cartes les plus fortes au président, et le secrétaire sa plus forte au vice-président. Le jeu le fait tout seul.',
+                'Le président rend ensuite 2 cartes de son choix au trou d’cul, et le vice-président 1 carte de son choix au secrétaire.',
+                'À trois, le secrétaire ne donne rien à personne. À cinq, le député non plus.',
             ],
         },
         {
