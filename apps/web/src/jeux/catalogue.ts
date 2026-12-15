@@ -167,8 +167,8 @@ export const FICHES: Record<string, Fiche> = {
         description:
             'Le grand classique : se débarrasser de toutes ses cartes en posant toujours plus fort que le joueur précédent. Le premier devient président, le dernier trou d’cul.',
         etapes: [
-            'Celui qui ouvre pose une carte, une paire, un brelan ou un carré.',
-            'Chacun pose le même nombre de cartes, plus fortes, ou passe. Un 2 nettoie la table.',
+            'Celui qui ouvre pose une carte, une paire, un trio ou un quatuor.',
+            'On fait un seul tour de table : chacun pose le même nombre de cartes, plus fortes, ou passe. Le joker bat tout.',
             'À la manche suivante, le trou d’cul donne ses meilleures cartes au président.',
         ],
     },

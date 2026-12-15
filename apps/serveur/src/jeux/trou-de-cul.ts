@@ -1,5 +1,5 @@
 import {
-    type Carte,
+    type Couleur,
     creerPaquet,
     lireIdentifiants,
     melanger,
@@ -16,10 +16,22 @@ import {
 
 export const MANCHES = 3;
 export const FORCE_DU_DEUX = 15;
+export const FORCE_DU_JOKER = 16;
+export const JOKERS = 2;
 
-export interface Pli {
-    cartes: Carte[];
+export interface CarteTrou {
+    id: string;
+    valeur: number;
+    couleur: Couleur | null;
+}
+
+export interface Pose {
     force: number;
+    taille: number;
+}
+
+export interface Pli extends Pose {
+    cartes: CarteTrou[];
     par: string;
 }
 
@@ -31,7 +43,7 @@ export interface Don {
 
 export interface Evenement {
     joueur: string;
-    action: 'joue' | 'passe' | 'nettoie' | 'donne';
+    action: 'joue' | 'passe' | 'donne';
 }
 
 export const REGLAGES: OptionJeu[] = [
@@ -50,11 +62,13 @@ export const REGLAGES: OptionJeu[] = [
 export interface EtatTrou {
     regles: Reglages;
     ordre: string[];
-    mains: Record<string, Carte[]>;
+    table: string[];
+    mains: Record<string, CarteTrou[]>;
     manche: number;
     phase: 'echange' | 'jeu' | 'fini';
     pli: Pli | null;
     passes: string[];
+    aJouer: string[];
     tour: string;
     sortis: string[];
     rangs: string[];
@@ -63,26 +77,67 @@ export interface EtatTrou {
     dernier: Evenement | null;
 }
 
-export function force(carte: Carte): number {
+export function creerPaquetTrou(): CarteTrou[] {
+    return [
+        ...creerPaquet(),
+        ...Array.from({ length: JOKERS }, (_, rang) => ({
+            id: `J${String(rang + 1)}`,
+            valeur: 0,
+            couleur: null,
+        })),
+    ];
+}
+
+export function force(carte: CarteTrou): number {
+    if (carte.couleur === null) {
+        return FORCE_DU_JOKER;
+    }
     if (carte.valeur === 2) {
         return FORCE_DU_DEUX;
     }
     return carte.valeur === 1 ? 14 : carte.valeur;
 }
 
-function trier(main: Carte[]): Carte[] {
+export function lirePose(cartes: CarteTrou[], voulue?: number): Pose | null {
+    const premiere = cartes[0];
+    if (!premiere) {
+        return null;
+    }
+    const puissance = force(premiere);
+    if (cartes.some((carte) => force(carte) !== puissance)) {
+        return null;
+    }
+    if (puissance === FORCE_DU_JOKER) {
+        return cartes.length === 1 ? { force: puissance, taille: 1 } : null;
+    }
+    return {
+        force: puissance,
+        taille:
+            puissance === FORCE_DU_DEUX && cartes.length + 1 === voulue
+                ? voulue
+                : cartes.length,
+    };
+}
+
+function trier(main: CarteTrou[]): CarteTrou[] {
     return [...main].sort(
-        (a, b) => force(a) - force(b) || a.couleur.localeCompare(b.couleur),
+        (a, b) => force(a) - force(b) || a.id.localeCompare(b.id),
     );
 }
 
-function mainDe(etat: EtatTrou, joueur: string): Carte[] {
-    return etat.mains[joueur] as Carte[];
+function mainDe(etat: EtatTrou, joueur: string): CarteTrou[] {
+    return etat.mains[joueur] as CarteTrou[];
 }
 
-function apres(ordre: string[], joueur: string): string[] {
-    const rang = ordre.indexOf(joueur);
-    return [...ordre.slice(rang + 1), ...ordre.slice(0, rang)];
+function apres(table: string[], joueur: string): string[] {
+    const rang = table.indexOf(joueur);
+    return [...table.slice(rang + 1), ...table.slice(0, rang)];
+}
+
+function actifsApres(etat: EtatTrou, joueur: string): string[] {
+    return apres(etat.table, joueur).filter(
+        (autre) => mainDe(etat, autre).length > 0,
+    );
 }
 
 function tributs(rangs: string[]): Don[] {
@@ -92,8 +147,11 @@ function tributs(rangs: string[]): Don[] {
         vers: rangs[vers] as string,
         nombre,
     });
+    if (rangs.length < 2) {
+        return [];
+    }
     return rangs.length < 4
-        ? [tribut(dernier, 0, 1)]
+        ? [tribut(dernier, 0, 2)]
         : [tribut(dernier, 0, 2), tribut(dernier - 1, 1, 1)];
 }
 
@@ -101,46 +159,38 @@ function debuterManche(
     base: Pick<EtatTrou, 'regles' | 'ordre' | 'manche' | 'rangs' | 'points'>,
     alea: Alea,
 ): EtatTrou {
-    const paquet = melanger(creerPaquet(), alea);
-    const mains: Record<string, Carte[]> = Object.fromEntries(
-        base.ordre.map((joueur) => [joueur, [] as Carte[]]),
+    const paquet = melanger(creerPaquetTrou(), alea);
+    const mains: Record<string, CarteTrou[]> = Object.fromEntries(
+        base.ordre.map((joueur) => [joueur, [] as CarteTrou[]]),
     );
     paquet.forEach((carte, rang) => {
         const joueur = base.ordre[rang % base.ordre.length] as string;
-        (mains[joueur] as Carte[]).push(carte);
+        (mains[joueur] as CarteTrou[]).push(carte);
     });
     const dons: Don[] = [];
-    if (base.rangs.length > 0) {
-        for (const tribut of tributs(base.rangs)) {
-            const donneur = trier(mains[tribut.de] as Carte[]);
-            const offertes = donneur.splice(-tribut.nombre);
-            mains[tribut.de] = donneur;
-            mains[tribut.vers] = [
-                ...(mains[tribut.vers] as Carte[]),
-                ...offertes,
-            ];
-            dons.push({
-                de: tribut.vers,
-                vers: tribut.de,
-                nombre: tribut.nombre,
-            });
-        }
+    for (const tribut of tributs(base.rangs)) {
+        const donneur = trier(mains[tribut.de] as CarteTrou[]);
+        const offertes = donneur.splice(-tribut.nombre);
+        mains[tribut.de] = donneur;
+        mains[tribut.vers] = [
+            ...(mains[tribut.vers] as CarteTrou[]),
+            ...offertes,
+        ];
+        dons.push({ de: tribut.vers, vers: tribut.de, nombre: tribut.nombre });
     }
     for (const joueur of base.ordre) {
-        mains[joueur] = trier(mains[joueur] as Carte[]);
+        mains[joueur] = trier(mains[joueur] as CarteTrou[]);
     }
-    const premier =
-        base.rangs[0] ??
-        (base.ordre.find((joueur) =>
-            (mains[joueur] as Carte[]).some((carte) => carte.id === '3T'),
-        ) as string);
+    const table = [...base.rangs].reverse();
     return {
         ...base,
+        table,
         mains,
         phase: dons.length > 0 ? 'echange' : 'jeu',
         pli: null,
         passes: [],
-        tour: premier,
+        aJouer: [],
+        tour: table[0] as string,
         sortis: [],
         dons,
         dernier: null,
@@ -165,7 +215,15 @@ function finirManche(etat: EtatTrou, alea: Alea): EtatTrou {
         ]),
     );
     if (etat.manche === (etat.regles.manches as number)) {
-        return { ...etat, phase: 'fini', rangs, points, pli: null, passes: [] };
+        return {
+            ...etat,
+            phase: 'fini',
+            rangs,
+            points,
+            pli: null,
+            passes: [],
+            aJouer: [],
+        };
     }
     return {
         ...debuterManche(
@@ -182,27 +240,25 @@ function finirManche(etat: EtatTrou, alea: Alea): EtatTrou {
     };
 }
 
-function avancer(etat: EtatTrou, joueur: string): EtatTrou {
-    const pli = etat.pli as Pli;
-    const actifs = (depuis: string) =>
-        apres(etat.ordre, depuis).filter(
-            (autre) => mainDe(etat, autre).length > 0,
-        );
-    const encore = actifs(joueur).filter(
-        (autre) => !etat.passes.includes(autre) && autre !== pli.par,
-    );
-    if (encore.length > 0) {
-        return { ...etat, tour: encore[0] as string };
-    }
+function cloreLeTour(etat: EtatTrou): EtatTrou {
+    const { par } = etat.pli as Pli;
     return {
         ...etat,
         pli: null,
         passes: [],
+        aJouer: [],
         tour:
-            mainDe(etat, pli.par).length > 0
-                ? pli.par
-                : (actifs(pli.par)[0] as string),
+            mainDe(etat, par).length > 0
+                ? par
+                : (actifsApres(etat, par)[0] as string),
     };
+}
+
+function avancer(etat: EtatTrou): EtatTrou {
+    const [suivant, ...aJouer] = etat.aJouer;
+    return suivant === undefined
+        ? cloreLeTour(etat)
+        : { ...etat, tour: suivant, aJouer };
 }
 
 function donner(etat: EtatTrou, joueur: string, coup: unknown): Tour<EtatTrou> {
@@ -245,37 +301,40 @@ function poser(
     const choisies = lireIdentifiants(lireChamp(coup, 'cartes')) ?? [];
     const main = mainDe(etat, joueur);
     const cartes = main.filter((carte) => choisies.includes(carte.id));
-    const premiere = cartes[0];
+    const pose =
+        cartes.length === choisies.length
+            ? lirePose(cartes, etat.pli?.taille)
+            : null;
+    if (!pose) {
+        return { erreur: 'coup_invalide' };
+    }
+    const joker = pose.force === FORCE_DU_JOKER;
     if (
-        !premiere ||
-        cartes.length !== choisies.length ||
-        cartes.some((carte) => carte.valeur !== premiere.valeur) ||
-        (etat.pli !== null &&
-            (cartes.length !== etat.pli.cartes.length ||
-                force(premiere) <= etat.pli.force))
+        etat.pli !== null &&
+        !joker &&
+        (pose.taille !== etat.pli.taille || pose.force <= etat.pli.force)
     ) {
         return { erreur: 'coup_invalide' };
     }
     const reste = main.filter((carte) => !choisies.includes(carte.id));
-    const nettoie = force(premiere) === FORCE_DU_DEUX;
-    const pose: EtatTrou = {
+    const pose_: EtatTrou = {
         ...etat,
         mains: { ...etat.mains, [joueur]: reste },
-        pli: { cartes, force: force(premiere), par: joueur },
+        pli: { cartes, ...pose, par: joueur },
+        aJouer: etat.pli === null ? actifsApres(etat, joueur) : etat.aJouer,
         sortis: reste.length === 0 ? [...etat.sortis, joueur] : etat.sortis,
-        dernier: { joueur, action: nettoie ? 'nettoie' : 'joue' },
+        dernier: { joueur, action: 'joue' },
     };
-    const suite = nettoie
-        ? avancer({ ...pose, passes: apres(pose.ordre, joueur) }, joueur)
-        : avancer(pose, joueur);
-    return { etat: finirManche(suite, alea) };
+    return {
+        etat: finirManche(joker ? cloreLeTour(pose_) : avancer(pose_), alea),
+    };
 }
 
 export const trouDeCul = definirJeu<EtatTrou>({
     id: 'trou-de-cul',
     nom: "Le Trou d'cul",
     joueursMin: 3,
-    joueursMax: 8,
+    joueursMax: 5,
     options: REGLAGES,
 
     creer: (joueurs, alea, reglages = lireReglages(REGLAGES, null)) =>
@@ -284,7 +343,7 @@ export const trouDeCul = definirJeu<EtatTrou>({
                 regles: reglages,
                 ordre: joueurs,
                 manche: 1,
-                rangs: joueurs.length > 1 ? melanger(joueurs, alea) : [],
+                rangs: melanger(joueurs, alea),
                 points: Object.fromEntries(
                     joueurs.map((joueur) => [joueur, 0]),
                 ),
@@ -310,14 +369,11 @@ export const trouDeCul = definirJeu<EtatTrou>({
             return { erreur: 'coup_invalide' };
         }
         return {
-            etat: avancer(
-                {
-                    ...etat,
-                    passes: [...etat.passes, joueur],
-                    dernier: { joueur, action: 'passe' },
-                },
-                joueur,
-            ),
+            etat: avancer({
+                ...etat,
+                passes: [...etat.passes, joueur],
+                dernier: { joueur, action: 'passe' },
+            }),
         };
     },
 
@@ -343,8 +399,10 @@ export const trouDeCul = definirJeu<EtatTrou>({
         manche: etat.manche,
         manches: etat.regles.manches as number,
         phase: etat.phase,
+        table: etat.table,
         pli: etat.pli,
         passes: etat.passes,
+        aJouer: etat.aJouer,
         tour: etat.tour,
         sortis: etat.sortis,
         rangs: etat.rangs,

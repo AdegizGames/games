@@ -14,9 +14,9 @@ const NOMS_FIGURES: Record<number, string> = {
     13: 'Roi',
 };
 
-export function nomDeCarte(carte: Carte): string {
+export function nomDeCarte(carte: Carte, fou = 'Fou'): string {
     if (carte.couleur === null) {
-        return 'Fou';
+        return fou;
     }
     return `${NOMS_FIGURES[carte.valeur] ?? String(carte.valeur)} de ${NOMS[carte.couleur]}`;
 }
@@ -37,11 +37,13 @@ export function CarteVue({
     carte,
     taille,
     choisie = false,
+    fou = 'Fou',
     surClic,
 }: {
     carte: Carte;
     taille: keyof typeof TAILLES;
     choisie?: boolean;
+    fou?: string;
     surClic?: () => void;
 }) {
     const rouge = carte.couleur === 'C' || carte.couleur === 'K';
@@ -55,7 +57,7 @@ export function CarteVue({
         <>
             <span>
                 {carte.couleur === null
-                    ? 'F'
+                    ? fou.charAt(0)
                     : (FIGURES[carte.valeur] ?? carte.valeur)}
             </span>
             <span aria-hidden="true">
@@ -65,7 +67,11 @@ export function CarteVue({
     );
     if (!surClic) {
         return (
-            <span class={classes} role="img" aria-label={nomDeCarte(carte)}>
+            <span
+                class={classes}
+                role="img"
+                aria-label={nomDeCarte(carte, fou)}
+            >
                 {contenu}
             </span>
         );
@@ -74,7 +80,7 @@ export function CarteVue({
         <button
             type="button"
             class={`${classes} transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff]`}
-            aria-label={nomDeCarte(carte)}
+            aria-label={nomDeCarte(carte, fou)}
             aria-pressed={choisie}
             onClick={surClic}
         >

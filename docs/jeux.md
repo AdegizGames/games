@@ -67,16 +67,18 @@ Jeu du domaine public : il garde son nom. 2 à 6 joueurs.
 
 ## Le Trou d'cul
 
-Jeu de cartes traditionnel : il garde son nom. 3 à 8 joueurs, un paquet de 52 cartes. Les cartes communes aux jeux de cartes sont dans `apps/serveur/src/jeux/cartes.ts`.
+Jeu de cartes traditionnel : il garde son nom. 3 à 5 joueurs, un paquet de 52 cartes et ses deux jokers. Les cartes communes aux jeux de cartes sont dans `apps/serveur/src/jeux/cartes.ts`. Les règles sont celles de la tablée d'Ariane, décrites par elle le 15 décembre 2026 : ne pas les ramener à une autre variante.
 
-- Force des cartes : du 3, la plus faible, à l'as, puis le 2, la plus forte.
-- Tout le paquet est distribué. Les rôles sont tirés au sort avant la première manche, et le président ouvre.
-- Celui qui ouvre pose une carte, une paire, un brelan ou un carré. Chacun à son tour pose le même nombre de cartes d'une valeur strictement plus forte, ou passe. Qui passe ne rejoue plus dans ce pli.
-- Quand tous les autres ont passé, le dernier à avoir posé ramasse et ouvre le pli suivant. S'il n'a plus de cartes, c'est le joueur suivant qui ouvre.
-- Un 2 (ou plusieurs, selon le pli) nettoie la table : le pli s'arrête et le même joueur rouvre.
-- Le premier à vider sa main est président, le dernier trou d'cul. À quatre joueurs et plus, le deuxième est vice-président et l'avant-dernier secrétaire.
+- Force des cartes : du 3, la plus faible, à l'as, puis le 2, puis le joker.
+- Un 2 seul se joue comme une carte plus forte que l'as, ou comme une paire ; deux 2 valent une paire ou un trio, trois 2 un trio ou un quatuor. Posés sur un pli, ils prennent la taille du pli ; à l'ouverture, ils comptent pour leur nombre.
+- Un joker, toujours seul, bat tout, quelle que soit la taille du pli, et clôt le tour de table : celui qui l'a posé rouvre.
+- Tout le paquet est distribué. Les rôles sont tirés au sort avant la première manche : président, vice-président, secrétaire, trou d'cul à quatre ; pas de vice-président à trois ; un député au milieu à cinq.
+- On joue dans l'ordre des rôles (`table`) : trou d'cul, secrétaire, député, vice-président, président. Le trou d'cul ouvre la manche.
+- Celui qui ouvre pose une carte, une paire, un trio ou un quatuor. Chacun à son tour pose le même nombre de cartes d'une valeur strictement plus forte, ou passe.
+- On ne fait qu'un tour de table : chacun joue ou passe une fois (`aJouer`). Le dernier à avoir posé ouvre le tour suivant ; s'il n'a plus de cartes, c'est le joueur suivant.
+- Le premier à vider sa main est président, le dernier trou d'cul.
 - Une partie compte 3 manches. Chaque manche rapporte un point par joueur battu ; le total fait le classement, la dernière manche départage les égalités.
-- À chaque manche, après la distribution : le trou d'cul donne ses 2 meilleures cartes au président, et le secrétaire sa meilleure au vice-président (à trois joueurs : une seule carte, du trou d'cul au président). Le serveur fait ce transfert lui-même. Le président et le vice-président rendent ensuite le même nombre de cartes, de leur choix. Puis le président ouvre.
+- À chaque manche, après la distribution : le trou d'cul donne ses 2 cartes les plus fortes au président, et le secrétaire sa plus forte au vice-président (à trois, le secrétaire ne donne rien ; à cinq, le député non plus). Le serveur fait ce transfert lui-même. Le président et le vice-président rendent ensuite le même nombre de cartes, de leur choix.
 - Coup automatique : ouvrir avec sa plus petite carte, sinon passer ; pendant l'échange, rendre ses plus petites cartes.
 
 ## Sans Pitié
@@ -419,3 +421,4 @@ Retours de partie (15 décembre 2026), à la demande d'Ariane après une soirée
 - **Nuancier** : pose simultanée, bords du tableau qui se touchent.
 - Le classement final affiche les points de chacun quand le jeu en compte (`pointagesDe` dans `apps/web/src/jeux/commun.ts`).
 - **Tuiles et Lettres** : la lettre choisie pour un joueur ne peut plus s'appliquer à une autre tuile.
+- **Le Trou d'cul** : règles de la tablée d'Ariane (jokers, 2 qui vaut une paire, un seul tour de table, le trou d'cul ouvre, 3 à 5 joueurs).
