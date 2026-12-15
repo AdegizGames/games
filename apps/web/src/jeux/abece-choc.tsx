@@ -271,6 +271,7 @@ function Tuile({
     surClic: () => void;
 }) {
     const tailles = FORMATS[format];
+    const petite = format === 'petite';
     let fond = 'bg-[#fffdf5]';
     if (choisie) {
         fond = '-translate-y-2 bg-[#6ee7c5]';
@@ -291,14 +292,14 @@ function Tuile({
                     : `${carte.lettre === JOKER ? 'Joker' : (carte.lettre ?? '')}${carte.bonus > 0 ? `, bonus ${String(carte.bonus)}` : ''}`
             }
             onClick={surClic}
-            class={`relative flex w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden border-2 border-[#0f2240] font-titre leading-none font-extrabold text-[#0f2240] shadow-[0_0.2rem_0_#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${tailles.carte} ${fond}`}
+            class={`relative flex w-full min-w-0 flex-col items-center justify-center ${petite ? '' : 'gap-0.5'} overflow-hidden border-2 border-[#0f2240] font-titre leading-none font-extrabold text-[#0f2240] shadow-[0_0.2rem_0_#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${tailles.carte} ${fond}`}
         >
             {carte.action ? (
                 <>
                     <span class={tailles.signe} aria-hidden="true">
                         {SIGNES_ACTIONS[carte.action]}
                     </span>
-                    {format !== 'petite' && (
+                    {!petite && (
                         <span
                             class={`w-full truncate px-0.5 font-sans font-semibold ${format === 'grande' ? 'text-[0.65rem]' : 'text-[0.5rem]'}`}
                         >
@@ -313,7 +314,11 @@ function Tuile({
                     </span>
                     {carte.bonus > 0 && (
                         <span
-                            class={`absolute top-0.5 right-0.5 rounded-full bg-[#0f2240] px-1 py-px font-sans font-bold text-white ${format === 'grande' ? 'text-xs' : 'text-[0.55rem]'}`}
+                            class={
+                                petite
+                                    ? 'font-sans text-[0.55rem] font-bold'
+                                    : `absolute top-0.5 right-0.5 rounded-full bg-[#0f2240] px-1 py-px font-sans font-bold text-white ${format === 'grande' ? 'text-xs' : 'text-[0.55rem]'}`
+                            }
                         >
                             +{carte.bonus}
                         </span>
@@ -336,6 +341,7 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
     const monTour = vue.tour === id;
     const autres = joueurs.filter((joueur) => joueur.id !== id);
     const choisie = main.find((carte) => carte.id === choisieId);
+    const format = formatDe(main.length);
 
     const { phase, tour } = vue;
     const taille = main.length;
@@ -448,11 +454,11 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
             <MainLibre
                 cartes={main}
                 cle={`${salle.code}-abece-choc`}
-                classe={`grid pt-2 pb-1 ${FORMATS[formatDe(main.length)].grille}`}
+                classe={`grid pt-2 pb-1 ${FORMATS[format].grille}`}
                 rendu={(carte) => (
                     <Tuile
                         carte={carte}
-                        format={formatDe(main.length)}
+                        format={format}
                         choisie={carte.id === choisieId}
                         surClic={() => {
                             setChoisieId(
