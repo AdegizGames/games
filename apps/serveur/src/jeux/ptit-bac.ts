@@ -19,7 +19,6 @@ export const MANCHES_BAC = 3;
 export const REPONSE_MAX = 40;
 export const DELAI_ECRITURE_MS = 180_000;
 export const DELAI_VOTE_BAC_MS = 90_000;
-export const DELAI_RESULTATS_BAC_MS = 90_000;
 export const LETTRES_BAC = [...'ABCDEFGHIJLMNOPRSTV'];
 
 export type EtatReponse =
@@ -71,6 +70,7 @@ export interface EtatBac {
     prets: string[];
     verdicts: Record<string, boolean>;
     refus: Record<string, string[]>;
+    contestations: Record<string, string[]>;
     points: Record<string, number>;
     gains: Record<string, number>;
 }
@@ -83,13 +83,62 @@ function reponsesDe(etat: EtatBac, joueur: string): string[] {
     return etat.reponses[joueur] as string[];
 }
 
+export function cleDeDoublon(texte: string): string {
+    return cleDeMot(texte)
+        .split(' ')
+        .map((mot) => (mot.length > 3 ? mot.replace(/[sx]$/, '') : mot))
+        .join(' ');
+}
+
+function recevable(etat: EtatBac, joueur: string, rang: number): boolean {
+    const texte = reponsesDe(etat, joueur)[rang] as string;
+    return texte !== '' && commencePar(texte, etat.lettre);
+}
+
+function jumelles(etat: EtatBac, joueur: string, rang: number): string[] {
+    const cle = cleDeDoublon(reponsesDe(etat, joueur)[rang] as string);
+    return etat.ordre.filter(
+        (autre) =>
+            recevable(etat, autre, rang) &&
+            cleDeDoublon(reponsesDe(etat, autre)[rang] as string) === cle,
+    );
+}
+
+function idDuGroupe(etat: EtatBac, joueur: string, rang: number): string {
+    return idDeReponse(jumelles(etat, joueur, rang)[0] as string, rang);
+}
+
+export function seuilDeContestation(etat: EtatBac): number {
+    return Math.floor(etat.ordre.length / 2) + 1;
+}
+
+function contestataires(etat: EtatBac, joueur: string, rang: number): string[] {
+    return etat.contestations[idDuGroupe(etat, joueur, rang)] ?? [];
+}
+
+function acceptee(etat: EtatBac, joueur: string, rang: number): boolean {
+    const renversee =
+        contestataires(etat, joueur, rang).length >= seuilDeContestation(etat);
+    return (
+        (etat.verdicts[idDuGroupe(etat, joueur, rang)] === true) !== renversee
+    );
+}
+
 function aJuger(etat: EtatBac): { id: string; joueur: string; rang: number }[] {
     return etat.ordre.flatMap((joueur) =>
-        reponsesDe(etat, joueur).flatMap((texte, rang) =>
-            texte !== '' && commencePar(texte, etat.lettre)
+        etat.categories.flatMap((_categorie, rang) =>
+            recevable(etat, joueur, rang)
                 ? [{ id: idDeReponse(joueur, rang), joueur, rang }]
                 : [],
         ),
+    );
+}
+
+function aArbitrer(
+    etat: EtatBac,
+): { id: string; joueur: string; rang: number }[] {
+    return aJuger(etat).filter(
+        ({ id, joueur, rang }) => idDuGroupe(etat, joueur, rang) === id,
     );
 }
 
@@ -105,23 +154,16 @@ export function etatDeReponse(
     joueur: string,
     rang: number,
 ): EtatReponse {
-    const texte = reponsesDe(etat, joueur)[rang] as string;
-    if (texte === '') {
+    if (reponsesDe(etat, joueur)[rang] === '') {
         return 'vide';
     }
-    if (!commencePar(texte, etat.lettre)) {
+    if (!recevable(etat, joueur, rang)) {
         return 'hors_lettre';
     }
-    if (etat.verdicts[idDeReponse(joueur, rang)] !== true) {
+    if (!acceptee(etat, joueur, rang)) {
         return 'refusee';
     }
-    const cle = cleDeMot(texte);
-    const jumelles = etat.ordre.filter(
-        (autre) =>
-            etat.verdicts[idDeReponse(autre, rang)] === true &&
-            cleDeMot(reponsesDe(etat, autre)[rang] as string) === cle,
-    );
-    return jumelles.length > 1 ? 'doublon' : 'valide';
+    return jumelles(etat, joueur, rang).length > 1 ? 'doublon' : 'valide';
 }
 
 function nouvelleManche(etat: EtatBac, alea: Alea): EtatBac {
@@ -147,21 +189,21 @@ function nouvelleManche(etat: EtatBac, alea: Alea): EtatBac {
         prets: [],
         verdicts: {},
         refus: {},
+        contestations: {},
         gains: {},
     };
 }
 
-function conclure(etat: EtatBac, verdicts: Record<string, boolean>): EtatBac {
-    const juge = { ...etat, verdicts };
-    const gains = Object.fromEntries(
+function compter(etat: EtatBac): Record<string, number> {
+    return Object.fromEntries(
         etat.ordre.map((joueur) => [
             joueur,
             etat.categories.reduce(
                 (total, _categorie, rang) =>
-                    etatDeReponse(juge, joueur, rang) === 'valide'
+                    etatDeReponse(etat, joueur, rang) === 'valide'
                         ? total +
                           pointsDeReponse(
-                              reponsesDe(juge, joueur)[rang] as string,
+                              reponsesDe(etat, joueur)[rang] as string,
                               etat.lettre,
                           )
                         : total,
@@ -169,16 +211,49 @@ function conclure(etat: EtatBac, verdicts: Record<string, boolean>): EtatBac {
             ),
         ]),
     );
+}
+
+function noter(etat: EtatBac): EtatBac {
+    const gains = compter(etat);
     return {
-        ...juge,
-        phase: 'resultats',
+        ...etat,
         gains,
         points: Object.fromEntries(
             etat.ordre.map((joueur) => [
                 joueur,
-                (etat.points[joueur] as number) + (gains[joueur] as number),
+                (etat.points[joueur] as number) -
+                    (etat.gains[joueur] ?? 0) +
+                    (gains[joueur] as number),
             ]),
         ),
+    };
+}
+
+function conclure(etat: EtatBac, verdicts: Record<string, boolean>): EtatBac {
+    return noter({ ...etat, phase: 'resultats', verdicts, contestations: {} });
+}
+
+function contester(
+    etat: EtatBac,
+    joueur: string,
+    coup: unknown,
+): Tour<EtatBac> {
+    const visee = aJuger(etat).find(({ id }) => id === lireChamp(coup, 'id'));
+    if (!visee) {
+        return { erreur: 'coup_invalide' };
+    }
+    const groupe = idDuGroupe(etat, visee.joueur, visee.rang);
+    const avant = etat.contestations[groupe] ?? [];
+    return {
+        etat: noter({
+            ...etat,
+            contestations: {
+                ...etat.contestations,
+                [groupe]: avant.includes(joueur)
+                    ? avant.filter((autre) => autre !== joueur)
+                    : [...avant, joueur],
+            },
+        }),
     };
 }
 
@@ -193,12 +268,17 @@ function depouiller(etat: EtatBac): EtatBac {
     return conclure(
         etat,
         Object.fromEntries(
-            aJuger(etat).map(({ id }) => [
-                id,
-                Object.values(etat.refus).filter((refuses) =>
-                    refuses.includes(id),
-                ).length <= seuil,
-            ]),
+            aArbitrer(etat).map(({ id, joueur, rang }) => {
+                const groupe = jumelles(etat, joueur, rang).map((autre) =>
+                    idDeReponse(autre, rang),
+                );
+                return [
+                    id,
+                    Object.values(etat.refus).filter((refuses) =>
+                        refuses.some((refuse) => groupe.includes(refuse)),
+                    ).length <= seuil,
+                ];
+            }),
         ),
     );
 }
@@ -303,8 +383,11 @@ function jouer(
         return { erreur: 'partie_terminee' };
     }
     if (etat.phase === 'resultats') {
-        if (joueur !== ARBITRE && !etat.ordre.includes(joueur)) {
+        if (!etat.ordre.includes(joueur)) {
             return { erreur: 'pas_ton_tour' };
+        }
+        if (lireChamp(coup, 'type') === 'contester') {
+            return contester(etat, joueur, coup);
         }
         if (lireChamp(coup, 'type') !== 'suite') {
             return { erreur: 'coup_invalide' };
@@ -341,9 +424,8 @@ function echeance(etat: EtatBac): Echeance | null {
     const delais = {
         ecriture: [etat.regles.duree as number, 'temps'],
         vote: [DELAI_VOTE_BAC_MS, 'depouiller'],
-        resultats: [DELAI_RESULTATS_BAC_MS, 'suite'],
     } as const;
-    if (etat.phase === 'jugement' || etat.phase === 'fini') {
+    if (etat.phase !== 'ecriture' && etat.phase !== 'vote') {
         return null;
     }
     const [delaiMs, type] = delais[etat.phase];
@@ -361,7 +443,8 @@ function arbitrage(etat: EtatBac): DemandeArbitrage | null {
     }
     return {
         cle: `manche-${String(etat.manche)}`,
-        questions: aJuger(etat).map(({ id, joueur, rang }) => ({
+        severe: true,
+        questions: aArbitrer(etat).map(({ id, joueur, rang }) => ({
             id,
             categorie: etat.categories[rang] as string,
             lettre: etat.lettre,
@@ -391,6 +474,7 @@ export const ptitBac = definirJeu<EtatBac>({
                 prets: [],
                 verdicts: {},
                 refus: {},
+                contestations: {},
                 points: Object.fromEntries(
                     joueurs.map((joueur) => [joueur, 0]),
                 ),
@@ -415,6 +499,7 @@ export const ptitBac = definirJeu<EtatBac>({
             manche: etat.manche,
             manches: etat.regles.manches as number,
             lettre: etat.lettre,
+            seuil: seuilDeContestation(etat),
             categories: etat.categories,
             prets: etat.prets,
             votants: Object.keys(etat.refus),
@@ -436,9 +521,10 @@ export const ptitBac = definirJeu<EtatBac>({
                               etat: juge
                                   ? etatDeReponse(etat, joueur, rang)
                                   : null,
-                              aJuger:
-                                  texte !== '' &&
-                                  commencePar(texte, etat.lettre),
+                              aJuger: recevable(etat, joueur, rang),
+                              contestee: recevable(etat, joueur, rang)
+                                  ? contestataires(etat, joueur, rang)
+                                  : [],
                           })),
                       ]),
                   ),
@@ -451,9 +537,7 @@ export const ptitBac = definirJeu<EtatBac>({
         if (etat.phase === 'ecriture') {
             return { type: 'terminer' };
         }
-        return etat.phase === 'vote'
-            ? { type: 'voter', refus: [] }
-            : { type: 'suite' };
+        return etat.phase === 'vote' ? { type: 'voter', refus: [] } : null;
     },
     echeance,
     arbitrage,

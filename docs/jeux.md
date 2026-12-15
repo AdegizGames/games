@@ -153,7 +153,7 @@ Un mot à deviner en six essais, tous en même temps, chacun sur son cellulaire.
 - Le téléviseur montre la grille de couleurs de chacun, sans les lettres. Le mot n'est révélé qu'à la fin de la manche.
 - La manche se termine quand chacun a trouvé, épuisé ses six essais ou abandonné, ou après 3 minutes.
 - Trouver au premier essai rapporte 6 points, au deuxième 5, et ainsi de suite jusqu'à 1 ; rien sinon. Le plus de points après la dernière manche gagne.
-- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la manche suivante commence d'elle-même après 15 secondes, ou dès qu'un joueur la demande.
+- Coup automatique : l'hôte absent lance la partie telle quelle ; un joueur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Secoue-Lettres
 
@@ -164,7 +164,7 @@ Seize dés à lettres secoués dans une grille de quatre sur quatre : chacun che
 - À la fin de la manche, un mot trouvé par plusieurs joueurs ne rapporte rien. Les autres valent 1 point pour 3 ou 4 lettres, 2 pour 5, 3 pour 6, 5 pour 7 et 11 pour 8 lettres ou plus.
 - Le téléviseur montre la grille et le nombre de mots de chacun, puis tous les mots à la fin de la manche.
 - Le plus de points après trois manches gagne.
-- Coup automatique : un joueur absent a fini sa recherche ; la manche suivante commence d'elle-même après 45 secondes, ou dès qu'un joueur la demande.
+- Coup automatique : un joueur absent a fini sa recherche ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Le P'tit Bac
 
@@ -173,11 +173,14 @@ Une lettre, douze catégories, et trois minutes pour trouver une réponse par ca
 - À chaque manche, une lettre est tirée (les lettres trop rares sont écartées) avec douze catégories prises dans nos listes, jamais deux fois dans la partie.
 - Chacun écrit ses réponses sur son cellulaire ; elles sont gardées au fil de la saisie. La manche s'arrête au bout de 3 minutes, ou quand tout le monde a fini.
 - Une réponse doit commencer par la lettre (accents, majuscules et article initial ignorés). Celles qui le font sont jugées par l'arbitre en une fois.
+- L'arbitre du P'tit Bac reçoit des consignes plus sévères que celui d'Abécé-Choc (`severe` dans la demande d'arbitrage, `CONSIGNES_SEVERES` dans `arbitre.ts`), à la demande d'Ariane : dans le doute, il refuse.
+- Les réponses identiques d'une même catégorie forment un groupe, au singulier comme au pluriel (« fourmi » et « fourmis ») : l'arbitre ne reçoit qu'une question par groupe, et le verdict vaut pour tous ses membres.
 - Si l'arbitre ne peut pas juger, chaque joueur marque les réponses des autres qu'il refuse, pendant 90 secondes : une réponse est refusée si plus de la moitié des autres joueurs la refusent.
 - Une réponse acceptée que personne d'autre n'a donnée dans la même catégorie rapporte 1 point. Deux réponses identiques s'annulent.
 - Le téléviseur montre la lettre et les catégories, puis le tableau de toutes les réponses à la fin de la manche.
 - Le plus de points après trois manches gagne.
-- Coup automatique : un joueur absent a fini d'écrire, vote sans rien refuser ; la manche suivante commence d'elle-même après 90 secondes, ou dès qu'un joueur la demande.
+- Contestation : devant les résultats, chaque joueur peut contester un verdict, accepté ou refusé, et retirer sa contestation. Quand plus de la moitié des joueurs contestent le même verdict, il s'inverse et les points sont recomptés aussitôt.
+- Coup automatique : un joueur absent a fini d'écrire, vote sans rien refuser ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Tuiles et Lettres
 
@@ -203,7 +206,7 @@ Un joueur dessine un mot sur son cellulaire, le dessin apparaît trait par trait
 - Le premier à trouver marque 100 points, le suivant 80, puis 60, puis 40 pour tous les autres. Le dessinateur marque 30 points par joueur qui a trouvé.
 - Le tour s'arrête quand tout le monde a trouvé ou à la fin du temps ; le mot est alors révélé.
 - Le plus de points à la fin gagne.
-- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; le tour suivant commence de lui-même après 12 secondes.
+- Coup automatique : un dessinateur absent prend le premier mot ; un devineur absent abandonne le mot ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Fil Rouge
 
@@ -239,11 +242,12 @@ Deux équipes et une échelle entre deux extrêmes : le médium sait où se cach
 - Le tableau compte 30 colonnes sur 16 rangées ; ses couleurs sont calculées par le client (teinte par colonne, clarté par rangée).
 - Chacun donne les indices à son tour : deux fois par partie jusqu'à six joueurs, une fois au-delà.
 - Le donneur reçoit quatre nuances au hasard, en choisit une et la décrit en un seul mot (90 secondes, sinon son tour saute). Les noms de couleurs sont interdits : la tablée y veille.
-- Les autres joueurs posent un pion chacun son tour, dans le sens horaire à partir du voisin du donneur (60 secondes chacun) ; au second indice, l'ordre est inversé. Deux pions ne partagent jamais une case.
+- Les autres joueurs posent leur pion tous en même temps (60 secondes en tout), à la demande d'Ariane : c'est un écart voulu avec le jeu d'origine, où l'on pose chacun son tour. Deux pions ne partagent jamais une case : la première pose l'emporte.
 - Le donneur précise alors en deux mots au plus, ou passe. S'il précise, chacun pose un second pion.
+- Les teintes font le tour du cercle : la première et la dernière colonne se touchent, et l'écart se mesure par le plus court chemin (un pion rose au bord droit est voisin d'une nuance rouge au bord gauche).
 - La nuance est révélée. Un pion pile dessus rapporte 3 points, un pion sur une case voisine (diagonales comprises) 2 points, un pion à deux cases 1 point. Le donneur marque 1 point par pion posé sur la nuance ou à côté.
 - Le plus de points à la fin gagne.
-- Coup automatique : un donneur absent ne donne pas de second indice ; un joueur absent passe son tour de pose ; le tour suivant commence de lui-même après 15 secondes, ou dès qu'un joueur le demande.
+- Coup automatique : un donneur absent ne donne pas de second indice ; un joueur absent passe son tour de pose ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Nuit au Village
 
@@ -269,7 +273,7 @@ Des images de rêve, un conteur qui en décrit une en quelques mots, et des joue
 - Si tout le monde ou personne ne trouve l'image du conteur : il ne marque rien, les autres marquent 2 points. Sinon, le conteur et ceux qui ont trouvé marquent 3 points.
 - En plus, chaque joueur marque 1 point par vote reçu sur son image, 3 au plus. Si personne n'a voté à la fin du temps, personne ne marque.
 - Chacun repioche une image. La partie s'arrête quand un joueur atteint 30 points, ou quand la pioche ne suffit plus à compléter les mains.
-- Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; le tour suivant commence de lui-même après 20 secondes, ou dès qu'un joueur le demande.
+- Coup automatique : rien n'est choisi à la place d'un joueur absent avant la fin du temps ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Géo-Flair
 
@@ -288,7 +292,7 @@ Si Google ne répond pas (réseau, clé refusée, quota), l'écran l'indique et 
 - **Photos** : `apps/web/public/geo/`, tirées de Wikimedia Commons sous licences libres (domaine public, CC0, CC BY, CC BY-SA). L'auteur, la licence et la source de chacune sont dans `apps/serveur/src/jeux/lieux.ts` et dans `docs/credits-photos.md`, et le crédit s'affiche en jeu à la fin de chaque manche. Les fichiers sont numérotés et la liste des crédits n'est pas servie par le site ; qui va lire le dépôt peut tout de même retrouver un lieu d'après son numéro, ce qui reste acceptable entre amis.
 - **Carte** : le contour des terres vient de Natural Earth (domaine public), converti par le même script en un tracé SVG (`apps/web/src/jeux/monde.ts`).
 - Pour refaire ces fichiers : `node outils/geo-flair.mjs photos apps/web/public/geo apps/serveur/src/jeux/lieux.ts docs/credits-photos.md` et `node outils/geo-flair.mjs monde apps/web/src/jeux/monde.ts`. Le script prend, pour chaque lieu, la première photo de la recherche qui a une licence libre, un auteur et un format paysage : regarder chaque photo avant de commiter, et retirer du script les lieux dont la photo ne convient pas.
-- Coup automatique : rien n'est joué à la place d'un joueur absent ; la manche suivante commence d'elle-même après 25 secondes, ou dès qu'un joueur la demande.
+- Coup automatique : rien n'est joué à la place d'un joueur absent ; la suite ne commence que lorsqu'un joueur la demande.
 
 ## Courtepointe
 
@@ -397,7 +401,7 @@ Deuxième lot :
 - **Poker de Cuisine** : un tapis inférieur à une relance complète ne rouvre pas les enchères à ceux qui ont déjà parlé.
 - **Sans Pitié** : annonce à l'avant-dernière carte, deux cartes de pénalité si un adversaire relève l'oubli.
 - **Rami des Fous** : refait en rami à programmes (cartes-programmes secrètes, jokers et 2 comme fous, soleils), à la demande d'Ariane.
-- **Nuancier** : pose des pions chacun son tour, puis en sens inverse.
+- **Nuancier** : pose des pions chacun son tour, puis en sens inverse (remplacé depuis par la pose simultanée, voir plus bas).
 - **Gribouillis** : une lettre dévoilée à la moitié du temps, une autre aux trois quarts ; mot au hasard si le dessinateur tarde.
 - Le premier joueur est tiré au sort au lancement (`salles.ts`), pour tous les jeux.
 
@@ -407,3 +411,11 @@ Troisième lot (règle de l'éditeur relue le 12 décembre 2026) :
 - **Rami des Fous** : sept programmes pour gagner par défaut.
 
 Écarts connus et gardés : dans Abécé-Choc, le Troc échange toujours la main entière (la règle d'origine permet aussi une seule carte) et aucune carte Action ne peut être posée en dernier (la règle d'origine ne l'interdit que pour Nouvelle liste) ; le nombre exact d'exemplaires de chaque lettre n'est pas publié, le nôtre est une estimation.
+
+Retours de partie (15 décembre 2026), à la demande d'Ariane après une soirée de jeu :
+
+- Aucune manche ne commence d'elle-même après un écran de résultats (P'tit Bac, Nuancier, Secoue-Lettres, Mot Mystère, Gribouillis, Géo-Flair, Entre Deux, Songe-Creux) : ni échéance ni coup automatique dans ces phases, il faut qu'un joueur touche le bouton.
+- **Le P'tit Bac** : contestation des verdicts, pluriels comptés comme doublons, réponses identiques jugées ensemble, arbitre plus sévère.
+- **Nuancier** : pose simultanée, bords du tableau qui se touchent.
+- Le classement final affiche les points de chacun quand le jeu en compte (`pointagesDe` dans `apps/web/src/jeux/commun.ts`).
+- **Tuiles et Lettres** : la lettre choisie pour un joueur ne peut plus s'appliquer à une autre tuile.

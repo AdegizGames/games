@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+    CONSIGNES,
+    CONSIGNES_SEVERES,
     MODELE_ARBITRE,
     type Question,
     SANS_ARBITRE,
@@ -75,6 +77,18 @@ describe('arbitre', () => {
             output_config: { effort: 'low' },
             messages: [{ role: 'user', content: JSON.stringify(QUESTIONS) }],
         });
+    });
+
+    it('durcit ses consignes quand le jeu le demande', async () => {
+        const { appels, faux } = fausseApi(() =>
+            message(JSON.stringify({ verdicts: [{ id: 'a', valide: true }] })),
+        );
+        const arbitre = creerArbitre({ cleApi: 'cle-d-essai', fetch: faux });
+        await arbitre(QUESTIONS.slice(0, 1));
+        await arbitre(QUESTIONS.slice(0, 1), true);
+        expect(appels[0]?.corps.system).toBe(CONSIGNES);
+        expect(appels[1]?.corps.system).toBe(CONSIGNES_SEVERES);
+        expect(CONSIGNES_SEVERES).toContain('dans le doute, refuse');
     });
 
     it('accepte un autre modèle', async () => {

@@ -15,7 +15,6 @@ import { MOTS_A_DESSINER } from './mots-a-dessiner.ts';
 
 export const DELAI_CHOIX_MS = 20_000;
 export const DELAI_DESSIN_MS = 80_000;
-export const DELAI_BILAN_MS = 12_000;
 export const TAILLE_TOILE = 1000;
 export const POINTS_PAR_TRAIT = 200;
 export const TRAITS_MAX = 250;
@@ -341,14 +340,6 @@ function echeance(etat: EtatGribouillis): Echeance | null {
             coup: { type: 'temps' },
         };
     }
-    if (etat.phase === 'bilan') {
-        return {
-            cle,
-            delaiMs: DELAI_BILAN_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        };
-    }
     return null;
 }
 
@@ -416,7 +407,7 @@ export const gribouillis = definirJeu<EtatGribouillis>({
         if (etat.phase === 'choix') {
             return { type: 'hasard' };
         }
-        return { type: etat.phase === 'dessin' ? 'abandonner' : 'suite' };
+        return etat.phase === 'dessin' ? { type: 'abandonner' } : null;
     },
     echeance,
 });

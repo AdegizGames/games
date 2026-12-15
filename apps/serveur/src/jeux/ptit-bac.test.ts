@@ -4,14 +4,15 @@ import { LISTES } from './listes.ts';
 import {
     CATEGORIES_PAR_MANCHE,
     DELAI_ECRITURE_MS,
-    DELAI_RESULTATS_BAC_MS,
     DELAI_VOTE_BAC_MS,
     type EtatBac,
     LETTRES_BAC,
     MANCHES_BAC,
+    cleDeDoublon,
     etatDeReponse,
     ptitBac as jeu,
     pointsDeReponse,
+    seuilDeContestation,
 } from './ptit-bac.ts';
 
 const ALEA_FIXE: Alea = { entier: () => 0 };
@@ -30,6 +31,7 @@ function etatDe(surcharge: Partial<EtatBac> = {}): EtatBac {
         prets: [],
         verdicts: {},
         refus: {},
+        contestations: {},
         points: { a: 0, b: 0, c: 0 },
         gains: {},
         ...surcharge,
@@ -164,6 +166,7 @@ describe('jugement', () => {
         expect(jeu.echeance?.(etat)).toBeNull();
         expect(jeu.arbitrage?.(etat)).toEqual({
             cle: 'manche-1',
+            severe: true,
             questions: [
                 {
                     id: 'a:0',
@@ -209,19 +212,23 @@ describe('jugement', () => {
         ]);
     });
 
-    it('annule les réponses identiques', () => {
-        const etat = suite(
-            enJugement({
-                a: ['Pomme', ''],
-                b: ['la pomme !', ''],
-                c: ['Prune', ''],
-            }),
-            ARBITRE,
-            {
-                type: 'verdicts',
-                verdicts: { 'a:0': true, 'b:0': true, 'c:0': true },
-            },
-        );
+    it('annule les réponses identiques, au pluriel comme au singulier', () => {
+        expect(cleDeDoublon('Les Fourmis !')).toBe(cleDeDoublon('fourmi'));
+        expect(cleDeDoublon('Des choux')).toBe(cleDeDoublon('chou'));
+        expect(cleDeDoublon('bas')).not.toBe(cleDeDoublon('ba'));
+        const jugement = enJugement({
+            a: ['Pomme', ''],
+            b: ['les pommes !', ''],
+            c: ['Prune', ''],
+        });
+        expect(
+            jeu.arbitrage?.(jugement)?.questions.map((question) => question.id),
+        ).toEqual(['a:0', 'c:0']);
+        const etat = suite(jugement, ARBITRE, {
+            type: 'verdicts',
+            verdicts: { 'a:0': true, 'b:0': false, 'c:0': true },
+        });
+        expect(etatDeReponse(etat, 'b', 0)).toBe('doublon');
         expect(etat.gains).toEqual({ a: 0, b: 0, c: 1 });
         expect(jeu.vuePublique(etat)).toMatchObject({
             reponses: {
@@ -292,6 +299,29 @@ describe('vote de repli', () => {
         expect(etat.gains).toEqual({ a: 1, b: 1, c: 1 });
     });
 
+    it('juge ensemble les réponses identiques', () => {
+        const vote = suite(
+            enJugement({
+                a: ['Pomme', ''],
+                b: ['pommes', ''],
+                c: ['Prune', ''],
+            }),
+            ARBITRE,
+            { type: 'verdicts', verdicts: null },
+        );
+        const etat = suite(
+            suite(suite(vote, 'a', { type: 'voter', refus: ['b:0'] }), 'b', {
+                type: 'voter',
+                refus: [],
+            }),
+            'c',
+            { type: 'voter', refus: ['a:0'] },
+        );
+        expect(etat.verdicts).toEqual({ 'a:0': false, 'c:0': true });
+        expect(etatDeReponse(etat, 'a', 0)).toBe('refusee');
+        expect(etatDeReponse(etat, 'b', 0)).toBe('refusee');
+    });
+
     it('garde une réponse contestée par un seul joueur à la fin du temps', () => {
         const etat = suite(
             suite(enVote(), 'a', { type: 'voter', refus: ['b:0'] }),
@@ -303,6 +333,85 @@ describe('vote de repli', () => {
     });
 });
 
+describe('contestation', () => {
+    const juge = () =>
+        suite(
+            enJugement({
+                a: ['Pomme', 'Pérou'],
+                b: ['pommes', 'Paris'],
+                c: ['Pneu', 'Italie'],
+            }),
+            ARBITRE,
+            {
+                type: 'verdicts',
+                verdicts: {
+                    'a:0': true,
+                    'a:1': true,
+                    'b:1': true,
+                    'c:0': true,
+                },
+            },
+        );
+    const contester = (etat: EtatBac, joueur: string, id: string) =>
+        suite(etat, joueur, { type: 'contester', id });
+
+    it('renverse un verdict contesté par plus de la moitié des joueurs', () => {
+        const depart = { ...juge(), points: { a: 11, b: 21, c: 31 } };
+        expect(seuilDeContestation(depart)).toBe(2);
+        expect(seuilDeContestation(etatDe({ ordre: ['a', 'b'] }))).toBe(2);
+        expect(depart.gains).toEqual({ a: 1, b: 1, c: 1 });
+        const seule = contester(depart, 'a', 'c:0');
+        expect(seule.contestations).toEqual({ 'c:0': ['a'] });
+        expect(etatDeReponse(seule, 'c', 0)).toBe('valide');
+        expect(seule.points).toEqual(depart.points);
+        const refusee = contester(seule, 'b', 'c:0');
+        expect(etatDeReponse(refusee, 'c', 0)).toBe('refusee');
+        expect(refusee.gains).toEqual({ a: 1, b: 1, c: 0 });
+        expect(refusee.points).toEqual({ a: 11, b: 21, c: 30 });
+        expect(jeu.vuePublique(refusee)).toMatchObject({
+            seuil: 2,
+            reponses: {
+                c: [
+                    { id: 'c:0', etat: 'refusee', contestee: ['a', 'b'] },
+                    { id: 'c:1', etat: 'hors_lettre', contestee: [] },
+                ],
+            },
+        });
+        const retiree = contester(refusee, 'a', 'c:0');
+        expect(retiree.contestations).toEqual({ 'c:0': ['b'] });
+        expect(retiree.points).toEqual(depart.points);
+    });
+
+    it('repêche une réponse refusée et vise le groupe des réponses identiques', () => {
+        const refusee = suite(enJugement(), ARBITRE, {
+            type: 'verdicts',
+            verdicts: { 'a:0': true, 'b:0': true, 'b:1': true, 'c:1': false },
+        });
+        const repechee = contester(contester(refusee, 'c', 'c:1'), 'a', 'c:1');
+        expect(etatDeReponse(repechee, 'c', 1)).toBe('valide');
+        expect(repechee.gains).toEqual({ a: 1, b: 2, c: 1 });
+        const groupe = contester(contester(juge(), 'c', 'b:0'), 'a', 'a:0');
+        expect(groupe.contestations).toEqual({ 'a:0': ['c', 'a'] });
+        expect(etatDeReponse(groupe, 'a', 0)).toBe('refusee');
+        expect(etatDeReponse(groupe, 'b', 0)).toBe('refusee');
+    });
+
+    it('refuse de contester une réponse qui ne se juge pas', () => {
+        const etat = juge();
+        expect(refus(etat, 'a', { type: 'contester', id: 'c:1' })).toBe(
+            'coup_invalide',
+        );
+        expect(refus(etat, 'a', { type: 'contester' })).toBe('coup_invalide');
+        expect(refus(etat, 'intrus', { type: 'contester', id: 'c:0' })).toBe(
+            'pas_ton_tour',
+        );
+        const suivante = suite(contester(etat, 'a', 'c:0'), 'a', {
+            type: 'suite',
+        });
+        expect(suivante.contestations).toEqual({});
+    });
+});
+
 describe('fin de manche et de partie', () => {
     const resultats = (surcharge: Partial<EtatBac> = {}) =>
         suite(etatDe(surcharge), ARBITRE, { type: 'temps' });
@@ -310,13 +419,9 @@ describe('fin de manche et de partie', () => {
     it('enchaîne avec une lettre et des catégories neuves', () => {
         const etat = resultats();
         expect(jeu.attendus(etat)).toEqual(['a', 'b', 'c']);
-        expect(jeu.echeance?.(etat)).toEqual({
-            cle: 'resultats-1',
-            delaiMs: DELAI_RESULTATS_BAC_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        });
+        expect(jeu.echeance?.(etat)).toBeNull();
         expect(refus(etat, 'intrus', { type: 'suite' })).toBe('pas_ton_tour');
+        expect(refus(etat, ARBITRE, { type: 'suite' })).toBe('pas_ton_tour');
         expect(refus(etat, 'a', { type: 'terminer' })).toBe('coup_invalide');
         const suivante = suite(etat, 'b', { type: 'suite' });
         expect(suivante).toMatchObject({
@@ -334,7 +439,7 @@ describe('fin de manche et de partie', () => {
     it('classe les joueurs aux points après la dernière manche', () => {
         const etat = suite(
             resultats({ manche: MANCHES_BAC, points: { a: 2, b: 7, c: 4 } }),
-            ARBITRE,
+            'a',
             { type: 'suite' },
         );
         expect(etat.phase).toBe('fini');
@@ -347,7 +452,7 @@ describe('fin de manche et de partie', () => {
 });
 
 describe('coup automatique', () => {
-    it('termine, vote sans refus ou passe à la suite', () => {
+    it('termine ou vote sans refus, mais ne quitte jamais les résultats', () => {
         expect(jeu.coupAutomatique?.(etatDe(), 'a')).toEqual({
             type: 'terminer',
         });
@@ -357,7 +462,7 @@ describe('coup automatique', () => {
         });
         expect(
             jeu.coupAutomatique?.(etatDe({ phase: 'resultats' }), 'a'),
-        ).toEqual({ type: 'suite' });
+        ).toBeNull();
     });
 });
 

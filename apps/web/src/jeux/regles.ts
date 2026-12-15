@@ -431,16 +431,18 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Le jugement',
             points: [
-                'Un arbitre juge toutes les réponses d’un coup.',
+                'Un arbitre sévère juge toutes les réponses d’un coup : dans le doute, il refuse.',
                 'S’il ne répond pas, chaque joueur marque les réponses des autres qu’il refuse : une réponse est refusée si plus de la moitié des autres la refusent.',
                 'Le téléviseur montre ensuite le tableau de toutes les réponses.',
+                'Pas d’accord avec un verdict ? Conteste-le sur ton cellulaire. Si plus de la moitié des joueurs le contestent, il s’inverse.',
+                'La manche suivante ne commence que lorsqu’un joueur touche le bouton.',
             ],
         },
         {
             titre: 'Les points',
             points: [
                 'Une réponse acceptée que tu es seul à avoir donnée dans sa catégorie rapporte 1 point.',
-                'Deux réponses identiques s’annulent.',
+                'Deux réponses identiques s’annulent, même si l’une est au pluriel : « fourmi » et « fourmis » comptent pour la même.',
                 'On joue trois manches, avec une lettre et des catégories différentes. Le plus de points gagne.',
             ],
         },
@@ -656,14 +658,15 @@ export const REGLES: Record<string, Section[]> = {
         {
             titre: 'Quand tu devines',
             points: [
-                'Après le premier indice, chacun pose un pion à son tour, en commençant par le voisin du donneur, sur la case qu’il croit être la bonne. Deux pions ne peuvent pas partager une case.',
-                'Si le donneur précise, chacun pose un second pion, cette fois dans l’ordre inverse : le dernier à avoir posé pose en premier.',
+                'Après le premier indice, tout le monde pose son pion en même temps, sur la case qu’il croit être la bonne. Deux pions ne peuvent pas partager une case : le plus rapide la garde.',
+                'Si le donneur précise, chacun pose un second pion, encore tous en même temps.',
             ],
         },
         {
             titre: 'Les points',
             points: [
                 'Un pion pile sur la nuance : 3 points. Sur une case voisine, diagonales comprises : 2 points. À deux cases : 1 point.',
+                'Les deux bords du tableau se touchent : un rose tout à droite est voisin d’un rouge tout à gauche.',
                 'Le donneur marque 1 point par pion posé sur la nuance ou juste à côté.',
                 'Chacun donne les indices à son tour. Le plus de points à la fin gagne.',
             ],

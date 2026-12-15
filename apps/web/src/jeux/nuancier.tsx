@@ -9,7 +9,7 @@ interface VuePublique {
     tours: number;
     etape: number;
     donneur: string;
-    poseur: string | null;
+    poses: string[];
     indices: string[];
     pions: Record<string, number[]>;
     cible: number | null;
@@ -34,8 +34,9 @@ function couleurDe(nuance: number): string {
 }
 
 function ecart(a: number, b: number): number {
+    const colonnes = Math.abs((a % COLONNES) - (b % COLONNES));
     return Math.max(
-        Math.abs((a % COLONNES) - (b % COLONNES)),
+        Math.min(colonnes, COLONNES - colonnes),
         Math.abs(Math.floor(a / COLONNES) - Math.floor(b / COLONNES)),
     );
 }
@@ -54,8 +55,8 @@ function titre(joueurs: Participant[], vue: VuePublique): string {
     if (vue.phase === 'indice') {
         return `${qui} cherche son ${vue.etape === 1 ? 'premier' : 'second'} indice`;
     }
-    if (vue.phase === 'pose' && vue.poseur !== null) {
-        return `C’est à ${pseudoDe(joueurs, vue.poseur)} de poser`;
+    if (vue.phase === 'pose') {
+        return 'Posez vos pions, tous en même temps';
     }
     return `La nuance de ${qui}`;
 }
@@ -133,11 +134,15 @@ export function EcranNuancier({ salle }: PropsEcran) {
             <ul class="flex flex-wrap gap-x-6 gap-y-1 text-xl">
                 {joueurs.map((joueur, rang) => {
                     const gain = vue.gains[joueur.id];
+                    const cherche =
+                        vue.phase === 'pose' &&
+                        joueur.id !== vue.donneur &&
+                        !vue.poses.includes(joueur.id);
                     return (
                         <li
                             key={joueur.id}
-                            aria-current={joueur.id === vue.poseur}
-                            class={`flex items-center gap-2 rounded-lg px-2 ${joueur.connecte ? '' : 'opacity-60'} ${joueur.id === vue.poseur ? 'outline-[0.2rem] outline-white' : ''}`}
+                            aria-current={cherche}
+                            class={`flex items-center gap-2 rounded-lg px-2 ${joueur.connecte ? '' : 'opacity-60'} ${cherche ? 'outline-[0.2rem] outline-white' : ''}`}
                         >
                             <svg
                                 aria-hidden="true"
@@ -366,7 +371,7 @@ export function ManetteNuancier({ salle, moi, envoyer }: PropsManette) {
         );
     }
 
-    if (vue.phase === 'pose' && vue.poseur === id) {
+    if (vue.phase === 'pose' && !jeDonne && !vue.poses.includes(id)) {
         return (
             <Cadre>
                 {entete}
@@ -389,7 +394,9 @@ export function ManetteNuancier({ salle, moi, envoyer }: PropsManette) {
         <Cadre>
             {entete}
             <p class="font-semibold">
-                {titre(joueurs, vue)}
+                {vue.phase === 'pose' && !jeDonne
+                    ? 'Pion posé. On attend les autres'
+                    : titre(joueurs, vue)}
                 {indices && ` : ${indices}`}
             </p>
             {(vue.cible ?? prive.cible) !== null && (

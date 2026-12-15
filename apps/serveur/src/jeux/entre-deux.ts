@@ -20,7 +20,6 @@ export const INDICE_ENTRE_DEUX_MAX = 60;
 export const DELAI_INDICE_ED_MS = 120_000;
 export const DELAI_REGLAGE_MS = 120_000;
 export const DELAI_PARI_MS = 30_000;
-export const DELAI_REVELATION_ED_MS = 15_000;
 
 export type Cote = 'gauche' | 'droite';
 
@@ -303,9 +302,12 @@ function echeance(etat: EtatEntreDeux): Echeance | null {
         indice: DELAI_INDICE_ED_MS,
         reglage: etat.regles.reglage as number,
         pari: DELAI_PARI_MS,
-        revelation: DELAI_REVELATION_ED_MS,
     };
-    if (etat.phase === 'equipes' || etat.phase === 'fini') {
+    if (
+        etat.phase === 'equipes' ||
+        etat.phase === 'revelation' ||
+        etat.phase === 'fini'
+    ) {
         return null;
     }
     return {
@@ -401,10 +403,7 @@ export const entreDeux = definirJeu<EtatEntreDeux>({
         if (etat.phase === 'equipes') {
             return { type: 'commencer' };
         }
-        if (etat.phase === 'indice') {
-            return { type: 'passer' };
-        }
-        return etat.phase === 'revelation' ? { type: 'suite' } : null;
+        return etat.phase === 'indice' ? { type: 'passer' } : null;
     },
     echeance,
 });

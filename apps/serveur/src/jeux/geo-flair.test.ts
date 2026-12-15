@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
     DELAI_DEVINE_GEO_MS,
     DELAI_DEVINE_RUES_MS,
-    DELAI_REVELATION_GEO_MS,
     type EtatGeo,
     MANCHES_GEO,
     POINTS_MAX,
@@ -93,7 +92,7 @@ describe('manche', () => {
         });
         expect(jeu.attendus(etat)).toEqual(['a', 'b']);
         expect(jeu.classement(etat)).toBeNull();
-        expect(jeu.coupAutomatique?.(etat, 'a')).toBeNull();
+        expect(jeu.coupAutomatique).toBeUndefined();
         expect(jeu.echeance?.(etat)).toEqual({
             cle: 'devine-1',
             delaiMs: DELAI_DEVINE_GEO_MS,
@@ -148,12 +147,7 @@ describe('manche', () => {
             lieu: PREMIER,
             reponses: { a: { lat: PREMIER.lat, lon: PREMIER.lon, km: 0 } },
         });
-        expect(jeu.echeance?.(deux)).toEqual({
-            cle: 'revelation-1',
-            delaiMs: DELAI_REVELATION_GEO_MS,
-            joueur: ARBITRE,
-            coup: TEMPS,
-        });
+        expect(jeu.echeance?.(deux)).toBeNull();
     });
 
     it('ne donne rien aux retardataires', () => {
@@ -171,7 +165,6 @@ describe('suite et fin', () => {
     it('tire un autre lieu à chaque manche', () => {
         const etat = etatDe({ phase: 'revelation' });
         expect(jeu.attendus(etat)).toEqual(['a', 'b']);
-        expect(jeu.coupAutomatique?.(etat, 'a')).toEqual({ type: 'suite' });
         expect(refus(etat, 'a', deviner(0, 0))).toBe('coup_invalide');
         const suivante = suite(etat, 'b', { type: 'suite' });
         expect(suivante).toMatchObject({

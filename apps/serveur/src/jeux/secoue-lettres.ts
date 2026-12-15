@@ -16,7 +16,6 @@ export const COTE = 4;
 export const MANCHES_SECOUE = 3;
 export const LETTRES_MIN = 3;
 export const DELAI_RECHERCHE_MS = 180_000;
-export const DELAI_RESULTATS_MS = 45_000;
 
 export const DES = [
     'ETUKNO',
@@ -263,14 +262,6 @@ function echeance(etat: EtatSecoue): Echeance | null {
             coup: { type: 'temps' },
         };
     }
-    if (etat.phase === 'resultats') {
-        return {
-            cle: `resultats-${String(etat.manche)}`,
-            delaiMs: DELAI_RESULTATS_MS,
-            joueur: ARBITRE,
-            coup: { type: 'suite' },
-        };
-    }
     return null;
 }
 
@@ -336,8 +327,7 @@ export const secoueLettres = definirJeu<EtatSecoue>({
                   ),
     }),
     vuePrivee: (etat, joueur) => ({ mots: etat.trouves[joueur] ?? [] }),
-    coupAutomatique: (etat) => ({
-        type: etat.phase === 'recherche' ? 'terminer' : 'suite',
-    }),
+    coupAutomatique: (etat) =>
+        etat.phase === 'recherche' ? { type: 'terminer' } : null,
     echeance,
 });
