@@ -226,45 +226,97 @@ export function EcranAbece({ salle }: PropsEcran) {
     );
 }
 
+type Format = 'grande' | 'moyenne' | 'petite';
+
+const FORMATS: Record<
+    Format,
+    { grille: string; carte: string; lettre: string; signe: string }
+> = {
+    grande: {
+        grille: 'grid-cols-5 gap-2',
+        carte: 'h-[4.75rem] rounded-xl',
+        lettre: 'text-4xl',
+        signe: 'text-3xl',
+    },
+    moyenne: {
+        grille: 'grid-cols-7 gap-1.5',
+        carte: 'h-14 rounded-lg',
+        lettre: 'text-2xl',
+        signe: 'text-xl',
+    },
+    petite: {
+        grille: 'grid-cols-8 gap-1',
+        carte: 'h-10 rounded-md',
+        lettre: 'text-lg',
+        signe: 'text-base',
+    },
+};
+
+function formatDe(cartes: number): Format {
+    if (cartes <= 10) {
+        return 'grande';
+    }
+    return cartes <= 21 ? 'moyenne' : 'petite';
+}
+
 function Tuile({
     carte,
     choisie,
-    serre,
+    format,
     surClic,
 }: {
     carte: CarteAbece;
     choisie: boolean;
-    serre: boolean;
+    format: Format;
     surClic: () => void;
 }) {
-    const fond = choisie
-        ? '-translate-y-2 bg-[#6ee7c5]'
-        : carte.action
-          ? 'bg-[#ffd3a8]'
-          : 'bg-white';
+    const tailles = FORMATS[format];
+    let fond = 'bg-[#fffdf5]';
+    if (choisie) {
+        fond = '-translate-y-2 bg-[#6ee7c5]';
+    } else if (carte.action) {
+        fond = 'bg-[#ffd3a8]';
+    } else if (carte.lettre === JOKER) {
+        fond = 'bg-[#c4b5fd]';
+    } else if (carte.bonus > 0) {
+        fond = 'bg-[#f2e08a]';
+    }
     return (
         <button
             type="button"
             aria-pressed={choisie}
+            aria-label={
+                carte.action
+                    ? NOMS_ACTIONS[carte.action]
+                    : `${carte.lettre === JOKER ? 'Joker' : (carte.lettre ?? '')}${carte.bonus > 0 ? `, bonus ${String(carte.bonus)}` : ''}`
+            }
             onClick={surClic}
-            class={`flex ${serre ? 'h-10' : 'h-12'} min-w-0 flex-col items-center justify-center overflow-hidden rounded-lg border-2 border-[#0f2240] font-titre leading-none font-extrabold text-[#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${fond}`}
+            class={`relative flex w-full min-w-0 flex-col items-center justify-center gap-0.5 overflow-hidden border-2 border-[#0f2240] font-titre leading-none font-extrabold text-[#0f2240] shadow-[0_0.2rem_0_#0f2240] transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2b59ff] ${tailles.carte} ${fond}`}
         >
             {carte.action ? (
                 <>
-                    <span class="text-lg" aria-hidden="true">
+                    <span class={tailles.signe} aria-hidden="true">
                         {SIGNES_ACTIONS[carte.action]}
                     </span>
-                    <span class="text-[0.55rem]">
-                        {NOMS_COURTS[carte.action]}
-                    </span>
+                    {format !== 'petite' && (
+                        <span
+                            class={`w-full truncate px-0.5 font-sans font-semibold ${format === 'grande' ? 'text-[0.65rem]' : 'text-[0.5rem]'}`}
+                        >
+                            {NOMS_COURTS[carte.action]}
+                        </span>
+                    )}
                 </>
             ) : (
                 <>
-                    <span class={serre ? 'text-lg' : 'text-xl'}>
+                    <span class={tailles.lettre}>
                         {nomDeLettre(carte.lettre)}
                     </span>
                     {carte.bonus > 0 && (
-                        <span class="text-[0.65rem]">+{carte.bonus}</span>
+                        <span
+                            class={`absolute top-0.5 right-0.5 rounded-full bg-[#0f2240] px-1 py-px font-sans font-bold text-white ${format === 'grande' ? 'text-xs' : 'text-[0.55rem]'}`}
+                        >
+                            +{carte.bonus}
+                        </span>
                     )}
                 </>
             )}
@@ -396,11 +448,11 @@ export function ManetteAbece({ salle, moi, envoyer }: PropsManette) {
             <MainLibre
                 cartes={main}
                 cle={`${salle.code}-abece-choc`}
-                classe={`grid gap-1.5 pt-2 ${main.length > 21 ? 'grid-cols-8' : 'grid-cols-7'}`}
+                classe={`grid pt-2 pb-1 ${FORMATS[formatDe(main.length)].grille}`}
                 rendu={(carte) => (
                     <Tuile
                         carte={carte}
-                        serre={main.length > 21}
+                        format={formatDe(main.length)}
                         choisie={carte.id === choisieId}
                         surClic={() => {
                             setChoisieId(
